@@ -1,7 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { Teacher } from '../types';
 import { useApp } from '../context/AppContext';
-import { UserCheck, X, Trash2, Save, Wallet } from 'lucide-react';
+import { CameraCaptureModal } from './CameraCaptureModal';
+import { buildInitialsAvatar, processStudentPhotoFile } from '../utils/imageUtils';
+import { UserCheck, X, Trash2, Save, Camera, Upload, RotateCcw, Loader2 } from 'lucide-react';
+
+const FACULTY_AVATAR_PRESETS = [
+  'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=150&auto=format&fit=crop&q=80',
+  'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
+];
 
 interface TeacherEditModalProps {
   teacher: Teacher | null;
@@ -12,6 +23,9 @@ interface TeacherEditModalProps {
 
 export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isOpen, onClose, isNew = false }) => {
   const { addTeacher, updateTeacher, deleteTeacher, showToast, institution } = useApp();
+
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+  const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
 
   const [formData, setFormData] = useState<Partial<Teacher>>({
     name: '',
@@ -46,7 +60,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
         biometricCheckIn: '07:50 AM',
         scheduledOut: '02:30 PM',
         baseSalary: 65000,
-        avatarUrl: `https://images.unsplash.com/photo-${1573496359142 + Math.floor(Math.random() * 500)}?w=150&auto=format&fit=crop&q=80`,
+        avatarUrl: 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=150&auto=format&fit=crop&q=80',
         leaveBalance: { cl: 10, sl: 10, el: 15 },
         classesAssigned: ['Class 10-A'],
       });
@@ -108,13 +122,125 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
         </div>
 
         <form onSubmit={handleSubmit} className="p-3.5 sm:p-5 overflow-y-auto space-y-3 sm:space-y-4 text-xs">
+          {/* Faculty & Staff Photo Studio */}
+          <div className="p-3 bg-[#f2f3ff] rounded-2xl border border-[#dae2fd] space-y-2.5">
+            <div className="flex items-center justify-between">
+              <h4 className="font-bold text-xs text-[#131b2e] flex items-center gap-1.5">
+                <Camera className="w-4 h-4 text-[#007d55]" />
+                Faculty / Staff Photo
+              </h4>
+              <span className="text-[10px] text-[#737686]">Take, Upload or Presets</span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-center gap-3">
+              <div className="relative shrink-0">
+                <img
+                  src={formData.avatarUrl || buildInitialsAvatar(formData.name || 'Faculty')}
+                  alt="Faculty Preview"
+                  className="w-16 h-16 rounded-2xl object-cover border-2 border-[#007d55] shadow-sm bg-white"
+                />
+                <button
+                  type="button"
+                  onClick={() => setIsCameraModalOpen(true)}
+                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#007d55] hover:bg-[#006644] text-white flex items-center justify-center shadow-md border-2 border-white active:scale-95 transition-all"
+                  title="Take photo by camera"
+                >
+                  <Camera className="w-3 h-3" />
+                </button>
+              </div>
+
+              <div className="flex-1 w-full space-y-2">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    disabled={isProcessingPhoto}
+                    onClick={() => setIsCameraModalOpen(true)}
+                    className="h-9 px-2.5 bg-gradient-to-r from-[#007d55] to-[#004ac6] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all disabled:opacity-50"
+                  >
+                    <Camera className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Take Photo</span>
+                  </button>
+
+                  <label className="h-9 px-2.5 bg-white hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
+                    {isProcessingPhoto ? (
+                      <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">{isProcessingPhoto ? 'Saving...' : 'Add Photo'}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      disabled={isProcessingPhoto}
+                      className="hidden"
+                      onChange={async e => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        setIsProcessingPhoto(true);
+                        try {
+                          const processed = await processStudentPhotoFile(file, 480, 0.85);
+                          setFormData(prev => ({ ...prev, avatarUrl: processed }));
+                          showToast('Faculty photo added!');
+                        } catch (err) {
+                          const msg = err instanceof Error ? err.message : 'Unable to process image.';
+                          showToast(msg, 'warning');
+                        } finally {
+                          setIsProcessingPhoto(false);
+                        }
+                      }}
+                    />
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormData(prev => ({
+                        ...prev,
+                        avatarUrl: buildInitialsAvatar(prev.name || 'Faculty'),
+                      }));
+                      showToast('Reset photo to initials avatar');
+                    }}
+                    className="h-9 px-2.5 bg-white hover:bg-[#eaedff] text-[#434655] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1 col-span-2 sm:col-span-1"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset</span>
+                  </button>
+                </div>
+
+                <input
+                  type="text"
+                  value={formData.avatarUrl ?? ''}
+                  onChange={e => setFormData({ ...formData, avatarUrl: e.target.value })}
+                  placeholder="Or paste photo URL..."
+                  className="w-full h-8 px-2.5 bg-white rounded-lg text-[11px] text-[#434655] border border-[#dae2fd] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              {FACULTY_AVATAR_PRESETS.map((avatar, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setFormData({ ...formData, avatarUrl: avatar })}
+                  className={`w-8 h-8 rounded-xl overflow-hidden border-2 transition-transform hover:scale-105 shrink-0 ${
+                    formData.avatarUrl === avatar ? 'border-[#007d55] ring-2 ring-[#007d55]/30' : 'border-white'
+                  }`}
+                >
+                  <img src={avatar} alt="Preset" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
             <div className="space-y-1">
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Faculty Full Name</label>
               <input
                 type="text"
                 required
-                value={formData.name}
+                value={formData.name ?? ''}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
                 placeholder="e.g. Dr. Rajesh Kumar"
@@ -126,7 +252,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <input
                 type="text"
                 required
-                value={formData.subject}
+                value={formData.subject ?? ''}
                 onChange={e => setFormData({ ...formData, subject: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
                 placeholder="e.g. Mathematics / Physics"
@@ -139,7 +265,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Designation</label>
               <input
                 type="text"
-                value={formData.designation}
+                value={formData.designation ?? ''}
                 onChange={e => setFormData({ ...formData, designation: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -149,7 +275,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Department / Wing</label>
               <input
                 type="text"
-                value={formData.department}
+                value={formData.department ?? ''}
                 onChange={e => setFormData({ ...formData, department: e.target.value })}
                 placeholder="e.g. Science Wing"
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
@@ -160,7 +286,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Qualification</label>
               <input
                 type="text"
-                value={formData.qualification}
+                value={formData.qualification ?? ''}
                 onChange={e => setFormData({ ...formData, qualification: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -172,7 +298,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Monthly Base Salary ({institution.currencySymbol})</label>
               <input
                 type="number"
-                value={formData.baseSalary}
+                value={formData.baseSalary ?? 0}
                 onChange={e => setFormData({ ...formData, baseSalary: parseInt(e.target.value) || 0 })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono font-bold text-[#007d55] border border-[#dae2fd] focus:bg-white"
                 placeholder="60000"
@@ -183,7 +309,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Phone / WhatsApp</label>
               <input
                 type="text"
-                value={formData.phone}
+                value={formData.phone ?? ''}
                 onChange={e => setFormData({ ...formData, phone: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -193,7 +319,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Email Address</label>
               <input
                 type="email"
-                value={formData.email}
+                value={formData.email ?? ''}
                 onChange={e => setFormData({ ...formData, email: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -204,7 +330,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
             <div className="space-y-1">
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Current Campus Status</label>
               <select
-                value={formData.status}
+                value={formData.status ?? 'In Campus'}
                 onChange={e => setFormData({ ...formData, status: e.target.value as any })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd]"
               >
@@ -219,7 +345,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Biometric Check-In</label>
               <input
                 type="text"
-                value={formData.biometricCheckIn}
+                value={formData.biometricCheckIn ?? ''}
                 onChange={e => setFormData({ ...formData, biometricCheckIn: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -256,6 +382,17 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
           </div>
         </form>
       </div>
+
+      <CameraCaptureModal
+        isOpen={isCameraModalOpen}
+        onClose={() => setIsCameraModalOpen(false)}
+        onCapture={photoDataUrl => {
+          setFormData(prev => ({ ...prev, avatarUrl: photoDataUrl }));
+          showToast('Faculty photo captured via camera!');
+        }}
+        title={`Camera: ${formData.name || 'Faculty Photo'}`}
+        subtitle={formData.designation || 'Faculty / Staff Portrait'}
+      />
     </div>
   );
 };

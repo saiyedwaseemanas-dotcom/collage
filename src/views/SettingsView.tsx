@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { APP_LOGO_URL } from '../data/brandingPresets';
+import { SchoolLogoModal } from '../components/SchoolLogoModal';
 import {
   SlidersHorizontal,
   Building2,
@@ -11,6 +13,8 @@ import {
   Wrench,
   Save,
   Palette,
+  Upload,
+  RotateCcw,
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
@@ -30,6 +34,8 @@ export const SettingsView: React.FC = () => {
     themeMode,
     setThemeMode,
   } = useApp();
+
+  const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,12 +133,55 @@ export const SettingsView: React.FC = () => {
             </button>
           </div>
 
+          {/* School Logo Upload / Change Control */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-14 h-14 rounded-2xl bg-white border border-[#dae2fd] p-1 flex items-center justify-center shrink-0 overflow-hidden shadow-xs">
+                <img
+                  src={institution.logoUrl || APP_LOGO_URL}
+                  alt={institution.name}
+                  className="w-full h-full object-contain rounded-xl"
+                />
+              </div>
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-[#131b2e] block">School Logo</span>
+                <span className="text-[10px] sm:text-[11px] text-[#737686] block truncate">
+                  Shown in navigation header, reports, fee receipts &amp; PDF exports
+                </span>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setIsLogoModalOpen(true)}
+                className="h-9 px-3.5 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>{institution.logoUrl && institution.logoUrl !== APP_LOGO_URL ? 'Change Logo' : 'Upload Logo'}</span>
+              </button>
+              {institution.logoUrl && institution.logoUrl !== APP_LOGO_URL && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateInstitution(institution.id, { logoUrl: APP_LOGO_URL });
+                    showToast('School logo reset to default.');
+                  }}
+                  className="h-9 px-3 bg-white hover:bg-[#eaedff] text-[#434655] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
+                  title="Reset to default logo"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Reset</span>
+                </button>
+              )}
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
             <div className="space-y-1">
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Institution Name</label>
               <input
                 type="text"
-                value={institution.name}
+                value={institution.name ?? ''}
                 onChange={e => updateInstitution(institution.id, { name: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -141,7 +190,7 @@ export const SettingsView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Affiliation / Accreditation</label>
               <input
                 type="text"
-                value={institution.affiliationCode}
+                value={institution.affiliationCode ?? ''}
                 onChange={e => updateInstitution(institution.id, { affiliationCode: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] font-mono border border-[#dae2fd] focus:bg-white"
               />
@@ -153,7 +202,7 @@ export const SettingsView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Principal Name</label>
               <input
                 type="text"
-                value={institution.principalName}
+                value={institution.principalName ?? ''}
                 onChange={e => updateInstitution(institution.id, { principalName: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -162,7 +211,7 @@ export const SettingsView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Defaulter Limit (%)</label>
               <input
                 type="number"
-                value={institution.defaulterThreshold}
+                value={institution.defaulterThreshold ?? 75}
                 onChange={e => updateInstitution(institution.id, { defaulterThreshold: parseInt(e.target.value) || 75 })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] font-mono border border-[#dae2fd] focus:bg-white"
               />
@@ -184,7 +233,7 @@ export const SettingsView: React.FC = () => {
             <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Default WhatsApp & SMS Template</label>
             <textarea
               rows={3}
-              value={institution.whatsappTemplate}
+              value={institution.whatsappTemplate ?? ''}
               onChange={e => updateInstitution(institution.id, { whatsappTemplate: e.target.value })}
               className="w-full p-2.5 sm:p-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
             />
@@ -250,6 +299,8 @@ export const SettingsView: React.FC = () => {
           </button>
         </div>
       </form>
+
+      <SchoolLogoModal isOpen={isLogoModalOpen} onClose={() => setIsLogoModalOpen(false)} />
     </div>
   );
 };

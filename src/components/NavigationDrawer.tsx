@@ -96,8 +96,8 @@ export const NavigationDrawer: React.FC = () => {
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={institution.logoUrl || APP_LOGO_URL}
-              alt="Versions AI EduTrack Pro"
-              className="w-9 h-9 rounded-xl object-cover border border-[#dae2fd] shadow-xs shrink-0"
+              alt={institution.name}
+              className="w-10 h-10 rounded-full object-contain bg-[#050a14] ring-2 ring-sky-500/40 shadow-[0_0_10px_rgba(14,165,233,0.3)] shrink-0"
             />
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1">

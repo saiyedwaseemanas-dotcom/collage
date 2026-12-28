@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Student } from '../types';
 import { useApp } from '../context/AppContext';
 import { CameraCaptureModal } from './CameraCaptureModal';
+import { buildInitialsAvatar, processStudentPhotoFile } from '../utils/imageUtils';
 import {
   UserPlus,
   UserCog,
@@ -15,6 +16,8 @@ import {
   Sparkles,
   RefreshCw,
   Video,
+  Loader2,
+  RotateCcw,
 } from 'lucide-react';
 
 const STUDENT_AVATAR_PRESETS = [
@@ -48,6 +51,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
   const initialClass = defaultClassSec || (selectedClass !== 'ALL' ? selectedClass : (classes[0]?.name || 'Class 10-A'));
 
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+  const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
 
   const [formData, setFormData] = useState<Partial<Student>>({
     rollNo: '1021',
@@ -91,7 +95,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
         totalPresent: 38,
         totalWorkingDays: 40,
         todayStatus: 'P',
-        avatarUrl: `https://images.unsplash.com/photo-${1534528741775 + Math.floor(Math.random() * 1000)}?w=150&auto=format&fit=crop&q=80`,
+        avatarUrl: STUDENT_AVATAR_PRESETS[Math.floor(Math.random() * STUDENT_AVATAR_PRESETS.length)],
         marks: {
           ut1: { math: 40, sci: 42, eng: 38 },
           ut2: { math: 42, sci: 44, eng: 40 },
@@ -170,7 +174,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               <input
                 type="text"
                 required
-                value={formData.rollNo}
+                value={formData.rollNo ?? ''}
                 onChange={e => setFormData({ ...formData, rollNo: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono font-bold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -181,7 +185,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               <input
                 type="text"
                 required
-                value={formData.name}
+                value={formData.name ?? ''}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
                 placeholder="e.g. Aarav Sharma"
@@ -193,7 +197,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
             <div className="space-y-1 sm:col-span-1">
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Class Preset (KG to PhD)</label>
               <select
-                value={formData.classSec}
+                value={formData.classSec ?? ''}
                 onChange={e => {
                   const val = e.target.value;
                   setFormData({
@@ -270,29 +274,40 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   <button
                     type="button"
+                    disabled={isProcessingPhoto}
                     onClick={() => setIsCameraModalOpen(true)}
-                    className="h-9 px-2.5 bg-gradient-to-r from-[#004ac6] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                    className="h-9 px-2.5 bg-gradient-to-r from-[#004ac6] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all disabled:opacity-50"
                   >
                     <Camera className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Camera</span>
+                    <span className="truncate">Take Photo</span>
                   </button>
 
                   <label className="h-9 px-2.5 bg-white hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
-                    <Upload className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Upload</span>
+                    {isProcessingPhoto ? (
+                      <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span className="truncate">{isProcessingPhoto ? 'Saving...' : 'Add Photo'}</span>
                     <input
                       type="file"
                       accept="image/*"
+                      disabled={isProcessingPhoto}
                       className="hidden"
-                      onChange={e => {
+                      onChange={async e => {
                         const file = e.target.files?.[0];
-                        if (file) {
-                          const reader = new FileReader();
-                          reader.onloadend = () => {
-                            setFormData({ ...formData, avatarUrl: reader.result as string });
-                            showToast('Photo uploaded & updated preview!');
-                          };
-                          reader.readAsDataURL(file);
+                        e.target.value = '';
+                        if (!file) return;
+                        setIsProcessingPhoto(true);
+                        try {
+                          const processed = await processStudentPhotoFile(file, 480, 0.85);
+                          setFormData(prev => ({ ...prev, avatarUrl: processed }));
+                          showToast('Student photo added!');
+                        } catch (err) {
+                          const msg = err instanceof Error ? err.message : 'Unable to process image.';
+                          showToast(msg, 'warning');
+                        } finally {
+                          setIsProcessingPhoto(false);
                         }
                       }}
                     />
@@ -301,15 +316,17 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      const randomAvatar = STUDENT_AVATAR_PRESETS[Math.floor(Math.random() * STUDENT_AVATAR_PRESETS.length)];
-                      setFormData({ ...formData, avatarUrl: randomAvatar });
-                      showToast('Assigned random avatar');
+                      setFormData(prev => ({
+                        ...prev,
+                        avatarUrl: buildInitialsAvatar(prev.name || 'Student'),
+                      }));
+                      showToast('Reset photo to student initials');
                     }}
                     className="h-9 px-2.5 bg-white hover:bg-[#eaedff] text-[#434655] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1 col-span-2 sm:col-span-1"
-                    title="Pick Random Portrait"
+                    title="Reset to Initials Avatar"
                   >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Random</span>
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset</span>
                   </button>
                 </div>
 
@@ -356,7 +373,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                 <input
                   type="text"
                   required
-                  value={formData.parentName}
+                  value={formData.parentName ?? ''}
                   onChange={e => setFormData({ ...formData, parentName: e.target.value })}
                   className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
                   placeholder="e.g. Ramesh Sharma"
@@ -366,7 +383,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               <div className="space-y-1">
                 <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Relation</label>
                 <select
-                  value={formData.parentRelation}
+                  value={formData.parentRelation ?? 'Father'}
                   onChange={e => setFormData({ ...formData, parentRelation: e.target.value as any })}
                   className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
                 >
@@ -382,7 +399,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                 <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Parent Phone (Call)</label>
                 <input
                   type="text"
-                  value={formData.parentPhone}
+                  value={formData.parentPhone ?? ''}
                   onChange={e => setFormData({ ...formData, parentPhone: e.target.value })}
                   className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] font-mono border border-[#dae2fd]"
                 />
@@ -393,7 +410,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                 <input
                   type="text"
                   required
-                  value={formData.parentWhatsApp}
+                  value={formData.parentWhatsApp ?? ''}
                   onChange={e => setFormData({ ...formData, parentWhatsApp: e.target.value })}
                   className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] font-mono border border-[#dae2fd]"
                   placeholder="+919876543210"
@@ -408,7 +425,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Present</label>
               <input
                 type="number"
-                value={formData.totalPresent}
+                value={formData.totalPresent ?? 0}
                 onChange={e => {
                   const p = parseInt(e.target.value) || 0;
                   const total = formData.totalWorkingDays || 40;
@@ -423,7 +440,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Total Days</label>
               <input
                 type="number"
-                value={formData.totalWorkingDays}
+                value={formData.totalWorkingDays ?? 0}
                 onChange={e => {
                   const t = parseInt(e.target.value) || 1;
                   const p = formData.totalPresent || 0;
@@ -439,7 +456,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               <input
                 type="number"
                 readOnly
-                value={formData.attendancePct}
+                value={formData.attendancePct ?? 0}
                 className="w-full h-10 px-2 bg-[#e2e7ff] rounded-xl text-xs font-bold text-[#004ac6] border border-[#dae2fd]"
               />
             </div>

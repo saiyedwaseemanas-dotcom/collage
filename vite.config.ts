@@ -11,14 +11,14 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png', 'icon.svg', 'maskable-icon.svg'],
+        includeAssets: ['favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png', 'assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg'],
         manifest: {
           id: '/',
           name: 'Versions AI EduTrack Pro - School Administration',
           short_name: 'Versions AI',
           description: 'CBSE School Academic Monitoring, Attendance Registers, Marks Grading, & Curriculum Planner for DPS Sector 4.',
-          theme_color: '#004ac6',
-          background_color: '#faf8ff',
+          theme_color: '#050a14',
+          background_color: '#050a14',
           display: 'standalone',
           orientation: 'portrait-primary',
           start_url: '/',
@@ -90,7 +90,7 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: true,
+          enabled: false,
           type: 'module',
         },
       }),
@@ -103,6 +103,7 @@ export default defineConfig(() => {
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       hmr: process.env.DISABLE_HMR !== 'true',
+      ws: process.env.DISABLE_HMR === 'true' ? (false as const) : undefined,
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };

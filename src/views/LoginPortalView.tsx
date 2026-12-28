@@ -82,7 +82,6 @@ export const LoginPortalView: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const activeMeta = PORTAL_OPTIONS.find(p => p.role === selectedPortal) || PORTAL_OPTIONS[0];
-  const logoSrc = institution.logoUrl || APP_LOGO_URL;
 
   const handlePortalSwitch = (role: UserRole) => {
     setSelectedPortal(role);
@@ -131,11 +130,11 @@ export const LoginPortalView: React.FC = () => {
           <div className="absolute -left-12 -bottom-12 w-48 h-48 rounded-full bg-sky-400/15 blur-2xl pointer-events-none" />
 
           <div className="space-y-4 relative z-10 flex flex-col items-center md:items-start text-center md:text-left">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white p-1.5 shadow-xl ring-4 ring-white/20 overflow-hidden">
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-[#050a14] p-0.5 shadow-[0_0_28px_rgba(56,189,248,0.45)] ring-2 ring-sky-400/70 overflow-hidden">
               <img
-                src={logoSrc}
+                src={APP_LOGO_URL}
                 alt="Versions AI EduTrack Pro Logo"
-                className="w-full h-full rounded-2xl object-cover"
+                className="w-full h-full rounded-full object-cover"
               />
             </div>
 

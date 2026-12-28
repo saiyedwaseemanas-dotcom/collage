@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Student } from '../types';
 import { StudentDetailModal } from '../components/StudentDetailModal';
 import { StudentEditModal } from '../components/StudentEditModal';
+import { StudentPhotoModal } from '../components/StudentPhotoModal';
 import {
   Send,
   UserPlus,
@@ -34,16 +35,28 @@ export const StudentsDirectoryView: React.FC = () => {
     openDispatchModal,
     getFeeForStudent,
     deleteStudent,
+    updateStudent,
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('ALL');
-  const [inspectStudent, setInspectStudent] = useState<Student | null>(null);
+  const [inspectStudentId, setInspectStudentId] = useState<string | null>(null);
+  const [photoStudentId, setPhotoStudentId] = useState<string | null>(null);
 
   // Edit / Add Modal state
   const [editingStudent, setEditingStudent] = useState<Student | null>(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isNewStudent, setIsNewStudent] = useState(false);
+
+  const inspectStudent = useMemo(
+    () => (inspectStudentId ? students.find(s => s.id === inspectStudentId) ?? null : null),
+    [inspectStudentId, students]
+  );
+
+  const photoStudent = useMemo(
+    () => (photoStudentId ? students.find(s => s.id === photoStudentId) ?? null : null),
+    [photoStudentId, students]
+  );
 
   const filteredStudents = useMemo(() => {
     return students.filter(s => {
@@ -213,7 +226,7 @@ export const StudentsDirectoryView: React.FC = () => {
                 {/* Header with Student Photo & Class */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="relative group">
+                    <div className="relative shrink-0">
                       <img
                         src={student.avatarUrl}
                         alt={student.name}
@@ -221,11 +234,12 @@ export const StudentsDirectoryView: React.FC = () => {
                       />
                       <button
                         type="button"
-                        onClick={() => handleEditStudent(student)}
-                        className="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity"
-                        title="Change Photo"
+                        onClick={() => setPhotoStudentId(student.id)}
+                        aria-label={`Add or take photo for ${student.name}`}
+                        className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#004ac6] hover:bg-[#1e3a8a] text-white flex items-center justify-center shadow-md border-2 border-white active:scale-95 transition-all"
+                        title="Add or Take Photo"
                       >
-                        <Camera className="w-4 h-4" />
+                        <Camera className="w-3 h-3" />
                       </button>
                     </div>
 
@@ -274,7 +288,7 @@ export const StudentsDirectoryView: React.FC = () => {
               <div className="pt-2 border-t border-[#eaedff] flex items-center justify-between gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setInspectStudent(student)}
+                  onClick={() => setInspectStudentId(student.id)}
                   className="flex-1 h-8.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all"
                 >
                   <Eye className="w-3.5 h-3.5" />
@@ -324,7 +338,21 @@ export const StudentsDirectoryView: React.FC = () => {
       {/* Modals */}
       <StudentDetailModal
         student={inspectStudent}
-        onClose={() => setInspectStudent(null)}
+        onClose={() => setInspectStudentId(null)}
+      />
+
+      <StudentPhotoModal
+        student={photoStudent}
+        isOpen={!!photoStudent}
+        onClose={() => setPhotoStudentId(null)}
+        onSavePhoto={(studentId, photoDataUrl, source) => {
+          updateStudent(studentId, { avatarUrl: photoDataUrl });
+          const targetName = students.find(s => s.id === studentId)?.name || 'Student';
+          if (source === 'camera') showToast(`Photo captured for ${targetName}!`);
+          else if (source === 'upload') showToast(`Photo added for ${targetName}!`);
+          else showToast(`Reset photo for ${targetName}`);
+        }}
+        onError={msg => showToast(msg, 'warning')}
       />
 
       <StudentEditModal

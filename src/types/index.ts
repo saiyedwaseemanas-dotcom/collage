@@ -85,6 +85,12 @@ export interface FacultyAttendanceLog {
   timestamp: string;
 }
 
+export interface StudentAttendanceHistoryMap {
+  [dateStr: string]: {
+    [studentId: string]: AttendanceStatus;
+  };
+}
+
 export interface FacultySalarySlip {
   teacherId: string;
   teacherName: string;

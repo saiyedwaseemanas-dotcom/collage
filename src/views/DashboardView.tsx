@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Chart, registerables } from 'chart.js';
 import { StudentDetailModal } from '../components/StudentDetailModal';
+import { SchoolLogoModal } from '../components/SchoolLogoModal';
+import { APP_LOGO_URL } from '../data/brandingPresets';
 import { Student } from '../types';
 import {
   ShieldCheck,
@@ -21,6 +23,7 @@ import {
   Wallet,
   Calendar,
   BellRing,
+  Camera,
 } from 'lucide-react';
 
 Chart.register(...registerables);
@@ -36,10 +39,12 @@ export const DashboardView: React.FC = () => {
     openDispatchModal,
     openFeeReminderModal,
     userRole,
+    hasAdminAccess,
     metricsKey,
   } = useApp();
 
   const [inspectStudent, setInspectStudent] = useState<Student | null>(null);
+  const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
 
   const attendanceCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const syllabusCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -195,26 +200,58 @@ export const DashboardView: React.FC = () => {
       {/* Welcome Banner with Dynamic Institution Branding & Quick Push Button */}
       <div className="relative overflow-hidden bg-gradient-to-r from-[#f2f3ff] via-[#faf8ff] to-[#e8edff] rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xs border border-[#dae2fd]/70">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="space-y-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#dbe1ff] text-[#00174b] text-[10px] sm:text-[11px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#004ac6] animate-pulse"></span>
-                {userRole} Mode
-              </span>
-              <span className="text-[10px] sm:text-[11px] font-bold text-[#007d55] bg-[#bdffdb]/50 px-2 py-0.5 rounded-full">
-                {institution.boardName.split(' ')[0]} Verified
-              </span>
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="relative shrink-0">
+              <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white border border-[#dae2fd] shadow-xs p-1 flex items-center justify-center overflow-hidden">
+                <img
+                  src={institution.logoUrl || APP_LOGO_URL}
+                  alt={institution.name}
+                  className="w-full h-full object-contain rounded-xl"
+                />
+              </div>
+              {hasAdminAccess && (
+                <button
+                  type="button"
+                  onClick={() => setIsLogoModalOpen(true)}
+                  aria-label="Upload or change school logo"
+                  title="Upload / Change School Logo"
+                  className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#004ac6] hover:bg-[#2563eb] text-white border-2 border-white shadow-sm flex items-center justify-center active:scale-95 transition-all"
+                >
+                  <Camera className="w-3 h-3" />
+                </button>
+              )}
             </div>
 
-            <h1 className="text-base sm:text-xl md:text-2xl font-bold text-[#131b2e] tracking-tight truncate">
-              {institution.name}
-            </h1>
-            <p className="text-[11px] sm:text-xs text-[#737686] flex items-center gap-1.5 truncate">
-              <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#004ac6] shrink-0" />
-              <span>
-                {institution.principalDesignation}: <strong className="text-[#131b2e]">{institution.principalName}</strong> • {academicSession}
-              </span>
-            </p>
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#dbe1ff] text-[#00174b] text-[10px] sm:text-[11px] font-bold">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#004ac6] animate-pulse"></span>
+                  {userRole} Mode
+                </span>
+                <span className="text-[10px] sm:text-[11px] font-bold text-[#007d55] bg-[#bdffdb]/50 px-2 py-0.5 rounded-full">
+                  {institution.boardName.split(' ')[0]} Verified
+                </span>
+                {hasAdminAccess && (
+                  <button
+                    type="button"
+                    onClick={() => setIsLogoModalOpen(true)}
+                    className="text-[10px] font-bold text-[#004ac6] hover:underline"
+                  >
+                    Change Logo
+                  </button>
+                )}
+              </div>
+
+              <h1 className="text-base sm:text-xl md:text-2xl font-bold text-[#131b2e] tracking-tight truncate">
+                {institution.name}
+              </h1>
+              <p className="text-[11px] sm:text-xs text-[#737686] flex items-center gap-1.5 truncate">
+                <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#004ac6] shrink-0" />
+                <span>
+                  {institution.principalDesignation}: <strong className="text-[#131b2e]">{institution.principalName}</strong> • {academicSession}
+                </span>
+              </p>
+            </div>
           </div>
 
           {/* Quick Push Document & WhatsApp Trigger Button */}
@@ -575,6 +612,12 @@ export const DashboardView: React.FC = () => {
       <StudentDetailModal
         student={inspectStudent}
         onClose={() => setInspectStudent(null)}
+      />
+
+      {/* Quick School Logo Upload & Change Modal */}
+      <SchoolLogoModal
+        isOpen={isLogoModalOpen}
+        onClose={() => setIsLogoModalOpen(false)}
       />
     </div>
   );

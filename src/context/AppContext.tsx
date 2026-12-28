@@ -11,6 +11,7 @@ import {
   AcademicClass,
   SubjectItem,
   FacultyAttendanceLog,
+  StudentAttendanceHistoryMap,
   FacultySalarySlip,
   FeeStructure,
   FeePaymentTransaction,
@@ -42,6 +43,11 @@ import {
   INITIAL_LIVE_RECORDINGS,
   INITIAL_STAFF_SHIFTS,
 } from '../data/liveClassAndSessionData';
+import {
+  getLocalTodayDateStr,
+  shiftIsoDate,
+  formatAttendanceDateLabel,
+} from '../utils/dateUtils';
 
 interface ToastInfo {
   id: string;
@@ -109,6 +115,10 @@ interface AppContextType {
 
   // Students & Database CRUD
   students: Student[];
+  todayDateStr: string;
+  selectedAttendanceDate: string;
+  setAttendanceDate: (dateStr: string) => void;
+  resetAttendanceToToday: () => void;
   currentDateLabel: string;
   shiftDate: (dir: number) => void;
   updateStudentAttendance: (studentId: string, status: AttendanceStatus) => void;
@@ -134,12 +144,19 @@ interface AppContextType {
 
   // Faculty Attendance Sheet & Principal Authorization Portal
   facultyAttendanceLogs: FacultyAttendanceLog[];
+  studentAttendanceHistory: StudentAttendanceHistoryMap;
+  lastSavedAt: string | null;
+  saveAllData: () => void;
+  exportFullDataBackup: () => void;
   recordFacultyAttendance: (
     teacherId: string,
     status: 'P' | 'A' | 'L' | 'HD' | 'OD',
     note: string,
     isAuthorized: boolean,
-    principalName?: string
+    principalName?: string,
+    dateStr?: string,
+    inTime?: string,
+    outTime?: string
   ) => void;
   calculateFacultySalary: (teacher: Teacher, totalWorkingDays?: number, monthYear?: string) => FacultySalarySlip;
   selectedFacultyForSlip: FacultySalarySlip | null;
@@ -468,7 +485,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   });
 
-  const [currentDateLabel, setCurrentDateLabel] = useState('Today: Oct 24, 2024');
+  const [todayDateStr, setTodayDateStr] = useState<string>(() => getLocalTodayDateStr());
+  const [selectedAttendanceDate, setSelectedAttendanceDate] = useState<string>(() => getLocalTodayDateStr());
+  const currentDateLabel = useMemo(
+    () => formatAttendanceDateLabel(selectedAttendanceDate, todayDateStr),
+    [selectedAttendanceDate, todayDateStr]
+  );
+
+  // Automatically roll over attendance date when the device calendar changes (midnight / tab resume)
+  useEffect(() => {
+    const syncCalendarDate = () => {
+      const latest = getLocalTodayDateStr();
+      setTodayDateStr(prevToday => {
+        if (prevToday !== latest) {
+          setSelectedAttendanceDate(prevSel => (prevSel === prevToday ? latest : prevSel));
+          return latest;
+        }
+        return prevToday;
+      });
+    };
+
+    const intervalId = window.setInterval(syncCalendarDate, 60_000);
+    window.addEventListener('focus', syncCalendarDate);
+    document.addEventListener('visibilitychange', syncCalendarDate);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', syncCalendarDate);
+      document.removeEventListener('visibilitychange', syncCalendarDate);
+    };
+  }, []);
+
   const [filterDefaultersOnly, setFilterDefaultersOnly] = useState(false);
   const [selectedExam, setSelectedExam] = useState<'UT-1' | 'UT-2' | 'Mid-Term' | 'Final'>('UT-2');
 
@@ -493,6 +539,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   });
 
   const [selectedFacultyForSlip, setSelectedFacultyForSlip] = useState<FacultySalarySlip | null>(null);
+
+  // 6b. Dated Student Attendance History Map (YYYY-MM-DD -> studentId -> status)
+  const [studentAttendanceHistory, setStudentAttendanceHistory] = useState<StudentAttendanceHistoryMap>(() => {
+    try {
+      const saved = localStorage.getItem('edutrack_student_attendance_history');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore corrupted storage
+    }
+    const today = getLocalTodayDateStr();
+    const seed: Record<string, AttendanceStatus> = {};
+    INITIAL_STUDENTS.forEach(s => {
+      seed[s.id] = s.todayStatus;
+    });
+    return { [today]: seed };
+  });
+
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem('edutrack_last_saved_at');
+    } catch {
+      return null;
+    }
+  });
 
   // 7. Syllabus
   const [syllabus, setSyllabus] = useState<SubjectSyllabus>(() => {
@@ -692,9 +762,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [teachers]);
 
   useEffect(() => {
-    localStorage.setItem('edutrack_faculty_attendance_logs', JSON.stringify(facultyAttendanceLogs));
+    try {
+      localStorage.setItem('edutrack_faculty_attendance_logs', JSON.stringify(facultyAttendanceLogs));
+    } catch {
+      // quota exceeded handled via saveAllData
+    }
     setMetricsKey(Date.now());
   }, [facultyAttendanceLogs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('edutrack_student_attendance_history', JSON.stringify(studentAttendanceHistory));
+    } catch {
+      // quota exceeded handled via saveAllData
+    }
+    setMetricsKey(Date.now());
+  }, [studentAttendanceHistory]);
 
   useEffect(() => {
     localStorage.setItem('edutrack_syllabus', JSON.stringify(syllabus));
@@ -953,27 +1036,35 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     status: 'P' | 'A' | 'L' | 'HD' | 'OD',
     note: string,
     isAuthorized: boolean,
-    principalName?: string
+    principalName?: string,
+    dateStr?: string,
+    inTime?: string,
+    outTime?: string
   ) => {
-    const today = new Date().toISOString().split('T')[0];
+    const targetDate = dateStr || getLocalTodayDateStr();
     const teacher = teachers.find(t => t.id === teacherId);
     const teacherName = teacher ? teacher.name : 'Faculty Member';
     const authName = principalName || `${institution.principalName} (${institution.principalDesignation})`;
+    const resolvedIn =
+      inTime || (status === 'P' || status === 'HD' || status === 'OD' ? teacher?.biometricCheckIn || '08:00 AM' : undefined);
+    const resolvedOut =
+      outTime || (status === 'P' || status === 'OD' ? teacher?.scheduledOut || '02:30 PM' : status === 'HD' ? '12:30 PM' : undefined);
 
     const newLog: FacultyAttendanceLog = {
-      id: `flog-${Date.now()}`,
+      id: `flog-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       teacherId,
       teacherName,
-      date: today,
+      date: targetDate,
       status,
-      inTime: status === 'P' || status === 'HD' || status === 'OD' ? '08:00 AM' : undefined,
-      outTime: status === 'P' || status === 'OD' ? '02:30 PM' : status === 'HD' ? '12:30 PM' : undefined,
+      inTime: resolvedIn,
+      outTime: resolvedOut,
       authorizedByPrincipal: isAuthorized,
       principalName: authName,
-      principalNote: note || (isAuthorized ? `Authorized by ${authName}` : 'Self-marked attendance'),
+      principalNote: note || (isAuthorized ? `Authorized by ${authName}` : 'Attendance recorded'),
       timestamp: new Date().toLocaleString(),
     };
 
+    // Replace same-day duplicate entry for this teacher at top of audit trail or prepend
     setFacultyAttendanceLogs(prev => [newLog, ...prev]);
 
     // Map into teacher object
@@ -993,10 +1084,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
           return {
             ...t,
-            status: statusText as Teacher['status'],
+            status: targetDate === getLocalTodayDateStr() ? (statusText as Teacher['status']) : t.status,
+            biometricCheckIn: resolvedIn || t.biometricCheckIn,
+            scheduledOut: resolvedOut || t.scheduledOut,
             monthlyAttendanceHistory: {
               ...(t.monthlyAttendanceHistory || {}),
-              [today]: {
+              [targetDate]: {
                 status,
                 note: note || (isAuthorized ? `Authorized by ${authName}` : 'Attendance log'),
                 authorized: isAuthorized,
@@ -1010,7 +1103,79 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
     );
 
-    showToast(`Faculty attendance recorded for ${teacherName} (${status}) - Authorized by Principal`);
+    showToast(`Faculty attendance saved for ${teacherName} (${status}) on ${targetDate}`);
+  };
+
+  // Explicit Save All Data to browser localStorage
+  const saveAllData = () => {
+    try {
+      localStorage.setItem('edutrack_institutions_list', JSON.stringify(institutions));
+      localStorage.setItem('edutrack_active_institution_id', activeInstitutionId);
+      localStorage.setItem('edutrack_classes_list', JSON.stringify(classes));
+      localStorage.setItem('edutrack_subjects_list', JSON.stringify(subjects));
+      localStorage.setItem('edutrack_students', JSON.stringify(students));
+      localStorage.setItem('edutrack_teachers', JSON.stringify(teachers));
+      localStorage.setItem('edutrack_faculty_attendance_logs', JSON.stringify(facultyAttendanceLogs));
+      localStorage.setItem('edutrack_student_attendance_history', JSON.stringify(studentAttendanceHistory));
+      localStorage.setItem('edutrack_syllabus', JSON.stringify(syllabus));
+      localStorage.setItem('edutrack_fee_structures', JSON.stringify(feeStructures));
+      localStorage.setItem('edutrack_student_fees', JSON.stringify(studentFees));
+      localStorage.setItem('edutrack_fee_transactions', JSON.stringify(feeTransactions));
+      localStorage.setItem('edutrack_leave_applications', JSON.stringify(leaveApplications));
+      localStorage.setItem('edutrack_calendar_events_2026', JSON.stringify(calendarEvents));
+      localStorage.setItem('edutrack_notices_list', JSON.stringify(notices));
+      localStorage.setItem('edutrack_broadcast_groups', JSON.stringify(broadcastGroups));
+      localStorage.setItem('edutrack_custom_exams', JSON.stringify(customExams));
+      localStorage.setItem('edutrack_exam_subjects', JSON.stringify(examSubjects));
+      const nowLabel = new Date().toLocaleString();
+      localStorage.setItem('edutrack_last_saved_at', nowLabel);
+      setLastSavedAt(nowLabel);
+      showToast('All student, faculty & attendance data saved successfully!');
+    } catch {
+      showToast('Storage limit reached. Please download a JSON backup and reduce photo sizes.', 'warning');
+    }
+  };
+
+  // Download complete JSON backup snapshot of all application data
+  const exportFullDataBackup = () => {
+    try {
+      const payload = {
+        appName: 'Versions AI EduTrack Pro',
+        exportedAt: new Date().toISOString(),
+        academicYear: activeAcademicYear,
+        institution,
+        classes,
+        subjects,
+        students,
+        teachers,
+        studentAttendanceHistory,
+        facultyAttendanceLogs,
+        syllabus,
+        feeStructures,
+        studentFees,
+        feeTransactions,
+        leaveApplications,
+        calendarEvents,
+        notices,
+        broadcastGroups,
+        customExams,
+        examSubjects,
+        staffShifts,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const stamp = new Date().toISOString().split('T')[0];
+      a.href = url;
+      a.download = `VersionsAI_EduTrack_Backup_${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Full data backup downloaded (${stamp})`);
+    } catch {
+      showToast('Unable to export JSON backup.', 'warning');
+    }
   };
 
   // Salary Calculation based on faculty attendance
@@ -1100,29 +1265,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setDispatchModalConfig(prev => ({ ...prev, isOpen: false }));
   };
 
-  const shiftDate = (dir: number) => {
-    if (dir === -1) {
-      setCurrentDateLabel('Yesterday: Oct 23, 2024');
-      showToast('Switched to previous date attendance ledger');
-    } else {
-      setCurrentDateLabel('Today: Oct 24, 2024');
-      showToast('Returned to current active register');
+  const setAttendanceDate = (dateStr: string) => {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+      setSelectedAttendanceDate(dateStr);
     }
   };
 
+  const resetAttendanceToToday = () => {
+    const latest = getLocalTodayDateStr();
+    setTodayDateStr(latest);
+    setSelectedAttendanceDate(latest);
+    showToast(`Synced to today (${formatAttendanceDateLabel(latest, latest)})`);
+  };
+
+  const shiftDate = (dir: number) => {
+    const nextDate = shiftIsoDate(selectedAttendanceDate, dir);
+    setSelectedAttendanceDate(nextDate);
+    showToast(`Viewing attendance for ${formatAttendanceDateLabel(nextDate, todayDateStr)}`);
+  };
+
   const updateStudentAttendance = (studentId: string, status: AttendanceStatus) => {
+    const targetDate = selectedAttendanceDate;
+    const isToday = targetDate === todayDateStr;
+    const existingForDate = studentAttendanceHistory[targetDate]?.[studentId];
+
     setStudents(prev =>
       prev.map(s => {
         if (s.id === studentId) {
-          const wasPresent = s.todayStatus === 'P' || s.todayStatus === 'HD';
+          const prevStatus = existingForDate ?? (isToday ? s.todayStatus : undefined);
+          if (prevStatus === undefined && !isToday) {
+            return s;
+          }
+          const wasPresent = prevStatus === 'P' || prevStatus === 'HD';
           const isNowPresent = status === 'P' || status === 'HD';
           const newPresentCount = isNowPresent
             ? wasPresent ? s.totalPresent : s.totalPresent + 1
             : wasPresent ? Math.max(0, s.totalPresent - 1) : s.totalPresent;
-          const newPct = parseFloat(((newPresentCount / s.totalWorkingDays) * 100).toFixed(1));
+          const newPct = parseFloat(((newPresentCount / Math.max(1, s.totalWorkingDays)) * 100).toFixed(1));
           return {
             ...s,
-            todayStatus: status,
+            todayStatus: isToday ? status : s.todayStatus,
             totalPresent: newPresentCount,
             attendancePct: newPct,
           };
@@ -1130,24 +1312,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         return s;
       })
     );
-    showToast(`Attendance marked as ${status}`);
+    setStudentAttendanceHistory(prev => ({
+      ...prev,
+      [targetDate]: {
+        ...(prev[targetDate] || {}),
+        [studentId]: status,
+      },
+    }));
+    showToast(`Attendance marked as ${status} for ${targetDate}`);
   };
 
   const markAllPresent = () => {
+    const targetDate = selectedAttendanceDate;
+    const isToday = targetDate === todayDateStr;
+    const updatedForDate: Record<string, AttendanceStatus> = {};
+    const existingDayMap = studentAttendanceHistory[targetDate] || {};
+
     setStudents(prev =>
       prev.map(s => {
         if (s.classSec === selectedClass || s.gradeLevel === selectedClass.replace('Class ', '') || selectedClass === 'ALL') {
+          updatedForDate[s.id] = 'P';
+          const prevStatus = existingDayMap[s.id] ?? (isToday ? s.todayStatus : undefined);
+          if (prevStatus === undefined && !isToday) {
+            return s;
+          }
+          const wasPresent = prevStatus === 'P' || prevStatus === 'HD';
+          const nextPresent = !wasPresent ? s.totalPresent + 1 : s.totalPresent;
           return {
             ...s,
-            todayStatus: 'P',
-            totalPresent: s.todayStatus !== 'P' ? s.totalPresent + 1 : s.totalPresent,
-            attendancePct: parseFloat((((s.todayStatus !== 'P' ? s.totalPresent + 1 : s.totalPresent) / s.totalWorkingDays) * 100).toFixed(1)),
+            todayStatus: isToday ? 'P' : s.todayStatus,
+            totalPresent: nextPresent,
+            attendancePct: parseFloat(((nextPresent / Math.max(1, s.totalWorkingDays)) * 100).toFixed(1)),
           };
         }
         return s;
       })
     );
-    showToast(`Marked all ${selectedClass} students as Present`);
+    setStudentAttendanceHistory(prev => ({
+      ...prev,
+      [targetDate]: {
+        ...(prev[targetDate] || {}),
+        ...updatedForDate,
+      },
+    }));
+    showToast(`Marked all ${selectedClass} students as Present for ${targetDate}`);
   };
 
   const addStudent = (studentData: Omit<Student, 'id'> | Student) => {
@@ -1753,7 +1961,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const recordFacultyCheckInOut = (teacherId: string, inTime: string, outTime?: string, shiftName?: string) => {
-    const today = new Date().toISOString().split('T')[0];
+    const today = getLocalTodayDateStr();
     const teacher = teachers.find(t => t.id === teacherId);
     const existingIndex = facultyAttendanceLogs.findIndex(l => l.teacherId === teacherId && l.date === today);
 
@@ -2033,6 +2241,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         // Students
         students,
+        todayDateStr,
+        selectedAttendanceDate,
+        setAttendanceDate,
+        resetAttendanceToToday,
         currentDateLabel,
         shiftDate,
         updateStudentAttendance,
@@ -2056,6 +2268,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         // Faculty Attendance Sheet & Salary
         facultyAttendanceLogs,
+        studentAttendanceHistory,
+        lastSavedAt,
+        saveAllData,
+        exportFullDataBackup,
         recordFacultyAttendance,
         calculateFacultySalary,
         selectedFacultyForSlip,

@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Teacher, TeacherLeaveType, TeacherLeaveApplication } from '../types';
+import { getLocalTodayDateStr, isSundayDate } from '../utils/dateUtils';
 import { TeacherEditModal } from '../components/TeacherEditModal';
 import { FacultySalaryModal } from '../components/FacultySalaryModal';
+import { ProfilePhotoModal } from '../components/ProfilePhotoModal';
+import { MonthlyAttendanceReportModal } from '../components/MonthlyAttendanceReportModal';
 import {
   Send,
   UserPlus,
@@ -27,16 +30,21 @@ import {
   Check,
   Building2,
   Users,
+  Camera,
+  Save,
 } from 'lucide-react';
 
 export const TeachersRegisterView: React.FC = () => {
   const {
     teachers,
+    updateTeacher,
     updateTeacherStatus,
     showToast,
     openDispatchModal,
     recordFacultyAttendance,
     facultyAttendanceLogs,
+    saveAllData,
+    lastSavedAt,
     calculateFacultySalary,
     setSelectedFacultyForSlip,
     leaveApplications,
@@ -50,12 +58,23 @@ export const TeachersRegisterView: React.FC = () => {
     recordFacultyCheckInOut,
     userRole,
     activeAcademicYear,
+    todayDateStr,
+    selectedAttendanceDate,
+    setAttendanceDate,
+    resetAttendanceToToday,
+    calendarEvents,
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<'roster' | 'attendance' | 'shifts' | 'leaves' | 'payroll'>('roster');
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isNewTeacher, setIsNewTeacher] = useState(false);
+  const [photoTeacherId, setPhotoTeacherId] = useState<string | null>(null);
+  const [isMonthlyReportOpen, setIsMonthlyReportOpen] = useState(false);
+  const isViewingToday = selectedAttendanceDate === todayDateStr;
+  const dayCalendarEvents = calendarEvents.filter(ev => ev.date === selectedAttendanceDate);
+  const isSunday = isSundayDate(selectedAttendanceDate);
+  const photoTeacher = teachers.find(t => t.id === photoTeacherId) || null;
 
   // Entry & Exit Time state
   const [entryTime, setEntryTime] = useState('08:30 AM');
@@ -81,8 +100,8 @@ export const TeachersRegisterView: React.FC = () => {
   const [isApplyLeaveModalOpen, setIsApplyLeaveModalOpen] = useState(false);
   const [leaveApplicantId, setLeaveApplicantId] = useState(teachers[0]?.id || '');
   const [selectedLeaveType, setSelectedLeaveType] = useState<TeacherLeaveType>('Casual Leave (CL)');
-  const [leaveFromDate, setLeaveFromDate] = useState(() => new Date().toISOString().split('T')[0]);
-  const [leaveToDate, setLeaveToDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [leaveFromDate, setLeaveFromDate] = useState(() => getLocalTodayDateStr());
+  const [leaveToDate, setLeaveToDate] = useState(() => getLocalTodayDateStr());
   const [leaveDaysCount, setLeaveDaysCount] = useState<number>(1);
   const [leaveReason, setLeaveReason] = useState('');
   const [leaveSubstitute, setLeaveSubstitute] = useState('');
@@ -142,7 +161,8 @@ export const TeachersRegisterView: React.FC = () => {
       pendingStatusChange,
       authNote,
       isPrincipalAuthorized,
-      `${institution.principalName} (${institution.principalDesignation})`
+      `${institution.principalName} (${institution.principalDesignation})`,
+      selectedAttendanceDate
     );
 
     setIsAuthModalOpen(false);
@@ -218,7 +238,26 @@ export const TeachersRegisterView: React.FC = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
+          <button
+            onClick={saveAllData}
+            className="h-10 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+            type="button"
+            title={lastSavedAt ? `Last saved: ${lastSavedAt}` : 'Save all data locally'}
+          >
+            <Save className="w-3.5 h-3.5 text-[#004ac6]" />
+            <span className="truncate">Save All</span>
+          </button>
+
+          <button
+            onClick={() => setIsMonthlyReportOpen(true)}
+            className="h-10 px-3 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+            type="button"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span className="truncate">Monthly Report</span>
+          </button>
+
           <button
             onClick={() =>
               openDispatchModal({
@@ -342,11 +381,22 @@ export const TeachersRegisterView: React.FC = () => {
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                  <img
-                    src={teacher.avatarUrl}
-                    alt={teacher.name}
-                    className="w-12 h-12 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl object-cover ring-2 ring-[#007d55]/20 shadow-xs shrink-0"
-                  />
+                  <div className="relative shrink-0">
+                    <img
+                      src={teacher.avatarUrl}
+                      alt={teacher.name}
+                      className="w-12 h-12 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl object-cover ring-2 ring-[#007d55]/20 shadow-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPhotoTeacherId(teacher.id)}
+                      aria-label={`Add or take photo for ${teacher.name}`}
+                      title="Take or Upload Photo"
+                      className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#007d55] hover:bg-[#006644] text-white flex items-center justify-center shadow-md border-2 border-white active:scale-95 transition-all"
+                    >
+                      <Camera className="w-3 h-3" />
+                    </button>
+                  </div>
                   <div className="min-w-0">
                     <h4 className="font-bold text-xs sm:text-base text-[#131b2e] truncate">{teacher.name}</h4>
                     <p className="text-[11px] sm:text-xs text-[#007d55] font-semibold truncate">{teacher.designation} • {teacher.subject}</p>
@@ -480,9 +530,39 @@ export const TeachersRegisterView: React.FC = () => {
                 </p>
               </div>
             </div>
-            <span className="text-[10px] sm:text-xs font-mono font-bold bg-white text-[#007d55] px-3 py-1 rounded-full border border-[#dae2fd]">
-              Auth: {institution.principalName} ({institution.principalDesignation})
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-[#dae2fd] text-[11px] font-bold text-[#131b2e]">
+                <Calendar className="w-3.5 h-3.5 text-[#004ac6]" />
+                <input
+                  type="date"
+                  value={selectedAttendanceDate}
+                  onChange={e => setAttendanceDate(e.target.value || getLocalTodayDateStr())}
+                  className="bg-transparent outline-none font-mono text-[11px]"
+                />
+              </label>
+              {!isViewingToday && (
+                <button
+                  type="button"
+                  onClick={resetAttendanceToToday}
+                  className="h-8 px-2.5 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-[11px] font-bold active:scale-95 transition-all"
+                >
+                  Today
+                </button>
+              )}
+              {(dayCalendarEvents.length > 0 || isSunday) && (
+                <span className="px-2 py-1 rounded-xl bg-red-50 border border-red-200 text-[#ba1a1a] text-[10px] font-bold">
+                  {dayCalendarEvents[0]?.title || 'Sunday (Holiday)'}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={saveAllData}
+                className="h-8 px-3 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>Save Attendance</span>
+              </button>
+            </div>
           </div>
 
           {/* Daily Attendance Sheet Table */}
@@ -515,28 +595,50 @@ export const TeachersRegisterView: React.FC = () => {
                       </td>
                       <td className="py-3 px-2 text-[#434655] font-medium">{t.designation}</td>
                       <td className="py-3 px-2">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            t.status === 'In Campus'
-                              ? 'bg-[#bdffdb] text-[#002113]'
+                        {(() => {
+                          const dateEntry = t.monthlyAttendanceHistory?.[selectedAttendanceDate]?.status;
+                          const label = dateEntry
+                            ? dateEntry === 'P'
+                              ? 'Present (P)'
+                              : dateEntry === 'A'
+                              ? 'Absent (A)'
+                              : dateEntry === 'OD'
+                              ? 'On Duty (OD)'
+                              : dateEntry === 'HD'
+                              ? 'Half Day (HD)'
+                              : 'On Leave (L)'
+                            : isViewingToday
+                            ? t.status === 'In Campus'
+                              ? 'Present (P)'
                               : t.status === 'On Duty (Exam)'
-                              ? 'bg-[#dbe1ff] text-[#00174b]'
-                              : t.status === 'On Leave'
-                              ? 'bg-[#ffdad6] text-[#93000a]'
-                              : 'bg-[#eaedff] text-[#434655]'
-                          }`}
-                        >
-                          {t.status === 'In Campus' ? 'Present (P)' : t.status === 'On Duty (Exam)' ? 'On Duty (OD)' : 'On Leave (L)'}
-                        </span>
+                              ? 'On Duty (OD)'
+                              : 'On Leave (L)'
+                            : 'Not Marked';
+                          const isPresent = dateEntry === 'P' || dateEntry === 'HD' || (!dateEntry && isViewingToday && t.status === 'In Campus');
+                          const isOD = dateEntry === 'OD' || (!dateEntry && isViewingToday && t.status === 'On Duty (Exam)');
+                          const isUnmarked = !dateEntry && !isViewingToday;
+                          return (
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                isPresent
+                                  ? 'bg-[#bdffdb] text-[#002113]'
+                                  : isOD
+                                  ? 'bg-[#dbe1ff] text-[#00174b]'
+                                  : isUnmarked
+                                  ? 'bg-[#eaedff] text-[#737686]'
+                                  : 'bg-[#ffdad6] text-[#93000a]'
+                              }`}
+                            >
+                              {label}
+                            </span>
+                          );
+                        })()}
                       </td>
                       <td className="py-3 px-2 text-xs font-mono font-bold text-[#007d55]">
                         {t.biometricCheckIn || '08:30 AM'}
                       </td>
                       <td className="py-3 px-2 text-xs font-mono font-bold text-[#434655]">
                         {t.scheduledOut || '04:00 PM'}
-                      </td>
-                      <td className="py-3 px-2 font-mono text-[11px] text-[#007d55] font-semibold">
-                        {t.biometricCheckIn || '08:00 AM'}
                       </td>
                       <td className="py-3 px-3 sm:px-4 text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -547,6 +649,14 @@ export const TeachersRegisterView: React.FC = () => {
                             title="Mark Present"
                           >
                             P
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => initiateAttendanceChange(t, 'A')}
+                            className="px-2 py-1 bg-[#ffdad6] hover:bg-[#ffb4ab] text-[#ba1a1a] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
+                            title="Mark Absent"
+                          >
+                            A
                           </button>
                           <button
                             type="button"
@@ -567,10 +677,10 @@ export const TeachersRegisterView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => initiateAttendanceChange(t, 'L')}
-                            className="px-2 py-1 bg-[#ffdad6] hover:bg-[#ffb4ab] text-[#ba1a1a] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
+                            className="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[10px] font-bold active:scale-95 transition-all"
                             title="Sanction Leave"
                           >
-                            Leave
+                            L
                           </button>
                         </div>
                       </td>
@@ -1216,6 +1326,31 @@ export const TeachersRegisterView: React.FC = () => {
 
       {/* Faculty Salary Payslip Modal */}
       <FacultySalaryModal />
+
+      {/* Faculty / Staff Quick Photo Capture & Upload Modal */}
+      <ProfilePhotoModal
+        isOpen={!!photoTeacher}
+        onClose={() => setPhotoTeacherId(null)}
+        title="Faculty / Staff Photo"
+        subtitle={photoTeacher ? `${photoTeacher.name} • ${photoTeacher.designation}` : undefined}
+        personName={photoTeacher?.name || 'Faculty'}
+        avatarUrl={photoTeacher?.avatarUrl}
+        onSavePhoto={(photoDataUrl, source) => {
+          if (!photoTeacher) return;
+          updateTeacher(photoTeacher.id, { avatarUrl: photoDataUrl });
+          if (source === 'camera') showToast(`Photo captured for ${photoTeacher.name}!`);
+          else if (source === 'upload') showToast(`Photo added for ${photoTeacher.name}!`);
+          else showToast(`Reset photo for ${photoTeacher.name}`);
+        }}
+        onError={msg => showToast(msg, 'warning')}
+      />
+
+      {/* Unified Monthly Attendance Report Modal */}
+      <MonthlyAttendanceReportModal
+        isOpen={isMonthlyReportOpen}
+        onClose={() => setIsMonthlyReportOpen(false)}
+        defaultScope="faculty"
+      />
     </div>
   );
 };

@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { Student } from '../types';
+import { Student, AttendanceStatus } from '../types';
+import { isSundayDate } from '../utils/dateUtils';
 import { StudentDetailModal } from '../components/StudentDetailModal';
 import { StudentEditModal } from '../components/StudentEditModal';
+import { ProfilePhotoModal } from '../components/ProfilePhotoModal';
+import { MonthlyAttendanceReportModal } from '../components/MonthlyAttendanceReportModal';
 import {
   GraduationCap,
   UserCheck,
@@ -20,6 +23,8 @@ import {
   RefreshCw,
   LogIn,
   LogOut,
+  Camera,
+  Save,
 } from 'lucide-react';
 
 export const AttendanceView: React.FC = () => {
@@ -30,8 +35,14 @@ export const AttendanceView: React.FC = () => {
     selectedClass,
     setSelectedClass,
     setIsClassModalOpen,
+    todayDateStr,
+    selectedAttendanceDate,
+    setAttendanceDate,
+    resetAttendanceToToday,
     currentDateLabel,
     shiftDate,
+    studentAttendanceHistory,
+    calendarEvents,
     updateStudentAttendance,
     markAllPresent,
     filterDefaultersOnly,
@@ -39,6 +50,9 @@ export const AttendanceView: React.FC = () => {
     showToast,
     institution,
     openDispatchModal,
+    saveAllData,
+    updateTeacher,
+    lastSavedAt,
   } = useApp();
 
   const [activeSubTab, setActiveSubTab] = useState<'student' | 'faculty'>('student');
@@ -48,6 +62,9 @@ export const AttendanceView: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isNewStudent, setIsNewStudent] = useState(false);
   const [isPushing, setIsPushing] = useState(false);
+  const [isMonthlyReportOpen, setIsMonthlyReportOpen] = useState(false);
+  const [photoTeacherId, setPhotoTeacherId] = useState<string | null>(null);
+  const photoTeacher = teachers.find(t => t.id === photoTeacherId) || null;
 
   // Helper function to extract base class and section
   const parseClassSec = (str: string): { base: string; section: string } => {
@@ -155,18 +172,31 @@ export const AttendanceView: React.FC = () => {
     ? filteredByClass.filter(s => s.attendancePct < institution.defaulterThreshold)
     : filteredByClass;
 
-  // Realtime counts
-  const countP = filteredByClass.filter(s => s.todayStatus === 'P').length;
-  const countA = filteredByClass.filter(s => s.todayStatus === 'A').length;
-  const countL = filteredByClass.filter(s => s.todayStatus === 'L').length;
-  const countHD = filteredByClass.filter(s => s.todayStatus === 'HD').length;
+  const isViewingToday = selectedAttendanceDate === todayDateStr;
+  const dayHistory = studentAttendanceHistory[selectedAttendanceDate] || {};
+  const getStudentStatusForDate = (student: Student): AttendanceStatus | undefined => {
+    if (dayHistory[student.id]) return dayHistory[student.id];
+    return isViewingToday ? student.todayStatus : undefined;
+  };
+
+  const dayCalendarEvents = React.useMemo(
+    () => calendarEvents.filter(ev => ev.date === selectedAttendanceDate),
+    [calendarEvents, selectedAttendanceDate]
+  );
+  const isSunday = isSundayDate(selectedAttendanceDate);
+
+  // Realtime counts for selected calendar date
+  const countP = filteredByClass.filter(s => getStudentStatusForDate(s) === 'P').length;
+  const countA = filteredByClass.filter(s => getStudentStatusForDate(s) === 'A').length;
+  const countL = filteredByClass.filter(s => getStudentStatusForDate(s) === 'L').length;
+  const countHD = filteredByClass.filter(s => getStudentStatusForDate(s) === 'HD').length;
   const defaulterCount = filteredByClass.filter(s => s.attendancePct < institution.defaulterThreshold).length;
 
   const handlePushSheet = async () => {
     setIsPushing(true);
-    await new Promise(r => setTimeout(r, 800));
+    saveAllData();
+    await new Promise(r => setTimeout(r, 350));
     setIsPushing(false);
-    showToast(`Instant Saved & Synced! ${filteredByClass.length} Daily Attendance rows registered in Master Database`);
   };
 
   const handleOpenWhatsApp = (student: Student) => {
@@ -235,28 +265,80 @@ export const AttendanceView: React.FC = () => {
 
         {/* Date Strip & Shift Navigator + Push Button */}
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between bg-white p-3 rounded-2xl shadow-xs border border-[#eaedff] gap-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <button
-              onClick={() => shiftDate(-1)}
-              className="w-9 h-9 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95"
-              type="button"
-              title="Previous Day"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-1.5 min-w-0">
-              <Calendar className="w-4 h-4 text-[#004ac6] shrink-0" />
-              <span className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{currentDateLabel}</span>
-              <span className="w-2 h-2 rounded-full bg-[#007d55] animate-pulse shrink-0"></span>
+          <div className="flex flex-col gap-1.5 flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                onClick={() => shiftDate(-1)}
+                className="w-9 h-9 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95"
+                type="button"
+                title="Previous Day"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <div className="flex flex-wrap items-center justify-center gap-1.5 min-w-0">
+                <label
+                  className="relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] border border-[#dae2fd] cursor-pointer transition-colors min-w-0"
+                  title="Pick any date from the calendar"
+                >
+                  <Calendar className="w-4 h-4 text-[#004ac6] shrink-0" />
+                  <span className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{currentDateLabel}</span>
+                  {isViewingToday && (
+                    <span className="w-2 h-2 rounded-full bg-[#007d55] animate-pulse shrink-0" title="Live calendar date"></span>
+                  )}
+                  <input
+                    type="date"
+                    aria-label="Select attendance date"
+                    value={selectedAttendanceDate}
+                    onChange={e => {
+                      if (e.target.value) setAttendanceDate(e.target.value);
+                    }}
+                    className="sr-only"
+                  />
+                </label>
+                {!isViewingToday && (
+                  <button
+                    type="button"
+                    onClick={resetAttendanceToToday}
+                    className="h-7 px-2.5 rounded-lg bg-[#004ac6] hover:bg-[#2563eb] text-white text-[10px] font-bold shrink-0 active:scale-95 transition-all"
+                    title="Jump back to today's calendar date"
+                  >
+                    Today
+                  </button>
+                )}
+              </div>
+              <button
+                onClick={() => shiftDate(1)}
+                className="w-9 h-9 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95"
+                type="button"
+                title="Next Day"
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
             </div>
-            <button
-              onClick={() => shiftDate(1)}
-              className="w-9 h-9 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95"
-              type="button"
-              title="Next Day"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
+            {(dayCalendarEvents.length > 0 || isSunday) && (
+              <div className="flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold">
+                {dayCalendarEvents.length > 0 ? (
+                  dayCalendarEvents.map(ev => (
+                    <span
+                      key={ev.id}
+                      className={`px-2 py-0.5 rounded-full border ${
+                        ev.type === 'holiday' || ev.type === 'sunday'
+                          ? 'bg-red-50 text-[#ba1a1a] border-red-200'
+                          : ev.type === 'exam'
+                          ? 'bg-amber-50 text-amber-800 border-amber-200'
+                          : 'bg-[#dbe1ff] text-[#004ac6] border-[#c4d1ff]'
+                      }`}
+                    >
+                      {ev.title}
+                    </span>
+                  ))
+                ) : (
+                  <span className="px-2 py-0.5 rounded-full bg-red-50 text-[#ba1a1a] border border-red-200">
+                    Sunday (Weekly Holiday)
+                  </span>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
@@ -430,7 +512,15 @@ export const AttendanceView: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 w-full sm:w-auto sm:ml-auto">
+            <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 w-full sm:w-auto sm:ml-auto">
+              <button
+                onClick={() => setIsMonthlyReportOpen(true)}
+                className="h-9 px-2.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all"
+                type="button"
+              >
+                <FileSpreadsheet className="w-4 h-4" />
+                <span>Monthly</span>
+              </button>
               <button
                 onClick={() =>
                   openDispatchModal({
@@ -549,7 +639,7 @@ export const AttendanceView: React.FC = () => {
                   {/* Segmented Buttons (P / A / L / HD) - 40px touch height on mobile */}
                   <div className="grid grid-cols-4 bg-[#f2f3ff] p-1 rounded-xl sm:rounded-2xl gap-1 border border-[#dae2fd]/50">
                     {(['P', 'A', 'L', 'HD'] as const).map(code => {
-                      const isActive = student.todayStatus === code;
+                      const isActive = getStudentStatusForDate(student) === code;
                       let activeClass = 'bg-[#007d55] text-white font-bold shadow-xs';
                       if (code === 'A') activeClass = 'bg-[#ba1a1a] text-white font-bold shadow-xs';
                       if (code === 'L') activeClass = 'bg-[#4648d4] text-white font-bold shadow-xs';
@@ -601,15 +691,51 @@ export const AttendanceView: React.FC = () => {
       ) : (
         /* Faculty Log View */
         <div className="flex flex-col gap-2.5 pb-28">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#f2f3ff] border border-[#dae2fd] p-3 rounded-2xl">
+            <span className="text-xs font-bold text-[#131b2e]">
+              Faculty & Staff Daily Attendance ({teachers.length})
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={saveAllData}
+                className="h-8 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl text-[11px] font-bold flex items-center gap-1"
+                title={lastSavedAt ? `Last saved: ${lastSavedAt}` : 'Save all data'}
+              >
+                <Save className="w-3.5 h-3.5 text-[#004ac6]" />
+                <span>Save All</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsMonthlyReportOpen(true)}
+                className="h-8 px-3 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-[11px] font-bold flex items-center gap-1"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                <span>Monthly Report</span>
+              </button>
+            </div>
+          </div>
+
           {teachers.map(tch => (
             <div key={tch.id} className="bg-white p-3.5 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <img
-                    src={tch.avatarUrl}
-                    alt={tch.name}
-                    className="w-10 h-10 rounded-2xl object-cover ring-2 ring-[#004ac6]/20 shrink-0"
-                  />
+                  <div className="relative shrink-0">
+                    <img
+                      src={tch.avatarUrl}
+                      alt={tch.name}
+                      className="w-10 h-10 rounded-2xl object-cover ring-2 ring-[#004ac6]/20"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPhotoTeacherId(tch.id)}
+                      aria-label={`Add or take photo for ${tch.name}`}
+                      title="Take or Upload Photo"
+                      className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#007d55] hover:bg-[#006644] text-white flex items-center justify-center shadow border border-white"
+                    >
+                      <Camera className="w-2.5 h-2.5" />
+                    </button>
+                  </div>
                   <div className="min-w-0">
                     <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{tch.name}</h4>
                     <span className="text-[11px] text-[#737686] truncate block">{tch.designation}</span>
@@ -675,6 +801,31 @@ export const AttendanceView: React.FC = () => {
         onClose={() => setIsEditModalOpen(false)}
         isNew={isNewStudent}
         defaultClassSec={activeTargetClassSec}
+      />
+
+      {/* Faculty Quick Photo Modal */}
+      <ProfilePhotoModal
+        isOpen={!!photoTeacher}
+        onClose={() => setPhotoTeacherId(null)}
+        title="Faculty / Staff Photo"
+        subtitle={photoTeacher ? `${photoTeacher.name} • ${photoTeacher.designation}` : undefined}
+        personName={photoTeacher?.name || 'Faculty'}
+        avatarUrl={photoTeacher?.avatarUrl}
+        onSavePhoto={(photoDataUrl, source) => {
+          if (!photoTeacher) return;
+          updateTeacher(photoTeacher.id, { avatarUrl: photoDataUrl });
+          if (source === 'camera') showToast(`Photo captured for ${photoTeacher.name}!`);
+          else if (source === 'upload') showToast(`Photo added for ${photoTeacher.name}!`);
+          else showToast(`Reset photo for ${photoTeacher.name}`);
+        }}
+        onError={msg => showToast(msg, 'warning')}
+      />
+
+      {/* Monthly Attendance Report Generator */}
+      <MonthlyAttendanceReportModal
+        isOpen={isMonthlyReportOpen}
+        onClose={() => setIsMonthlyReportOpen(false)}
+        defaultScope="both"
       />
     </div>
   );

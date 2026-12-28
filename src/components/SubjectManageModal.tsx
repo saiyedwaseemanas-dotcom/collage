@@ -236,7 +236,7 @@ export const SubjectManageModal: React.FC = () => {
                     type="text"
                     required
                     placeholder="e.g. Phonics & Numeracy, Quantum Physics, Machine Learning, Thesis"
-                    value={formData.name}
+                    value={formData.name ?? ''}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:outline-none focus:ring-2 focus:ring-[#007d55]"
                   />
@@ -246,7 +246,7 @@ export const SubjectManageModal: React.FC = () => {
                   <input
                     type="text"
                     placeholder="MATH-10, CSE-301"
-                    value={formData.code}
+                    value={formData.code ?? ''}
                     onChange={e => setFormData({ ...formData, code: e.target.value })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs font-mono font-bold text-[#131b2e] border border-[#dae2fd]"
                   />
@@ -257,7 +257,7 @@ export const SubjectManageModal: React.FC = () => {
                 <div className="space-y-1">
                   <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Class Level Category</label>
                   <select
-                    value={formData.classCategory}
+                    value={formData.classCategory ?? 'Secondary (9-10)'}
                     onChange={e => setFormData({ ...formData, classCategory: e.target.value as ClassLevelCategory })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd]"
                   >
@@ -270,7 +270,7 @@ export const SubjectManageModal: React.FC = () => {
                 <div className="space-y-1">
                   <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Specific Class / Batch (Optional)</label>
                   <select
-                    value={formData.specificClassName}
+                    value={formData.specificClassName ?? 'All Sections'}
                     onChange={e => setFormData({ ...formData, specificClassName: e.target.value })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
                   >
@@ -287,7 +287,7 @@ export const SubjectManageModal: React.FC = () => {
                   <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Periods / Credits</label>
                   <input
                     type="number"
-                    value={formData.creditHours}
+                    value={formData.creditHours ?? 0}
                     onChange={e => setFormData({ ...formData, creditHours: parseInt(e.target.value) || 4 })}
                     className="w-full h-10 px-2.5 bg-white rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
                   />
@@ -296,7 +296,7 @@ export const SubjectManageModal: React.FC = () => {
                   <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Max Marks</label>
                   <input
                     type="number"
-                    value={formData.maxMarks}
+                    value={formData.maxMarks ?? 0}
                     onChange={e => setFormData({ ...formData, maxMarks: parseInt(e.target.value) || 50 })}
                     className="w-full h-10 px-2.5 bg-white rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
                   />
@@ -305,7 +305,7 @@ export const SubjectManageModal: React.FC = () => {
                   <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Pass Marks</label>
                   <input
                     type="number"
-                    value={formData.passMarks}
+                    value={formData.passMarks ?? 0}
                     onChange={e => setFormData({ ...formData, passMarks: parseInt(e.target.value) || 18 })}
                     className="w-full h-10 px-2.5 bg-white rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
                   />
@@ -317,7 +317,7 @@ export const SubjectManageModal: React.FC = () => {
                 <input
                   type="text"
                   placeholder="e.g. Mr. Rajesh Kumar, Dr. Anita Roy"
-                  value={formData.teacherName}
+                  value={formData.teacherName ?? ''}
                   onChange={e => setFormData({ ...formData, teacherName: e.target.value })}
                   className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
                 />

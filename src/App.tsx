@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Header } from './components/Header';
 import { NavigationDrawer } from './components/NavigationDrawer';
@@ -12,6 +12,7 @@ import { SubjectManageModal } from './components/SubjectManageModal';
 import { FeeReminderModal } from './components/FeeReminderModal';
 import { AcademicSessionModal } from './components/AcademicSessionModal';
 import { LoginModal } from './components/LoginModal';
+import { SplashScreen } from './components/SplashScreen';
 import { ShieldAlert, Lock } from 'lucide-react';
 import { ADMIN_ONLY_TABS } from './utils/auth';
 
@@ -75,6 +76,9 @@ const MainContent: React.FC = () => {
     setIsLoginModalOpen,
   } = useApp();
 
+  const [showSplash, setShowSplash] = useState(true);
+  const handleSplashComplete = useCallback(() => setShowSplash(false), []);
+
   const getThemeBackground = () => {
     if (themeMode === 'dark') return 'bg-[#0f172a] text-slate-100';
     if (themeMode === 'emerald') return 'bg-[#ecfdf5] text-[#022c22]';
@@ -87,6 +91,7 @@ const MainContent: React.FC = () => {
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen w-full antialiased">
+        {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
         <LoginPortalView />
         <Toast />
         <OfflineIndicator />
@@ -98,6 +103,7 @@ const MainContent: React.FC = () => {
 
   return (
     <div className={`min-h-screen flex flex-col ${getThemeBackground()} antialiased`}>
+      {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
       {/* Top Fixed Header */}
       <Header />
 

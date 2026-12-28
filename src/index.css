@@ -77,3 +77,70 @@
 .animate-pulse-slow {
   animation: pulseSlow 2.5s infinite ease-in-out;
 }
+
+/* Versions AI Launch Splash Animations */
+@keyframes splashLogoIn {
+  0% { opacity: 0; transform: scale(0.84); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes splashRingPulse {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50% { opacity: 0.9; transform: scale(1.06); }
+}
+
+@keyframes splashRingSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes splashTextReveal {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splashProgressFill {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+
+.splash-logo-in {
+  animation: splashLogoIn 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.splash-ring-pulse {
+  animation: splashRingPulse 2.4s ease-in-out infinite;
+}
+
+.splash-ring-spin {
+  animation: splashRingSpin 6s linear infinite;
+}
+
+.splash-text-reveal {
+  opacity: 0;
+  animation: splashTextReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.25s forwards;
+}
+
+.splash-subtitle-reveal {
+  opacity: 0;
+  animation: splashTextReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) 0.42s forwards;
+}
+
+.splash-progress-fill {
+  transform-origin: left center;
+  animation: splashProgressFill 1.75s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo-in,
+  .splash-ring-pulse,
+  .splash-ring-spin,
+  .splash-text-reveal,
+  .splash-subtitle-reveal,
+  .splash-progress-fill {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+

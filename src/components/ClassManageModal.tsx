@@ -215,7 +215,7 @@ export const ClassManageModal: React.FC = () => {
                     type="text"
                     required
                     placeholder="e.g. Senior KG, Class 10-C, B.Tech CSE, Ph.D Year 1"
-                    value={formData.name}
+                    value={formData.name ?? ''}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:outline-none focus:ring-2 focus:ring-[#004ac6]"
                   />
@@ -225,7 +225,7 @@ export const ClassManageModal: React.FC = () => {
                   <input
                     type="text"
                     placeholder="A, B, Honors, Cohort"
-                    value={formData.section}
+                    value={formData.section ?? ''}
                     onChange={e => setFormData({ ...formData, section: e.target.value })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
                   />
@@ -236,7 +236,7 @@ export const ClassManageModal: React.FC = () => {
                 <div className="space-y-1">
                   <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Academic Level Category</label>
                   <select
-                    value={formData.category}
+                    value={formData.category ?? 'Secondary (9-10)'}
                     onChange={e => setFormData({ ...formData, category: e.target.value as ClassLevelCategory })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd]"
                   >
@@ -251,7 +251,7 @@ export const ClassManageModal: React.FC = () => {
                   <input
                     type="text"
                     placeholder="e.g. Early Childhood, Science Wing, Computer Science"
-                    value={formData.department}
+                    value={formData.department ?? ''}
                     onChange={e => setFormData({ ...formData, department: e.target.value })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
                   />
@@ -264,7 +264,7 @@ export const ClassManageModal: React.FC = () => {
                   <input
                     type="text"
                     placeholder="KG-01, LAB-3"
-                    value={formData.roomNo}
+                    value={formData.roomNo ?? ''}
                     onChange={e => setFormData({ ...formData, roomNo: e.target.value })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
                   />
@@ -274,7 +274,7 @@ export const ClassManageModal: React.FC = () => {
                   <input
                     type="text"
                     placeholder="e.g. Ms. Rohini Deshmukh, Prof. Marcus"
-                    value={formData.mentorTeacherName}
+                    value={formData.mentorTeacherName ?? ''}
                     onChange={e => setFormData({ ...formData, mentorTeacherName: e.target.value })}
                     className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
                   />

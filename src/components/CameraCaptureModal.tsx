@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Camera,
   RefreshCw,
@@ -7,10 +7,11 @@ import {
   Zap,
   AlertCircle,
   Upload,
-  Sparkles,
   Sliders,
   RotateCcw,
+  Loader2,
 } from 'lucide-react';
+import { processStudentPhotoFile } from '../utils/imageUtils';
 
 interface CameraCaptureModalProps {
   isOpen: boolean;
@@ -29,8 +30,9 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
 }) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const countdownTimerRef = useRef<number | null>(null);
 
-  const [stream, setStream] = useState<MediaStream | null>(null);
   const [capturedPhoto, setCapturedPhoto] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<'user' | 'environment'>('user');
@@ -41,11 +43,32 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
   const [contrast, setContrast] = useState<number>(100);
   const [showAdjustments, setShowAdjustments] = useState(false);
   const [isLoadingCamera, setIsLoadingCamera] = useState(false);
+  const [isProcessingFile, setIsProcessingFile] = useState(false);
+
+  const clearCountdown = useCallback(() => {
+    if (countdownTimerRef.current !== null) {
+      window.clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
+    setIsCountingDown(false);
+  }, []);
+
+  const stopStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+  }, []);
 
   // Play synthetic camera shutter audio using Web Audio API
   const playShutterSound = () => {
     try {
-      const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioContextClass =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (AudioContextClass) {
         const ctx = new AudioContextClass();
         const osc = ctx.createOscillator();
@@ -66,49 +89,49 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
   };
 
   // Start Camera Stream
-  const startCamera = async (mode: 'user' | 'environment') => {
-    setIsLoadingCamera(true);
-    setErrorMsg(null);
+  const startCamera = useCallback(
+    async (mode: 'user' | 'environment') => {
+      setIsLoadingCamera(true);
+      setErrorMsg(null);
+      stopStream();
 
-    // Stop existing stream if running
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
-      setStream(null);
-    }
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Camera access API is not supported in this browser environment.');
+        }
 
-    try {
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        throw new Error('Camera access API is not supported in this browser environment.');
+        const mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: mode,
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        });
+
+        streamRef.current = mediaStream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = mediaStream;
+          await videoRef.current.play().catch(() => {});
+        }
+      } catch (err: unknown) {
+        const e = err as { name?: string; message?: string };
+        console.warn('Camera error:', err);
+        if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') {
+          setErrorMsg(
+            'Camera permission was denied. Allow camera access in browser settings, or use the device camera / gallery upload below.'
+          );
+        } else if (e.name === 'NotFoundError' || e.name === 'DevicesNotFoundError') {
+          setErrorMsg('No camera device was detected. Connect a camera or upload a student photo below.');
+        } else {
+          setErrorMsg('Unable to start live camera. You can still take a photo with your device camera or upload from gallery.');
+        }
+      } finally {
+        setIsLoadingCamera(false);
       }
-
-      const mediaStream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          facingMode: mode,
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      });
-
-      setStream(mediaStream);
-      if (videoRef.current) {
-        videoRef.current.srcObject = mediaStream;
-        await videoRef.current.play().catch(() => {});
-      }
-    } catch (err: unknown) {
-      const e = err as { name?: string; message?: string };
-      console.warn('Camera error:', err);
-      if (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') {
-        setErrorMsg('Camera permission was denied. Please allow camera access in browser settings or upload a file.');
-      } else if (e.name === 'NotFoundError' || e.name === 'DevicesNotFoundError') {
-        setErrorMsg('No camera device was detected on your system. Please connect a webcam or upload a photo.');
-      } else {
-        setErrorMsg('Unable to access camera. Please check permissions or upload a photo directly.');
-      }
-    } finally {
-      setIsLoadingCamera(false);
-    }
-  };
+    },
+    [stopStream]
+  );
 
   useEffect(() => {
     if (isOpen) {
@@ -119,17 +142,16 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
       setContrast(100);
       startCamera(facingMode);
     } else {
-      // Clean up stream on close
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-        setStream(null);
-      }
+      clearCountdown();
+      stopStream();
     }
+
     return () => {
-      if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-      }
+      clearCountdown();
+      stopStream();
     };
+    // Only re-run open/close transitions; camera flips call startCamera directly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   // Flip Camera Front / Back
@@ -159,29 +181,24 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // If front camera, mirror image naturally
+    // Save/reset transform before drawing
+    ctx.save();
     if (facingMode === 'user') {
       ctx.translate(480, 0);
       ctx.scale(-1, 1);
     }
 
-    // Apply brightness/contrast filter
     ctx.filter = `brightness(${brightness}%) contrast(${contrast}%)`;
-
     ctx.drawImage(video, startX, startY, size, size, 0, 0, 480, 480);
+    ctx.restore();
 
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
     playShutterSound();
     setIsFlashing(true);
-    setTimeout(() => setIsFlashing(false), 200);
+    window.setTimeout(() => setIsFlashing(false), 200);
 
     setCapturedPhoto(dataUrl);
-
-    // Stop stream while previewing photo
-    if (stream) {
-      stream.getTracks().forEach(track => track.stop());
-      setStream(null);
-    }
+    stopStream();
   };
 
   // Trigger Countdown and Capture
@@ -191,12 +208,11 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
     setCountdown(seconds);
 
     let current = seconds;
-    const interval = setInterval(() => {
+    countdownTimerRef.current = window.setInterval(() => {
       current -= 1;
       setCountdown(current);
       if (current <= 0) {
-        clearInterval(interval);
-        setIsCountingDown(false);
+        clearCountdown();
         captureSnapshot();
       }
     }, 1000);
@@ -216,44 +232,53 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
     }
   };
 
-  // Fallback file upload
-  const handleFallbackUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // Compressed file upload / native mobile camera fallback
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          onCapture(reader.result);
-          onClose();
-        }
-      };
-      reader.readAsDataURL(file);
+    e.target.value = '';
+    if (!file) return;
+
+    setIsProcessingFile(true);
+    try {
+      const processed = await processStudentPhotoFile(file, 480, 0.85);
+      stopStream();
+      setErrorMsg(null);
+      setCapturedPhoto(processed);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to process selected image.';
+      setErrorMsg(message);
+    } finally {
+      setIsProcessingFile(false);
     }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      onClick={onClose}
+    >
       <div
         className="bg-[#111827] text-white w-full max-w-lg rounded-3xl shadow-2xl border border-white/10 overflow-hidden flex flex-col max-h-[92vh]"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
         <div className="p-4 bg-[#1f2937] border-b border-white/10 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-[#004ac6] flex items-center justify-center text-white">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-xl bg-[#004ac6] flex items-center justify-center text-white shrink-0">
               <Camera className="w-5 h-5" />
             </div>
-            <div>
-              <h3 className="font-bold text-sm sm:text-base text-white">{title}</h3>
-              <p className="text-[11px] text-gray-400">{subtitle}</p>
+            <div className="min-w-0">
+              <h3 className="font-bold text-sm sm:text-base text-white truncate">{title}</h3>
+              <p className="text-[11px] text-gray-400 truncate">{subtitle}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white active:scale-95 transition-all"
+            aria-label="Close camera"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -264,6 +289,14 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           {/* Flash Effect */}
           {isFlashing && (
             <div className="absolute inset-0 bg-white z-40 animate-out fade-out duration-200" />
+          )}
+
+          {/* Processing Overlay */}
+          {isProcessingFile && (
+            <div className="absolute inset-0 z-40 bg-black/70 flex flex-col items-center justify-center gap-2 text-xs font-semibold text-white">
+              <Loader2 className="w-7 h-7 animate-spin text-sky-400" />
+              <span>Optimizing student photo...</span>
+            </div>
           )}
 
           {/* Countdown Indicator */}
@@ -292,43 +325,57 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                   className="w-full py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>Retry Camera</span>
+                  <span>Retry Live Camera</span>
                 </button>
+                <label className="w-full py-2.5 bg-gradient-to-r from-[#004ac6] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-95 transition-all">
+                  <Camera className="w-4 h-4" />
+                  <span>Open Device Camera</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={handleFileSelected}
+                  />
+                </label>
                 <label className="w-full py-2.5 bg-[#004ac6] hover:bg-[#003899] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-95 transition-all">
                   <Upload className="w-4 h-4" />
-                  <span>Upload Photo from Device</span>
+                  <span>Add Photo from Gallery</span>
                   <input
                     type="file"
                     accept="image/*"
                     className="hidden"
-                    onChange={handleFallbackUpload}
+                    onChange={handleFileSelected}
                   />
                 </label>
               </div>
             </div>
           ) : capturedPhoto ? (
-            /* Captured Photo Preview */
+            /* Captured Photo Preview (filters are already baked into capturedPhoto) */
             <div className="relative w-full h-full flex flex-col items-center justify-center p-4">
               <div className="relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl overflow-hidden border-4 border-[#004ac6] shadow-2xl bg-black">
                 <img
                   src={capturedPhoto}
                   alt="Captured Student"
                   className="w-full h-full object-cover"
-                  style={{
-                    filter: `brightness(${brightness}%) contrast(${contrast}%)`,
-                  }}
                 />
                 <div className="absolute top-2 left-2 bg-[#004ac6] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
                   Passport Preview
                 </div>
               </div>
               <p className="text-xs text-gray-300 mt-3 font-medium">
-                Photo captured! Confirm or retake below.
+                Photo ready! Confirm to save or retake below.
               </p>
             </div>
           ) : (
             /* Live Camera Feed */
             <div className="relative w-full h-full flex items-center justify-center">
+              {isLoadingCamera && (
+                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/70 text-xs text-gray-300">
+                  <Loader2 className="w-7 h-7 animate-spin text-sky-400" />
+                  <span>Starting camera...</span>
+                </div>
+              )}
               <video
                 ref={videoRef}
                 autoPlay
@@ -384,7 +431,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         </div>
 
         {/* Sliders Adjustment Bar */}
-        {showAdjustments && (
+        {showAdjustments && !capturedPhoto && !errorMsg && (
           <div className="p-3 bg-[#1e293b] border-t border-white/10 grid grid-cols-2 gap-3 text-xs">
             <div>
               <div className="flex justify-between text-[11px] text-gray-400 mb-1">
@@ -458,7 +505,8 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
               <button
                 type="button"
                 onClick={captureSnapshot}
-                disabled={isLoadingCamera || !!errorMsg}
+                disabled={isLoadingCamera || isCountingDown || !!errorMsg}
+                aria-label="Take photo"
                 className="w-16 h-16 rounded-full border-4 border-white/40 p-1 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform disabled:opacity-40 shadow-xl"
               >
                 <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-[#004ac6]">
@@ -466,15 +514,15 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                 </div>
               </button>
 
-              {/* Upload fallback button */}
-              <label className="h-10 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-40">
+              {/* Gallery Upload button */}
+              <label className="h-10 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
                 <Upload className="w-3.5 h-3.5 text-blue-400" />
-                <span>Upload</span>
+                <span>Add Photo</span>
                 <input
                   type="file"
                   accept="image/*"
                   className="hidden"
-                  onChange={handleFallbackUpload}
+                  onChange={handleFileSelected}
                 />
               </label>
             </div>

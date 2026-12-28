@@ -32,8 +32,6 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 
   if (!isOpen) return null;
 
-  const logoSrc = institution.logoUrl || APP_LOGO_URL;
-
   const handlePortalSelect = (role: UserRole) => {
     setSelectedPortal(role);
     setPassword('');
@@ -93,11 +91,11 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
           >
             <X className="w-4 h-4" />
           </button>
-          <div className="w-16 h-16 mx-auto mb-2.5 rounded-2xl bg-white p-1 shadow-lg ring-2 ring-white/25 overflow-hidden">
+          <div className="w-20 h-20 mx-auto mb-2.5 rounded-full bg-[#050a14] p-0.5 shadow-[0_0_22px_rgba(56,189,248,0.45)] ring-2 ring-sky-400/70 overflow-hidden">
             <img
-              src={logoSrc}
+              src={APP_LOGO_URL}
               alt="Versions AI EduTrack Pro"
-              className="w-full h-full rounded-xl object-cover"
+              className="w-full h-full rounded-full object-cover"
             />
           </div>
           <h3 className="font-bold text-lg sm:text-xl">Switch Portal Account</h3>

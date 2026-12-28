@@ -80,8 +80,8 @@ export const Header: React.FC = () => {
           >
             <img
               src={institution.logoUrl || APP_LOGO_URL}
-              alt="Versions AI EduTrack Pro"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border border-[#dae2fd] shadow-xs shrink-0"
+              alt={institution.name}
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-contain bg-[#050a14] ring-2 ring-sky-500/40 shadow-[0_0_10px_rgba(14,165,233,0.3)] shrink-0"
             />
             <div className="flex flex-col min-w-0">
               <div className="flex items-center gap-1">
@@ -93,7 +93,7 @@ export const Header: React.FC = () => {
                 </span>
               </div>
               <span className="text-[9px] sm:text-[10px] leading-3 text-[#737686] font-medium truncate max-w-[120px] xs:max-w-[160px] sm:max-w-[220px]">
-                {institution.boardName.split(' ')[0]} • EduManager
+                {institution.boardName.split(' ')[0]} • Versions AI
               </span>
             </div>
           </div>

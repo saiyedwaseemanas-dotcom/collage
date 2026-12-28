@@ -1,6 +1,7 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../context/AppContext';
-import { CLIENT_PRESETS } from '../data/brandingPresets';
+import { APP_LOGO_URL, CLIENT_PRESETS } from '../data/brandingPresets';
+import { processSchoolLogoFile } from '../utils/imageUtils';
 import { InstitutionProfile } from '../types';
 import {
   Building2,
@@ -20,6 +21,7 @@ import {
   Globe,
   Phone,
   Mail,
+  RotateCcw,
 } from 'lucide-react';
 
 export const InstitutionCustomizerView: React.FC = () => {
@@ -35,15 +37,23 @@ export const InstitutionCustomizerView: React.FC = () => {
   } = useApp();
 
   const [formData, setFormData] = useState<InstitutionProfile>(institution);
-  const [logoPreview, setLogoPreview] = useState<string>(institution.logoUrl);
+  const [logoPreview, setLogoPreview] = useState<string>(institution.logoUrl || APP_LOGO_URL);
   const [isAddingNewSchool, setIsAddingNewSchool] = useState(false);
+  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!isAddingNewSchool) {
+      setFormData(institution);
+      setLogoPreview(institution.logoUrl || APP_LOGO_URL);
+    }
+  }, [institution, isAddingNewSchool]);
 
   // Sync state if active institution in context changes
   const handleSelectSchool = (inst: InstitutionProfile) => {
     switchInstitution(inst.id);
     setFormData(inst);
-    setLogoPreview(inst.logoUrl);
+    setLogoPreview(inst.logoUrl || APP_LOGO_URL);
     setIsAddingNewSchool(false);
   };
 
@@ -76,21 +86,35 @@ export const InstitutionCustomizerView: React.FC = () => {
     setLogoPreview(newSchoolTemplate.logoUrl);
   };
 
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        showToast('Logo file size should be less than 2MB', 'error');
-        return;
+    e.target.value = '';
+    if (!file) return;
+
+    setIsUploadingLogo(true);
+    try {
+      const processedLogo = await processSchoolLogoFile(file);
+      setLogoPreview(processedLogo);
+      setFormData(prev => ({ ...prev, logoUrl: processedLogo }));
+      if (!isAddingNewSchool) {
+        updateInstitution(formData.id, { logoUrl: processedLogo });
+        showToast('School logo updated across the app!');
+      } else {
+        showToast('School logo uploaded & ready to save!');
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64String = reader.result as string;
-        setLogoPreview(base64String);
-        setFormData(prev => ({ ...prev, logoUrl: base64String }));
-        showToast('Custom logo uploaded & ready to save!');
-      };
-      reader.readAsDataURL(file);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to upload logo image', 'error');
+    } finally {
+      setIsUploadingLogo(false);
+    }
+  };
+
+  const handleResetLogo = () => {
+    setLogoPreview(APP_LOGO_URL);
+    setFormData(prev => ({ ...prev, logoUrl: APP_LOGO_URL }));
+    if (!isAddingNewSchool) {
+      updateInstitution(formData.id, { logoUrl: APP_LOGO_URL });
+      showToast('School logo reset to default.');
     }
   };
 
@@ -229,9 +253,9 @@ export const InstitutionCustomizerView: React.FC = () => {
               >
                 <div className="flex items-start gap-2.5">
                   <img
-                    src={inst.logoUrl}
+                    src={inst.logoUrl || APP_LOGO_URL}
                     alt={inst.shortName}
-                    className="w-10 h-10 rounded-xl object-cover border border-[#dae2fd] shrink-0"
+                    className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 border border-[#dae2fd] shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
@@ -307,7 +331,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <input
                 type="text"
                 required
-                value={formData.name}
+                value={formData.name ?? ''}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                 placeholder="e.g. Delhi Public School Sector 4"
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:outline-none focus:ring-2 focus:ring-[#004ac6] focus:bg-white"
@@ -319,7 +343,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <input
                 type="text"
                 required
-                value={formData.shortName}
+                value={formData.shortName ?? ''}
                 onChange={e => setFormData({ ...formData, shortName: e.target.value })}
                 placeholder="e.g. DPS Sec-4"
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:outline-none focus:ring-2 focus:ring-[#004ac6] focus:bg-white"
@@ -331,7 +355,7 @@ export const InstitutionCustomizerView: React.FC = () => {
             <div className="space-y-1">
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Institution Category</label>
               <select
-                value={formData.category}
+                value={formData.category ?? 'School'}
                 onChange={e => setFormData({ ...formData, category: e.target.value as any })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               >
@@ -346,7 +370,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Affiliation Board</label>
               <input
                 type="text"
-                value={formData.boardName}
+                value={formData.boardName ?? ''}
                 onChange={e => setFormData({ ...formData, boardName: e.target.value })}
                 placeholder="CBSE, ICSE, NAAC A++"
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:bg-white"
@@ -357,7 +381,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Affiliation Code / Registration</label>
               <input
                 type="text"
-                value={formData.affiliationCode}
+                value={formData.affiliationCode ?? ''}
                 onChange={e => setFormData({ ...formData, affiliationCode: e.target.value })}
                 placeholder="CBSE-2130092"
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm font-mono text-[#131b2e] border border-[#dae2fd] focus:bg-white"
@@ -374,26 +398,49 @@ export const InstitutionCustomizerView: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
-            {/* Logo Preview and Upload */}
+            {/* Logo Preview and Upload / Change / Reset */}
             <div className="flex items-center gap-3">
-              <img
-                src={logoPreview}
-                alt="Logo preview"
-                className="w-16 h-16 rounded-2xl object-cover border-2 border-[#004ac6] shadow-xs shrink-0"
-              />
-              <div className="space-y-1">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="h-8 px-3 bg-[#004ac6] text-white text-xs font-bold rounded-xl shadow-xs active:scale-95 transition-all"
-                >
-                  Upload New Logo
-                </button>
-                <p className="text-[9px] text-[#737686]">PNG/JPG up to 2MB</p>
+              <div className="w-16 h-16 rounded-2xl bg-[#f2f3ff] p-1 border-2 border-[#004ac6] shadow-xs shrink-0 flex items-center justify-center overflow-hidden">
+                <img
+                  src={logoPreview || APP_LOGO_URL}
+                  alt="Logo preview"
+                  className="w-full h-full object-contain rounded-xl"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={isUploadingLogo}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-8 px-3 bg-[#004ac6] hover:bg-[#2563eb] disabled:opacity-60 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95 transition-all"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>
+                      {isUploadingLogo
+                        ? 'Uploading...'
+                        : logoPreview && logoPreview !== APP_LOGO_URL
+                          ? 'Change Logo'
+                          : 'Upload Logo'}
+                    </span>
+                  </button>
+                  {logoPreview && logoPreview !== APP_LOGO_URL && (
+                    <button
+                      type="button"
+                      onClick={handleResetLogo}
+                      className="h-8 px-2.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] border border-[#dae2fd] text-[11px] font-bold rounded-xl flex items-center gap-1 active:scale-95 transition-all"
+                      title="Reset to default logo"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      <span>Reset</span>
+                    </button>
+                  )}
+                </div>
+                <p className="text-[9px] text-[#737686]">PNG, JPG, WebP, or SVG • Applies immediately</p>
                 <input
                   type="file"
                   ref={fileInputRef}
-                  accept="image/*"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml,image/*"
                   onChange={handleLogoUpload}
                   className="hidden"
                 />
@@ -405,12 +452,12 @@ export const InstitutionCustomizerView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Or Direct Logo Web Image URL</label>
               <input
                 type="url"
-                value={formData.logoUrl}
+                value={formData.logoUrl && !formData.logoUrl.startsWith('data:') ? formData.logoUrl : ''}
                 onChange={e => {
                   setFormData({ ...formData, logoUrl: e.target.value });
-                  setLogoPreview(e.target.value);
+                  setLogoPreview(e.target.value || APP_LOGO_URL);
                 }}
-                placeholder="https://..."
+                placeholder="https://example.com/school-logo.png"
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
             </div>
@@ -422,13 +469,13 @@ export const InstitutionCustomizerView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={formData.primaryColor}
+                  value={formData.primaryColor ?? '#004ac6'}
                   onChange={e => setFormData({ ...formData, primaryColor: e.target.value })}
                   className="w-9 h-9 rounded-lg border-0 cursor-pointer"
                 />
                 <input
                   type="text"
-                  value={formData.primaryColor}
+                  value={formData.primaryColor ?? '#004ac6'}
                   onChange={e => setFormData({ ...formData, primaryColor: e.target.value })}
                   className="w-full h-9 px-2 bg-[#f2f3ff] rounded-lg text-xs font-mono text-[#131b2e]"
                 />
@@ -440,13 +487,13 @@ export const InstitutionCustomizerView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={formData.accentColor}
+                  value={formData.accentColor ?? '#007d55'}
                   onChange={e => setFormData({ ...formData, accentColor: e.target.value })}
                   className="w-9 h-9 rounded-lg border-0 cursor-pointer"
                 />
                 <input
                   type="text"
-                  value={formData.accentColor}
+                  value={formData.accentColor ?? '#007d55'}
                   onChange={e => setFormData({ ...formData, accentColor: e.target.value })}
                   className="w-full h-9 px-2 bg-[#f2f3ff] rounded-lg text-xs font-mono text-[#131b2e]"
                 />
@@ -457,7 +504,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Academic Session</label>
               <input
                 type="text"
-                value={formData.academicSession}
+                value={formData.academicSession ?? ''}
                 onChange={e => setFormData({ ...formData, academicSession: e.target.value })}
                 placeholder="2024-2025"
                 className="w-full h-9 px-2.5 bg-[#f2f3ff] rounded-lg text-xs text-[#131b2e] border border-[#dae2fd]"
@@ -468,7 +515,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Currency Symbol</label>
               <input
                 type="text"
-                value={formData.currencySymbol}
+                value={formData.currencySymbol ?? '₹'}
                 onChange={e => setFormData({ ...formData, currencySymbol: e.target.value })}
                 placeholder="₹, $, €"
                 className="w-full h-9 px-2.5 bg-[#f2f3ff] rounded-lg text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
@@ -490,7 +537,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <input
                 type="text"
                 required
-                value={formData.principalName}
+                value={formData.principalName ?? ''}
                 onChange={e => setFormData({ ...formData, principalName: e.target.value })}
                 placeholder="Dr. Anita Roy"
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:bg-white"
@@ -500,7 +547,7 @@ export const InstitutionCustomizerView: React.FC = () => {
             <div className="space-y-1">
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Executive Designation</label>
               <select
-                value={formData.principalDesignation}
+                value={formData.principalDesignation ?? 'Principal'}
                 onChange={e => setFormData({ ...formData, principalDesignation: e.target.value as any })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               >
@@ -516,7 +563,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Principal WhatsApp / Mobile</label>
               <input
                 type="text"
-                value={formData.principalWhatsApp}
+                value={formData.principalWhatsApp ?? ''}
                 onChange={e => setFormData({ ...formData, principalWhatsApp: e.target.value })}
                 placeholder="919876543210"
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd] focus:bg-white"
@@ -529,7 +576,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Campus Official Phone</label>
               <input
                 type="text"
-                value={formData.phone}
+                value={formData.phone ?? ''}
                 onChange={e => setFormData({ ...formData, phone: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -538,7 +585,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Official Email</label>
               <input
                 type="email"
-                value={formData.email}
+                value={formData.email ?? ''}
                 onChange={e => setFormData({ ...formData, email: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
@@ -547,7 +594,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Campus Address</label>
               <input
                 type="text"
-                value={formData.address}
+                value={formData.address ?? ''}
                 onChange={e => setFormData({ ...formData, address: e.target.value })}
                 className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
               />
