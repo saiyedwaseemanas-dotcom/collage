@@ -176,6 +176,8 @@ interface AppContextType {
   setEditingChapterModalData: (chap: SubjectSyllabus['chapters'][0] | null) => void;
   isApkModalOpen: boolean;
   setIsApkModalOpen: (open: boolean) => void;
+  isLoginModalOpen: boolean;
+  setIsLoginModalOpen: (open: boolean) => void;
 
   // Push Button Document & WhatsApp / Email Dispatch Modal
   dispatchModalConfig: DispatchModalConfig;
@@ -292,6 +294,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [userRole, setUserRole] = useState<UserRole>('Super Admin');
   const [academicSession, setAcademicSession] = useState('2026 - 2027 (Annual Session)');
   const [isApkModalOpen, setIsApkModalOpen] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   // Module 1: Academic Sessions State
   const [academicSessions, setAcademicSessions] = useState<AcademicSession[]>(() => {
@@ -2003,6 +2006,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setEditingChapterModalData,
         isApkModalOpen,
         setIsApkModalOpen,
+        isLoginModalOpen,
+        setIsLoginModalOpen,
         dispatchModalConfig,
         openDispatchModal,
         closeDispatchModal,

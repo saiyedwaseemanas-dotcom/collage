@@ -31,6 +31,7 @@ export const Header: React.FC = () => {
     activeAcademicYear,
     setActiveAcademicYear,
     setIsAcademicSessionModalOpen,
+    setIsLoginModalOpen,
   } = useApp();
 
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
