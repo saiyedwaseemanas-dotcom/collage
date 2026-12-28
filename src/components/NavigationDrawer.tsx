@@ -226,26 +226,6 @@ export const NavigationDrawer: React.FC = () => {
               </button>
             );
           })}
-
-          {/* Android APK Build Shortcut */}
-          <div className="pt-2 pb-1">
-            <button
-              onClick={() => {
-                setIsDrawerOpen(false);
-                setIsApkModalOpen(true);
-              }}
-              className="w-full flex items-center justify-between px-3 h-11 rounded-xl text-xs font-bold bg-[#faf8ff] border border-[#dae2fd] text-[#131b2e] hover:bg-[#eaedff] active:scale-95 transition-all"
-              type="button"
-            >
-              <div className="flex items-center gap-2.5">
-                <Smartphone className="w-5 h-5 text-[#007d55] shrink-0" />
-                <span>Build Android APK</span>
-              </div>
-              <span className="text-[10px] bg-[#dbe1ff] text-[#004ac6] px-2 py-0.5 rounded-full font-mono font-bold">
-                Java 21
-              </span>
-            </button>
-          </div>
         </nav>
 
         {/* User Footer Profile */}

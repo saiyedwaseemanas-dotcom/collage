@@ -197,34 +197,6 @@ export const SettingsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Mobile App & APK Generator Hub */}
-        <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-2.5 sm:space-y-3">
-          <div className="flex items-center justify-between pb-2 border-b border-[#f2f3ff]">
-            <div className="flex items-center gap-2">
-              <Smartphone className="w-4 h-4 text-[#007d55]" />
-              <h3 className="font-bold text-xs sm:text-sm text-[#131b2e]">Android App & APK Build Engine</h3>
-            </div>
-            <span className="px-2 py-0.5 bg-[#bdffdb] text-[#002113] rounded-full text-[10px] font-bold">
-              Java 21 Ready
-            </span>
-          </div>
-
-          <p className="text-[11px] sm:text-xs text-[#737686]">
-            Generate native Android APK packages customized for any school or college client.
-          </p>
-
-          <div className="pt-0.5">
-            <button
-              type="button"
-              onClick={() => setIsApkModalOpen(true)}
-              className="w-full sm:w-auto h-10 px-4 bg-gradient-to-r from-[#004ac6] to-[#1d2d5a] text-white text-xs font-bold rounded-xl flex items-center justify-center gap-2 shadow-xs hover:opacity-95 transition-all active:scale-95"
-            >
-              <Wrench className="w-3.5 h-3.5 text-[#00d68f]" />
-              <span>Open APK Generator & CLI Commands</span>
-            </button>
-          </div>
-        </div>
-
         {/* Save button */}
         <div className="pt-1">
           <button
