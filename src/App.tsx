@@ -5,7 +5,6 @@ import { NavigationDrawer } from './components/NavigationDrawer';
 import { BottomNav } from './components/BottomNav';
 import { Toast } from './components/Toast';
 import { ScheduleSyncModal } from './components/ScheduleSyncModal';
-import { ApkBuildModal } from './components/ApkBuildModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ExportDispatchModal } from './components/ExportDispatchModal';
 import { ClassManageModal } from './components/ClassManageModal';
@@ -71,7 +70,6 @@ const MainContent: React.FC = () => {
 
       {/* Global Modals */}
       <ScheduleSyncModal />
-      <ApkBuildModal isOpen={isApkModalOpen} onClose={() => setIsApkModalOpen(false)} />
       <ExportDispatchModal />
       <ClassManageModal />
       <SubjectManageModal />
