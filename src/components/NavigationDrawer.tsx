@@ -22,6 +22,7 @@ import {
   Wallet,
   Calendar,
   BellRing,
+  Lock,
 } from 'lucide-react';
 
 export const NavigationDrawer: React.FC = () => {
@@ -56,6 +57,7 @@ export const NavigationDrawer: React.FC = () => {
     { id: 'sync', label: 'Google Sheets & Webhook', icon: <RefreshCw className="w-5 h-5" /> },
     { id: 'branding', label: 'Schools & Campuses', icon: <Palette className="w-5 h-5" />, badge: 'Client' },
     { id: 'settings', label: 'System Settings', icon: <Settings className="w-5 h-5" /> },
+    { id: 'login', label: 'Login & Portals', icon: <Lock className="w-5 h-5" />, badge: 'Secure' },
   ];
 
   const handleNav = (tab: ActiveTab) => {

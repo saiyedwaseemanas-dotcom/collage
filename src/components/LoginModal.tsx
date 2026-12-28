@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
 import {
-  Lock,
-  Mail,
   Key,
   ShieldCheck,
   UserCheck,
@@ -14,14 +12,15 @@ import {
   CheckCircle2,
   X,
   AlertCircle,
+  Smartphone,
 } from 'lucide-react';
 
 export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
   const { userRole, setUserRole, institution, showToast } = useApp();
 
   const [selectedPortal, setSelectedPortal] = useState<UserRole>(userRole || 'Super Admin');
-  const [email, setEmail] = useState('admin@edutrack.edu');
-  const [password, setPassword] = useState('');
+  const [identifier, setIdentifier] = useState('+91 9429960782');
+  const [password, setPassword] = useState('125116');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -29,19 +28,13 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 
   const handlePortalSelect = (role: UserRole) => {
     setSelectedPortal(role);
-    setPassword('');
+    setPassword('125116');
     setErrorMessage(null);
-    if (role === 'Super Admin') {
-      setEmail('admin@edutrack.edu');
-    } else if (role === 'Principal') {
-      setEmail('principal@edutrack.edu');
-    } else if (role === 'Teacher / Faculty') {
-      setEmail('teacher.ramesh@edutrack.edu');
-    } else if (role === 'Parent') {
-      setEmail('parent.ramesh@edutrack.edu');
-    } else {
-      setEmail('student.aarav@edutrack.edu');
-    }
+    if (role === 'Super Admin') setIdentifier('+91 9429960782');
+    else if (role === 'Principal') setIdentifier('+91 9876543200');
+    else if (role === 'Teacher / Faculty') setIdentifier('+91 9811223344');
+    else if (role === 'Parent') setIdentifier('+91 9822334455');
+    else setIdentifier('+91 9833445566');
   };
 
   const handleLogin = (e: React.FormEvent) => {
@@ -49,36 +42,23 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
     setErrorMessage(null);
     setIsLoading(true);
 
-    // Validate passwords per user specification:
-    // Admin: admin@125116
-    // Principal: principal@125116
-    // Teacher: teacher@125116
-    // Parents: parents@125116
-    let expectedPassword = '';
-    if (selectedPortal === 'Super Admin') expectedPassword = 'admin@125116';
-    else if (selectedPortal === 'Principal') expectedPassword = 'principal@125116';
-    else if (selectedPortal === 'Teacher / Faculty') expectedPassword = 'teacher@125116';
-    else if (selectedPortal === 'Parent') expectedPassword = 'parents@125116';
-    else expectedPassword = 'student@125116';
-
     setTimeout(() => {
-      if (password === expectedPassword || password === '125116') {
+      setIsLoading(false);
+      if (password === '125116' || password.includes('125116')) {
         setUserRole(selectedPortal);
-        setIsLoading(false);
         showToast(`Successfully logged in as ${selectedPortal}!`);
         onClose();
       } else {
-        setIsLoading(false);
-        setErrorMessage(`Invalid password for ${selectedPortal}. Required password: ${expectedPassword}`);
-        showToast(`Authentication failed: Incorrect password`, 'error');
+        setErrorMessage('Invalid password. Please enter 125116');
+        showToast('Authentication failed: Incorrect password', 'error');
       }
-    }, 500);
+    }, 400);
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="bg-white w-full max-w-lg rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left flex flex-col my-auto max-h-[96vh]"
+        className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left flex flex-col my-auto max-h-[96vh]"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
@@ -94,19 +74,19 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
           <div className="w-14 h-14 mx-auto mb-2 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shadow-inner">
             <ShieldCheck className="w-8 h-8 text-[#bdffdb]" />
           </div>
-          <h3 className="font-bold text-lg sm:text-xl">{institution.shortName} Authentication</h3>
-          <p className="text-xs text-white/80 mt-1">Select portal and enter secure role credentials</p>
+          <h3 className="font-bold text-lg sm:text-xl">{institution.shortName} Mobile Sign In</h3>
+          <p className="text-xs text-white/80 mt-1">Universal Password: <strong>125116</strong></p>
         </div>
 
         {/* Portal Switcher & Form */}
         <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           <div className="space-y-1.5">
-            <label className="text-[10px] font-bold uppercase text-[#737686] block">Select Login Portal</label>
+            <label className="text-[10px] font-bold uppercase text-[#737686] block">Select Portal Role</label>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-[#f2f3ff] p-1.5 rounded-2xl border border-[#dae2fd]">
               <button
                 type="button"
                 onClick={() => handlePortalSelect('Super Admin')}
-                className={`py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
+                className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
                   selectedPortal === 'Super Admin' ? 'bg-[#004ac6] text-white shadow-xs' : 'text-[#434655] hover:bg-white/60'
                 }`}
               >
@@ -117,7 +97,7 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
               <button
                 type="button"
                 onClick={() => handlePortalSelect('Principal')}
-                className={`py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
+                className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
                   selectedPortal === 'Principal' ? 'bg-[#1e3a8a] text-white shadow-xs' : 'text-[#434655] hover:bg-white/60'
                 }`}
               >
@@ -128,7 +108,7 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
               <button
                 type="button"
                 onClick={() => handlePortalSelect('Teacher / Faculty')}
-                className={`py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
+                className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
                   selectedPortal === 'Teacher / Faculty' ? 'bg-[#007d55] text-white shadow-xs' : 'text-[#434655] hover:bg-white/60'
                 }`}
               >
@@ -139,7 +119,7 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
               <button
                 type="button"
                 onClick={() => handlePortalSelect('Parent')}
-                className={`py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
+                className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
                   selectedPortal === 'Parent' ? 'bg-[#ba1a1a] text-white shadow-xs' : 'text-[#434655] hover:bg-white/60'
                 }`}
               >
@@ -150,7 +130,7 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
               <button
                 type="button"
                 onClick={() => handlePortalSelect('Student')}
-                className={`py-2 px-1.5 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
+                className={`py-2 px-1 rounded-xl text-[11px] font-bold flex flex-col items-center justify-center gap-1 transition-all ${
                   selectedPortal === 'Student' ? 'bg-[#b78103] text-white shadow-xs' : 'text-[#434655] hover:bg-white/60'
                 }`}
               >
@@ -162,14 +142,15 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 
           <form onSubmit={handleLogin} className="space-y-3.5 text-xs">
             <div className="space-y-1">
-              <label className="font-bold uppercase text-[10px] text-[#737686]">Institutional Email / ID *</label>
+              <label className="font-bold uppercase text-[10px] text-[#737686]">Mobile Number / ID *</label>
               <div className="relative">
-                <Mail className="w-4 h-4 text-[#737686] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Smartphone className="w-4 h-4 text-[#737686] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="email"
+                  type="text"
                   required
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  value={identifier}
+                  onChange={e => setIdentifier(e.target.value)}
+                  placeholder="Enter mobile number..."
                   className="w-full h-10 pl-9 pr-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#131b2e] focus:bg-white outline-none"
                 />
               </div>
@@ -179,7 +160,7 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
               <div className="flex items-center justify-between">
                 <label className="font-bold uppercase text-[10px] text-[#737686]">Password *</label>
                 <span className="text-[10px] font-mono text-[#004ac6] bg-[#dbe1ff] px-1.5 py-0.5 rounded">
-                  Hint: {selectedPortal === 'Super Admin' ? 'admin@125116' : selectedPortal === 'Principal' ? 'principal@125116' : selectedPortal === 'Teacher / Faculty' ? 'teacher@125116' : selectedPortal === 'Parent' ? 'parents@125116' : 'student@125116'}
+                  Password: 125116
                 </span>
               </div>
               <div className="relative">
@@ -187,7 +168,7 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                 <input
                   type="password"
                   required
-                  placeholder="Enter role password..."
+                  placeholder="Enter 125116..."
                   value={password}
                   onChange={e => {
                     setPassword(e.target.value);
@@ -226,7 +207,7 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 
           <div className="pt-2 border-t border-[#eaedff] text-center">
             <span className="text-[10px] text-[#737686] block">
-              Protected by Versions AI EduTrack Security Enterprise SSL • DPS Sector 4 Roster
+              Versions AI EduTrack Mobile Security • Password: 125116
             </span>
           </div>
         </div>

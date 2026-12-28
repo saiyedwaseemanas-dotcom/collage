@@ -25,12 +25,21 @@ import { InstitutionCustomizerView } from './views/InstitutionCustomizerView';
 import { FeesManagementView } from './views/FeesManagementView';
 import { AcademicCalendarView } from './views/AcademicCalendarView';
 import { NoticeBoardView } from './views/NoticeBoardView';
+import { LoginPortalView } from './views/LoginPortalView';
 
 const MainContent: React.FC = () => {
-  const { activeTab, isApkModalOpen, setIsApkModalOpen } = useApp();
+  const { activeTab, isApkModalOpen, setIsApkModalOpen, themeMode } = useApp();
+
+  const getThemeBackground = () => {
+    if (themeMode === 'dark') return 'bg-[#0f172a] text-slate-100';
+    if (themeMode === 'emerald') return 'bg-[#ecfdf5] text-[#022c22]';
+    if (themeMode === 'indigo') return 'bg-[#eef2ff] text-[#1e1b4b]';
+    if (themeMode === 'crimson') return 'bg-[#fff1f2] text-[#4c0519]';
+    return 'bg-[#faf8ff] text-[#131b2e]';
+  };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#faf8ff] text-[#131b2e] antialiased">
+    <div className={`min-h-screen flex flex-col ${getThemeBackground()} antialiased`}>
       {/* Top Fixed Header */}
       <Header />
 
@@ -51,6 +60,7 @@ const MainContent: React.FC = () => {
         {activeTab === 'teachers' && <TeachersRegisterView />}
         {activeTab === 'branding' && <InstitutionCustomizerView />}
         {activeTab === 'settings' && <SettingsView />}
+        {activeTab === 'login' && <LoginPortalView />}
       </main>
 
       {/* Fixed Bottom Navigation */}

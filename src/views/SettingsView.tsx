@@ -10,6 +10,7 @@ import {
   Smartphone,
   Wrench,
   Save,
+  Palette,
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
@@ -26,6 +27,8 @@ export const SettingsView: React.FC = () => {
     students,
     teachers,
     syllabus,
+    themeMode,
+    setThemeMode,
   } = useApp();
 
   const handleSaveSettings = (e: React.FormEvent) => {
@@ -69,6 +72,45 @@ export const SettingsView: React.FC = () => {
       </div>
 
       <form onSubmit={handleSaveSettings} className="space-y-3 sm:space-y-4">
+        {/* Theme Changes Feature */}
+        <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-2.5 sm:space-y-3">
+          <div className="flex items-center justify-between pb-2 border-b border-[#f2f3ff]">
+            <div className="flex items-center gap-2">
+              <Palette className="w-4 h-4 text-[#004ac6]" />
+              <h3 className="font-bold text-xs sm:text-sm text-[#131b2e]">Visual Theme & Appearance</h3>
+            </div>
+            <span className="px-2 py-0.5 bg-[#dbe1ff] text-[#004ac6] rounded-full text-[10px] font-bold uppercase">
+              {themeMode} mode
+            </span>
+          </div>
+
+          <p className="text-[11px] sm:text-xs text-[#737686]">
+            Choose your preferred interface theme color and appearance mode for the application.
+          </p>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+            {[
+              { id: 'light', label: 'Light Clean', bg: 'bg-[#faf8ff] text-[#131b2e]', border: 'border-[#dae2fd]' },
+              { id: 'dark', label: 'Dark Executive', bg: 'bg-[#0f172a] text-white', border: 'border-slate-700' },
+              { id: 'emerald', label: 'Emerald Mint', bg: 'bg-[#ecfdf5] text-emerald-900', border: 'border-emerald-300' },
+              { id: 'indigo', label: 'Indigo Royal', bg: 'bg-[#eef2ff] text-indigo-900', border: 'border-indigo-300' },
+              { id: 'crimson', label: 'Crimson Rose', bg: 'bg-[#fff1f2] text-rose-900', border: 'border-rose-300' },
+            ].map(t => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setThemeMode(t.id)}
+                className={`p-3 rounded-2xl text-xs font-bold border flex flex-col items-center justify-center gap-1.5 transition-all active:scale-95 ${t.bg} ${t.border} ${
+                  themeMode === t.id ? 'ring-2 ring-[#004ac6] shadow-md scale-102' : 'hover:opacity-90'
+                }`}
+              >
+                <span>{t.label}</span>
+                {themeMode === t.id && <span className="text-[9px] bg-[#004ac6] text-white px-1.5 rounded">Active</span>}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Institution Info */}
         <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-2.5 sm:space-y-3">
           <div className="flex items-center justify-between pb-2 border-b border-[#f2f3ff]">

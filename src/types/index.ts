@@ -249,7 +249,8 @@ export type ActiveTab =
   | 'students' 
   | 'teachers' 
   | 'branding'
-  | 'settings';
+  | 'settings'
+  | 'login';
 
 export interface CalendarEvent {
   id: string;

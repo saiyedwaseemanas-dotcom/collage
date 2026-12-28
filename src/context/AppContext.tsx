@@ -59,6 +59,8 @@ interface AppContextType {
   setUserRole: (role: UserRole) => void;
   academicSession: string;
   setAcademicSession: (session: string) => void;
+  themeMode: string;
+  setThemeMode: (mode: string) => void;
 
   // Module 1: Academic Sessions & Year Switcher
   academicSessions: AcademicSession[];
@@ -295,6 +297,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [academicSession, setAcademicSession] = useState('2026 - 2027 (Annual Session)');
   const [isApkModalOpen, setIsApkModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [themeMode, setThemeModeState] = useState<string>(() => {
+    try {
+      return localStorage.getItem('versions_ai_edutrack_theme') || 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
+  const setThemeMode = (mode: string) => {
+    setThemeModeState(mode);
+    try {
+      localStorage.setItem('versions_ai_edutrack_theme', mode);
+    } catch {}
+    showToast(`Theme updated to ${mode.toUpperCase()} mode!`);
+  };
 
   // Module 1: Academic Sessions State
   const [academicSessions, setAcademicSessions] = useState<AcademicSession[]>(() => {
@@ -2012,6 +2029,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         openDispatchModal,
         closeDispatchModal,
         metricsKey,
+        themeMode,
+        setThemeMode,
       }}
     >
       {children}
