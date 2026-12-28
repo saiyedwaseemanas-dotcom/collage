@@ -14,6 +14,7 @@ import {
   UserCheck,
   GraduationCap,
   Users,
+  Building2,
 } from 'lucide-react';
 import { UserRole } from '../types';
 
@@ -46,12 +47,13 @@ export const Header: React.FC = () => {
 
   const rolesList: { role: UserRole; label: string; desc: string; icon: React.ReactNode }[] = [
     { role: 'Super Admin', label: 'Super Admin', desc: 'Full institutional control', icon: <SlidersHorizontal className="w-3.5 h-3.5 text-[#004ac6]" /> },
+    { role: 'Principal', label: 'Principal', desc: 'Institutional oversight', icon: <Building2 className="w-3.5 h-3.5 text-[#1e3a8a]" /> },
     { role: 'Teacher / Faculty', label: 'Teacher / Faculty', desc: 'Curriculum & attendance', icon: <UserCheck className="w-3.5 h-3.5 text-[#007d55]" /> },
     { role: 'Student', label: 'Student Portal', desc: 'View grades & notices', icon: <GraduationCap className="w-3.5 h-3.5 text-[#b78103]" /> },
     { role: 'Parent', label: 'Parent Portal', desc: 'Fee payments & performance', icon: <Users className="w-3.5 h-3.5 text-[#ba1a1a]" /> },
   ];
 
-  const isFaculty = userRole === 'Teacher / Faculty';
+  const isFaculty = userRole === 'Teacher / Faculty' || userRole === 'Principal';
 
   return (
     <header className="fixed top-0 left-0 right-0 w-full z-40 bg-white/95 backdrop-blur-md shadow-[0_1px_8px_rgba(0,0,0,0.04)] pt-safe border-b border-[#eaedff]">

@@ -43,9 +43,9 @@ export const ApkBuildModal: React.FC<ApkBuildModalProps> = ({ isOpen, onClose })
 
   const handleDownloadBuildScript = () => {
     const scriptContent = `#!/bin/bash
-# EduTrack Pro - Android APK Build Automation Script
+# Versions AI EduTrack Pro - Android APK Build Automation Script
 echo "=================================================="
-echo "    EduTrack Pro Android APK Build Generator     "
+echo " Versions AI EduTrack Pro APK Build Generator "
 echo "=================================================="
 
 # 1. Install dependencies

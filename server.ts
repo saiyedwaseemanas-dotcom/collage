@@ -119,7 +119,7 @@ function processSyncWebhook(payload: SheetSyncPayload) {
       attendancePct: student.attendancePct ?? 94.5,
       dispatchChannels: ['WhatsApp Cloud API', 'Firebase Cloud Messaging (FCM)', 'SMS Gateway'],
       deliveredAt: new Date().toISOString(),
-      formattedPushMessage: `📢 *EduTrack Pro - Instant Academic Receipt*\n\nDear ${parentName},\nAcademic telemetry for *${student.name}* (${student.classSec}, Roll #${student.rollNo}) has been synced from classroom spreadsheets.\n\n📊 *Weighted Aggregate Score*: ${weightedAggregate}%\n🎯 *Cumulative Grade*: ${grade} (${remark})\n📅 *Attendance Standing*: ${student.attendancePct ?? 94.5}%\n\nOfficial verified e-receipt: #${receiptId}\n- Principal Office, DPS Sector 4`,
+      formattedPushMessage: `📢 *Versions AI EduTrack Pro - Instant Academic Receipt*\n\nDear ${parentName},\nAcademic telemetry for *${student.name}* (${student.classSec}, Roll #${student.rollNo}) has been synced from classroom spreadsheets.\n\n📊 *Weighted Aggregate Score*: ${weightedAggregate}%\n🎯 *Cumulative Grade*: ${grade} (${remark})\n📅 *Attendance Standing*: ${student.attendancePct ?? 94.5}%\n\nOfficial verified e-receipt: #${receiptId}\n- Principal Office, DPS Sector 4`,
     };
 
     return {
@@ -198,7 +198,7 @@ const handleSyncWebhook = (req: Request, res: Response) => {
     res.status(200).json({
       status: 200,
       success: true,
-      service: 'EduTrack Pro Google Sheets Webhook Pipeline',
+      service: 'Versions AI EduTrack Pro Google Sheets Webhook Pipeline',
       endpoint: 'POST /v1/sync',
       message: `Successfully synchronized ${outcome.processedCount} classroom spreadsheet records. Weighted averages calculated and parent push receipts generated.`,
       responseTimeMs: durationMs,
@@ -222,7 +222,7 @@ app.post('/api/v1/sync', handleSyncWebhook);
 const handleHealthCheck = (_req: Request, res: Response) => {
   res.status(200).json({
     status: 200,
-    service: 'EduTrack Pro API Webhook Pipeline',
+    service: 'Versions AI EduTrack Pro API Webhook Pipeline',
     version: '2.4.0',
     endpoints: {
       sync: 'POST /v1/sync',
@@ -257,7 +257,7 @@ async function startServer() {
   }
 
   app.listen(PORT, () => {
-    console.log(`EduTrack Pro Server listening on port ${PORT}`);
+    console.log(`Versions AI EduTrack Pro Server listening on port ${PORT}`);
     console.log(`Webhook endpoint ready: POST http://localhost:${PORT}/v1/sync`);
   });
 }

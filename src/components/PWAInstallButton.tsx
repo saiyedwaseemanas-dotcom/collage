@@ -81,7 +81,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ className, o
               <p className="mt-3 text-xs text-[#434655] leading-relaxed">
                 1. Tap the <strong className="text-[#004ac6]">Share button</strong> in Safari toolbar.<br />
                 2. Scroll down and tap <strong className="text-[#004ac6]">"Add to Home Screen"</strong>.<br />
-                3. Tap <strong className="text-[#004ac6]">Add</strong> to place EduTrack Pro on your home screen.
+                3. Tap <strong className="text-[#004ac6]">Add</strong> to place Versions AI EduTrack Pro on your home screen.
               </p>
               <button
                 onClick={() => setShowIOSGuide(false)}

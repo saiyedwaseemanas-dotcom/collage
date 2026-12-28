@@ -224,7 +224,7 @@ export interface DispatchModalConfig {
     | 'master-audit';
 }
 
-export type UserRole = 'Super Admin' | 'Teacher / Faculty' | 'Student' | 'Parent';
+export type UserRole = 'Super Admin' | 'Principal' | 'Teacher / Faculty' | 'Student' | 'Parent';
 
 export interface AcademicSession {
   id: string;

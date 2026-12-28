@@ -20,7 +20,7 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
 
   const handleSendWhatsApp = () => {
     const text = encodeURIComponent(
-      `EduTrack Pro: Academic & Attendance progress summary for ${student.name} (Roll: ${student.rollNo}, ${student.classSec}). Overall Attendance: ${student.attendancePct}%. Please contact school administration for further queries.`
+      `Versions AI EduTrack Pro: Academic & Attendance progress summary for ${student.name} (Roll: ${student.rollNo}, ${student.classSec}). Overall Attendance: ${student.attendancePct}%. Please contact school administration for further queries.`
     );
     window.open(`https://wa.me/${student.parentWhatsApp}?text=${text}`, '_blank');
   };

@@ -103,7 +103,7 @@ export const AcademicSessionModal: React.FC = () => {
     setEditingSessionId(null);
   };
 
-  const isFaculty = userRole === 'Teacher / Faculty';
+  const isFaculty = userRole === 'Teacher / Faculty' || userRole === 'Principal';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">

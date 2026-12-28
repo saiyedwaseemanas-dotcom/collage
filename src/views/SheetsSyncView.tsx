@@ -98,7 +98,7 @@ export const SheetsSyncView: React.FC = () => {
   const [copiedScript, setCopiedScript] = useState(false);
 
   const googleAppsScriptCode = `/**
- * Google Apps Script Webhook Trigger for EduTrack Pro
+ * Google Apps Script Webhook Trigger for Versions AI EduTrack Pro
  * File: Code.gs (Extensions -> Apps Script in Google Sheets)
  */
 function onEdit(e) {
@@ -156,11 +156,11 @@ function syncSpreadsheetToEduTrack(eventType) {
     muteHttpExceptions: true
   };
 
-  // Dispatch to EduTrack Pro Webhook Endpoint
+  // Dispatch to Versions AI EduTrack Pro Webhook Endpoint
   var webhookUrl = "${window.location.origin}/v1/sync";
   try {
     var response = UrlFetchApp.fetch(webhookUrl, options);
-    Logger.log("EduTrack Sync Status: " + response.getResponseCode() + " " + response.getContentText());
+    Logger.log("Versions AI EduTrack Sync Status: " + response.getResponseCode() + " " + response.getContentText());
   } catch(err) {
     Logger.log("Webhook sync error: " + err.toString());
   }
@@ -434,7 +434,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                 </span>
               </div>
               <span className="text-xs sm:text-sm font-bold text-[#131b2e] block truncate">
-                EduTrack_Pro_Master_Database_2024.xlsx
+                Versions_AI_EduTrack_Master_Database_2024.xlsx
               </span>
             </div>
           </div>
@@ -1283,7 +1283,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                 </span>
               </div>
               <p className="text-xs text-[#737686] mt-0.5">
-                Google Apps Script triggers an HTTPS endpoint whenever classroom spreadsheets are modified. EduTrack maps payloads in real time, computes weighted averages, and dispatches instant parent push receipts.
+                Google Apps Script triggers an HTTPS endpoint whenever classroom spreadsheets are modified. Versions AI EduTrack maps payloads in real time, computes weighted averages, and dispatches instant parent push receipts.
               </p>
             </div>
           </div>

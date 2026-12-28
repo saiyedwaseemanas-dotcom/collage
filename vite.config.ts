@@ -14,8 +14,8 @@ export default defineConfig(() => {
         includeAssets: ['favicon.ico', 'favicon-32x32.png', 'apple-touch-icon.png', 'icon.svg', 'maskable-icon.svg'],
         manifest: {
           id: '/',
-          name: 'EduTrack Pro - School Administration',
-          short_name: 'EduTrack',
+          name: 'Versions AI EduTrack Pro - School Administration',
+          short_name: 'Versions AI',
           description: 'CBSE School Academic Monitoring, Attendance Registers, Marks Grading, & Curriculum Planner for DPS Sector 4.',
           theme_color: '#004ac6',
           background_color: '#faf8ff',

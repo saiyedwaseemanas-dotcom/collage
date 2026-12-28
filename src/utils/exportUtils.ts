@@ -516,7 +516,7 @@ Here is the updated academic progress report for *${student.name}* (Roll #${stud
 🏛️ *Principal / Authority:* ${institution.principalName} (${institution.principalDesignation})
 📞 *Helpline:* ${institution.phone} | ${institution.website}
 ----------------------------------
-_Generated via EduTrack Pro Academic Platform_`;
+_Generated via Versions AI EduTrack Pro Academic Platform_`;
   } else {
     // Dispatch to Principal
     phone = institution.principalWhatsApp;
@@ -534,7 +534,7 @@ ${summaryText || '• All student registers synced with Master Google Spreadshee
 Code: ${institution.affiliationCode}
 Timestamp: ${new Date().toLocaleString()}
 ----------------------------------
-_EduTrack Pro Cloud Administration_`;
+_Versions AI EduTrack Pro Cloud Administration_`;
   }
 
   const cleanPhone = phone.replace(/[^0-9]/g, '');

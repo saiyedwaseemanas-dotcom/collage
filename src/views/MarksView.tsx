@@ -497,7 +497,7 @@ export const MarksView: React.FC = () => {
       `Attendance: *${student.attendancePct}%*\n` +
       `Remarks: "${customRemarksMap[student.id] || student.note || REMARK_PRESETS[0]}"\n` +
       `Principal: ${institution.principalName} (${institution.affiliationCode})\n\n` +
-      `Downloaded official digitally signed report card via EduTrack Pro.`
+      `Downloaded official digitally signed report card via Versions AI EduTrack Pro.`
     );
     window.open(`https://wa.me/${cleanPhone}?text=${message}`, '_blank');
   };
