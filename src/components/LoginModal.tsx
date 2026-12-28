@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
 import { APP_LOGO_URL } from '../data/brandingPresets';
-import { verifyPortalPassword } from '../utils/auth';
+import { loginWithServer } from '../utils/auth';
 import {
   KeyRound,
   UserCheck,
@@ -55,14 +55,14 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
 
     setIsLoading(true);
     try {
-      const valid = await verifyPortalPassword(selectedPortal, password);
-      if (valid) {
-        login(selectedPortal, identifier.trim());
-        showToast(`Signed in as ${selectedPortal}.`);
+      const result = await loginWithServer(selectedPortal, identifier.trim(), password);
+      if (result.ok && result.role && result.identifier) {
+        login(result.role, result.identifier, result.token, result.permissions);
+        showToast(`Signed in as ${result.role}.`);
         setPassword('');
         onClose();
       } else {
-        setErrorMessage('Access denied. Invalid credentials for the selected portal.');
+        setErrorMessage(result.error || 'Access denied. Invalid credentials for the selected portal.');
         showToast('Authentication failed', 'error');
       }
     } catch {

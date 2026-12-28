@@ -1,6 +1,6 @@
 {
   "appId": "com.edutrack.pro.school",
-  "appName": "Versions AI EduTrack Pro",
+  "appName": "Versions AI eduTrack Pro",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "server": {

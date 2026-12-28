@@ -1,4 +1,5 @@
 import { UserRole } from '../types';
+import { RolePermissions, getRolePermissions } from './permissions';
 
 export const ADMIN_ONLY_TABS = new Set(['settings', 'branding', 'sync']);
 
@@ -131,3 +132,303 @@ export async function verifyPortalPassword(role: UserRole, rawPassword: string):
 export function isAdminRole(role: UserRole): boolean {
   return role === 'Super Admin';
 }
+
+export interface ServerLoginResult {
+  ok: boolean;
+  token?: string;
+  role?: UserRole;
+  identifier?: string;
+  permissions?: RolePermissions;
+  error?: string;
+}
+
+export async function loginWithServer(
+  role: UserRole,
+  identifier: string,
+  password: string
+): Promise<ServerLoginResult> {
+  try {
+    const res = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role, identifier: identifier.trim(), password }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.success && data?.token) {
+      return {
+        ok: true,
+        token: data.token,
+        role: data.user?.role || role,
+        identifier: data.user?.identifier || identifier.trim(),
+        permissions: data.permissions || getRolePermissions(role),
+      };
+    }
+    return {
+      ok: false,
+      error: data?.error || 'Access denied. Invalid credentials for the selected portal.',
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'Unable to reach the authentication server. Please try again.',
+    };
+  }
+}
+
+export async function logoutFromServer(token: string | null): Promise<void> {
+  if (!token) return;
+  try {
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    // Ignore transient network errors on logout
+  }
+}
+
+export async function verifyServerWriteAccess(
+  token: string | null,
+  resource: string,
+  method: 'POST' | 'PUT' | 'PATCH' | 'DELETE' = 'POST'
+): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const url = method === 'POST' ? `/api/records/${resource}` : `/api/records/${resource}/action`;
+    const res = await fetch(url, {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: method === 'DELETE' ? undefined : JSON.stringify({ check: true }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export interface ServerStoredAttendanceRecord {
+  status: 'P' | 'A' | 'L' | 'HD' | 'OD';
+  updatedBy: string;
+  updatedByRole: UserRole;
+  updatedAt: string;
+  note?: string;
+  inTime?: string;
+  outTime?: string;
+}
+
+export interface ServerStudentMonthlyDbRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  rollNo: string;
+  className: string;
+  section: string;
+  classSec: string;
+  month: number;
+  year: number;
+  date: string;
+  dayNumber: number;
+  dayName: string;
+  rawCode: 'P' | 'A' | 'L' | 'HD' | 'S' | 'H' | 'NM';
+  status: 'Present' | 'Absent' | 'Sunday' | 'Holiday' | 'Leave' | 'Half-Day' | 'Not Marked';
+  updatedBy?: string;
+  updatedByRole?: UserRole;
+  updatedAt: string;
+  note?: string;
+}
+
+export interface ServerAttendanceSnapshot {
+  students: Record<string, Record<string, ServerStoredAttendanceRecord>>;
+  studentMonthlyDb: Record<string, Record<string, Record<string, ServerStudentMonthlyDbRecord>>>;
+  teachers: Record<string, Record<string, ServerStoredAttendanceRecord>>;
+  workingDayOverrides: Record<string, 'working' | 'holiday'>;
+}
+
+export async function fetchServerAttendanceRecords(
+  token: string | null
+): Promise<ServerAttendanceSnapshot | null> {
+  if (!token) return null;
+  try {
+    const res = await fetch('/api/attendance/records', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data?.success) return null;
+    return {
+      students: data.students || {},
+      studentMonthlyDb: data.studentMonthlyDb || {},
+      teachers: data.teachers || {},
+      workingDayOverrides: data.workingDayOverrides || {},
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function saveStudentAttendanceToServer(
+  token: string | null,
+  payload: {
+    studentId: string;
+    date: string;
+    status: 'P' | 'A' | 'L' | 'HD';
+    note?: string;
+    studentName?: string;
+    rollNo?: string;
+    className?: string;
+    section?: string;
+    classSec?: string;
+  }
+): Promise<{ ok: boolean; error?: string; record?: ServerStoredAttendanceRecord }> {
+  if (!token) return { ok: false, error: 'Authentication required.' };
+  try {
+    const res = await fetch('/api/attendance/student', {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data?.error || 'Permission denied.' };
+    }
+    return { ok: true, record: data.record };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function saveBulkStudentAttendanceToServer(
+  token: string | null,
+  payload: {
+    date: string;
+    entries: Array<{
+      studentId: string;
+      status: 'P' | 'A' | 'L' | 'HD';
+      studentName?: string;
+      rollNo?: string;
+      className?: string;
+      section?: string;
+      classSec?: string;
+    }>;
+  }
+): Promise<{ ok: boolean; error?: string }> {
+  if (!token) return { ok: false, error: 'Authentication required.' };
+  try {
+    const res = await fetch('/api/attendance/student/bulk', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data?.error || 'Permission denied.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function syncStudentMonthlyDbToServer(
+  token: string | null,
+  payload: {
+    monthValue: string;
+    records: Array<{
+      studentId: string;
+      studentName: string;
+      rollNo: string;
+      className: string;
+      section: string;
+      classSec: string;
+      date: string;
+      rawCode?: 'P' | 'A' | 'L' | 'HD' | 'S' | 'H' | 'NM';
+      status: string;
+      recordedBy?: string;
+      note?: string;
+    }>;
+  }
+): Promise<{ ok: boolean; syncedCount?: number; error?: string }> {
+  if (!token) return { ok: false, error: 'Authentication required.' };
+  try {
+    const res = await fetch('/api/attendance/student/sync-month', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data?.error || 'Permission denied.' };
+    }
+    return { ok: true, syncedCount: data.syncedCount };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function saveTeacherAttendanceToServer(
+  token: string | null,
+  payload: {
+    teacherId: string;
+    date: string;
+    status: 'P' | 'A' | 'L' | 'HD' | 'OD';
+    note?: string;
+    inTime?: string;
+    outTime?: string;
+  }
+): Promise<{ ok: boolean; error?: string; record?: ServerStoredAttendanceRecord }> {
+  if (!token) return { ok: false, error: 'Authentication required.' };
+  try {
+    const res = await fetch('/api/attendance/teacher', {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data?.error || 'Permission denied.' };
+    }
+    return { ok: true, record: data.record };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export async function saveWorkingDayOverrideToServer(
+  token: string | null,
+  payload: { date: string; mode: 'working' | 'holiday' | 'default' }
+): Promise<{ ok: boolean; error?: string }> {
+  if (!token) return { ok: false, error: 'Authentication required.' };
+  try {
+    const res = await fetch('/api/attendance/working-day', {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data?.error || 'Permission denied.' };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+

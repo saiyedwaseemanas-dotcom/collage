@@ -14,9 +14,10 @@ import { AcademicSessionModal } from './components/AcademicSessionModal';
 import { LoginModal } from './components/LoginModal';
 import { SplashScreen } from './components/SplashScreen';
 import { ShieldAlert, Lock } from 'lucide-react';
-import { ADMIN_ONLY_TABS } from './utils/auth';
+import { ALLOWED_TABS_BY_ROLE, isViewOnlyRole } from './utils/permissions';
 
 import { DashboardView } from './views/DashboardView';
+import { StudentParentDashboardView } from './views/StudentParentDashboardView';
 import { AttendanceView } from './views/AttendanceView';
 import { SyllabusView } from './views/SyllabusView';
 import { MarksView } from './views/MarksView';
@@ -31,7 +32,7 @@ import { NoticeBoardView } from './views/NoticeBoardView';
 import { LoginPortalView } from './views/LoginPortalView';
 
 const AccessRestrictedPanel: React.FC = () => {
-  const { setActiveTab, setIsLoginModalOpen } = useApp();
+  const { setActiveTab, setIsLoginModalOpen, userRole } = useApp();
   return (
     <div className="min-h-[65vh] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl border border-[#dae2fd] shadow-lg p-6 text-center space-y-4">
@@ -39,26 +40,26 @@ const AccessRestrictedPanel: React.FC = () => {
           <ShieldAlert className="w-7 h-7 text-amber-600" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-lg font-bold text-[#131b2e]">Admin Access Restricted</h2>
+          <h2 className="text-lg font-bold text-[#131b2e]">Access Restricted</h2>
           <p className="text-xs text-[#737686] leading-relaxed">
-            This section is restricted exclusively to authorized administrators. Please sign in with an authorized Admin account to continue.
+            Your current role ({userRole}) does not have permission to open this management section. Please return to your dashboard or sign in with an authorized account.
           </p>
         </div>
         <div className="flex items-center justify-center gap-2 pt-1">
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className="flex-1 h-10 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] rounded-xl text-xs font-bold transition-colors"
+            className="flex-1 min-h-[40px] bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] rounded-xl text-xs font-bold transition-colors px-3"
           >
             Back to Dashboard
           </button>
           <button
             type="button"
             onClick={() => setIsLoginModalOpen(true)}
-            className="flex-1 h-10 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+            className="flex-1 min-h-[40px] bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors px-3"
           >
             <Lock className="w-3.5 h-3.5" />
-            <span>Admin Sign In</span>
+            <span>Switch Account</span>
           </button>
         </div>
       </div>
@@ -71,7 +72,8 @@ const MainContent: React.FC = () => {
     activeTab,
     themeMode,
     isAuthenticated,
-    hasAdminAccess,
+    userRole,
+    isReadOnly,
     isLoginModalOpen,
     setIsLoginModalOpen,
   } = useApp();
@@ -99,20 +101,25 @@ const MainContent: React.FC = () => {
     );
   }
 
-  const isRestrictedAdminTab = ADMIN_ONLY_TABS.has(activeTab) && !hasAdminAccess;
+  const strictViewOnly = isReadOnly || isViewOnlyRole(userRole);
+  const allowedTabs = ALLOWED_TABS_BY_ROLE[userRole] || new Set(['dashboard', 'login']);
+  const isTabAllowed = allowedTabs.has(activeTab);
 
   return (
-    <div className={`min-h-screen flex flex-col ${getThemeBackground()} antialiased`}>
+    <div className={`min-h-screen flex flex-col ${getThemeBackground()} antialiased overflow-x-hidden`}>
       {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
-      {/* Top Fixed Header */}
-      <Header />
 
-      {/* Left Navigation Drawer */}
+      {/* Persistent Desktop Sidebar / Mobile Drawer */}
       <NavigationDrawer />
 
+      {/* Top Fixed Header (offset on desktop for sidebar) */}
+      <Header />
+
       {/* Main View Area */}
-      <main className="flex-1 pt-16 pb-20 w-full overflow-x-hidden">
-        {isRestrictedAdminTab ? (
+      <main className="flex-1 pt-14 sm:pt-16 pb-20 lg:pb-8 lg:pl-64 w-full min-w-0 overflow-x-hidden transition-[padding] duration-200">
+        {strictViewOnly ? (
+          activeTab === 'login' ? <LoginPortalView /> : <StudentParentDashboardView />
+        ) : !isTabAllowed ? (
           <AccessRestrictedPanel />
         ) : (
           <>
@@ -133,19 +140,24 @@ const MainContent: React.FC = () => {
         )}
       </main>
 
-      {/* Fixed Bottom Navigation */}
+      {/* Fixed Mobile Bottom Navigation (hidden on desktop where sidebar is persistent) */}
       <BottomNav />
 
       {/* Toast Feedback */}
       <Toast />
 
-      {/* Global Modals */}
-      <ScheduleSyncModal />
-      <ExportDispatchModal />
-      <ClassManageModal />
-      <SubjectManageModal />
-      <FeeReminderModal />
-      <AcademicSessionModal />
+      {/* Management Modals — NEVER mounted for read-only Student / Parent sessions */}
+      {!strictViewOnly && (
+        <>
+          <ScheduleSyncModal />
+          <ExportDispatchModal />
+          <ClassManageModal />
+          <SubjectManageModal />
+          <FeeReminderModal />
+          <AcademicSessionModal />
+        </>
+      )}
+
       <LoginModal isOpen={isLoginModalOpen} onClose={() => setIsLoginModalOpen(false)} />
 
       {/* Offline Status */}

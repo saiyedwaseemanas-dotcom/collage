@@ -5,6 +5,12 @@ import * as XLSX from 'xlsx';
 import { useApp } from '../context/AppContext';
 import { APP_LOGO_URL } from '../data/brandingPresets';
 import {
+  buildStudentMonthlyReport,
+  buildTeacherMonthlyReport,
+  formatMonthYearLabel,
+  getCurrentMonthValue,
+} from '../utils/attendanceUtils';
+import {
   X,
   FileText,
   FileSpreadsheet,
@@ -22,19 +28,6 @@ interface MonthlyAttendanceReportModalProps {
   defaultScope?: 'both' | 'students' | 'faculty';
 }
 
-const getCurrentMonthValue = () => {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  return `${y}-${m}`;
-};
-
-const formatMonthLabel = (monthValue: string) => {
-  const [y, m] = monthValue.split('-').map(Number);
-  if (!y || !m) return monthValue;
-  return new Date(y, m - 1, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-};
-
 export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModalProps> = ({
   isOpen,
   onClose,
@@ -45,131 +38,119 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
     teachers,
     classes,
     institution,
+    todayDateStr,
     studentAttendanceHistory,
+    studentAttendanceAudit,
+    studentAttendanceLogs,
     facultyAttendanceLogs,
+    calendarEvents,
+    workingDayOverrides,
     saveAllData,
     exportFullDataBackup,
     lastSavedAt,
     showToast,
+    permissions,
   } = useApp();
 
   const [selectedMonth, setSelectedMonth] = useState<string>(getCurrentMonthValue);
   const [scope, setScope] = useState<'both' | 'students' | 'faculty'>(defaultScope);
   const [classFilter, setClassFilter] = useState<string>('ALL');
 
-  const monthLabel = useMemo(() => formatMonthLabel(selectedMonth), [selectedMonth]);
+  const monthLabel = useMemo(() => formatMonthYearLabel(selectedMonth), [selectedMonth]);
 
-  // Student monthly attendance breakdown (combines dated monthly log entries with overall standing)
+  // Calendar-accurate monthly breakdown for Students
   const studentRows = useMemo(() => {
-    const monthDates = Object.keys(studentAttendanceHistory).filter(d => d.startsWith(selectedMonth));
     const filtered =
       classFilter === 'ALL'
         ? students
         : students.filter(s => s.classSec.toLowerCase().trim() === classFilter.toLowerCase().trim());
 
     return filtered.map(s => {
-      let monthP = 0;
-      let monthA = 0;
-      let monthL = 0;
-      let monthHD = 0;
-
-      monthDates.forEach(dateStr => {
-        const st = studentAttendanceHistory[dateStr]?.[s.id];
-        if (st === 'P') monthP += 1;
-        else if (st === 'A') monthA += 1;
-        else if (st === 'L') monthL += 1;
-        else if (st === 'HD') monthHD += 1;
+      const report = buildStudentMonthlyReport({
+        student: s,
+        monthValue: selectedMonth,
+        studentAttendanceHistory,
+        studentAttendanceAudit,
+        studentAttendanceLogs,
+        calendarEvents,
+        workingDayOverrides,
+        todayDateStr,
       });
 
-      const loggedDays = monthP + monthA + monthL + monthHD;
-      const monthPct =
-        loggedDays > 0
-          ? parseFloat((((monthP + monthHD * 0.5) / loggedDays) * 100).toFixed(1))
-          : s.attendancePct;
-      const standing = s.attendancePct < institution.defaulterThreshold ? 'Below Limit' : 'Good';
+      const standing = report.attendancePercentage < institution.defaulterThreshold ? 'Below Limit' : 'Good';
 
       return {
         id: s.id,
         rollNo: s.rollNo,
         name: s.name,
         classSec: s.classSec,
-        monthP,
-        monthA,
-        monthL,
-        monthHD,
-        loggedDays,
-        monthPct,
-        totalPresent: s.totalPresent,
-        totalWorkingDays: s.totalWorkingDays,
-        overallPct: s.attendancePct,
+        workingDays: report.totalWorkingDays,
+        monthP: report.totalPresentDays,
+        monthA: report.totalAbsentDays,
+        monthL: report.totalLeaveDays,
+        monthHD: report.totalHalfDays,
+        sundaysHolidays: report.totalSundaysAndHolidays,
+        markedDays: report.markedDays,
+        monthPct: report.attendancePercentage,
         standing,
       };
     });
-  }, [students, studentAttendanceHistory, selectedMonth, classFilter, institution.defaulterThreshold]);
+  }, [
+    students,
+    studentAttendanceHistory,
+    studentAttendanceAudit,
+    studentAttendanceLogs,
+    calendarEvents,
+    workingDayOverrides,
+    selectedMonth,
+    classFilter,
+    todayDateStr,
+    institution.defaulterThreshold,
+  ]);
 
-  // Faculty & Staff monthly attendance breakdown from monthlyAttendanceHistory + facultyAttendanceLogs
+  // Calendar-accurate monthly breakdown for Faculty & Staff
   const facultyRows = useMemo(() => {
-    const logsInMonth = facultyAttendanceLogs.filter(l => l.date.startsWith(selectedMonth));
-
     return teachers.map(t => {
-      // Merge teacher.monthlyAttendanceHistory and audit logs for selected month (log overrides same date)
-      const byDate: Record<string, 'P' | 'A' | 'L' | 'HD' | 'OD'> = {};
-      if (t.monthlyAttendanceHistory) {
-        Object.entries(t.monthlyAttendanceHistory).forEach(([dateStr, entry]) => {
-          if (dateStr.startsWith(selectedMonth)) {
-            byDate[dateStr] = entry.status;
-          }
-        });
-      }
-      // logs are newest-first, so iterate reversed so newest wins
-      [...logsInMonth]
-        .reverse()
-        .filter(l => l.teacherId === t.id)
-        .forEach(l => {
-          byDate[l.date] = l.status;
-        });
-
-      const values = Object.values(byDate);
-      const countP = values.filter(v => v === 'P').length;
-      const countOD = values.filter(v => v === 'OD').length;
-      const countHD = values.filter(v => v === 'HD').length;
-      const countL = values.filter(v => v === 'L').length;
-      const countA = values.filter(v => v === 'A').length;
-      const totalLogged = values.length;
-      const attendancePct =
-        totalLogged > 0
-          ? parseFloat((((countP + countOD + countHD * 0.5) / totalLogged) * 100).toFixed(1))
-          : t.status === 'On Leave'
-          ? 0
-          : 100;
+      const report = buildTeacherMonthlyReport({
+        teacher: t,
+        monthValue: selectedMonth,
+        facultyAttendanceLogs,
+        calendarEvents,
+        workingDayOverrides,
+      });
 
       return {
         id: t.id,
         name: t.name,
         designation: t.designation,
         subject: t.subject,
-        countP,
-        countOD,
-        countHD,
-        countL,
-        countA,
-        totalLogged,
-        attendancePct,
+        workingDays: report.totalWorkingDays,
+        countP: report.totalPresentDays,
+        countOD: report.totalOnDutyDays,
+        countHD: report.totalHalfDays,
+        countL: report.totalLeaveDays,
+        countA: report.totalAbsentDays,
+        sundays: report.totalSundays,
+        holidays: report.totalHolidays,
+        markedDays: report.markedDays,
+        attendancePct: report.attendancePercentage,
         currentStatus: t.status,
       };
     });
-  }, [teachers, facultyAttendanceLogs, selectedMonth]);
+  }, [teachers, facultyAttendanceLogs, calendarEvents, workingDayOverrides, selectedMonth]);
 
   const avgStudentPct = useMemo(() => {
-    if (!studentRows.length) return 0;
-    const sum = studentRows.reduce((acc, r) => acc + r.overallPct, 0);
-    return parseFloat((sum / studentRows.length).toFixed(1));
+    const withMarks = studentRows.filter(r => r.markedDays > 0);
+    if (!withMarks.length) return 0;
+    const sum = withMarks.reduce((acc, r) => acc + r.monthPct, 0);
+    return parseFloat((sum / withMarks.length).toFixed(1));
   }, [studentRows]);
 
   const avgFacultyPct = useMemo(() => {
-    if (!facultyRows.length) return 0;
-    const sum = facultyRows.reduce((acc, r) => acc + r.attendancePct, 0);
-    return parseFloat((sum / facultyRows.length).toFixed(1));
+    const withMarks = facultyRows.filter(r => r.markedDays > 0);
+    if (!withMarks.length) return 0;
+    const sum = withMarks.reduce((acc, r) => acc + r.attendancePct, 0);
+    return parseFloat((sum / withMarks.length).toFixed(1));
   }, [facultyRows]);
 
   if (!isOpen) return null;
@@ -178,7 +159,6 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
     const doc = new jsPDF({ orientation: 'landscape', unit: 'pt', format: 'a4' });
     const pageWidth = doc.internal.pageSize.getWidth();
 
-    // Header Banner
     doc.setFillColor(5, 10, 20);
     doc.rect(0, 0, pageWidth, 68, 'F');
     let textX = 32;
@@ -199,11 +179,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
     doc.setFontSize(10);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(186, 230, 253);
-    doc.text(
-      `Month: ${monthLabel}  |  Generated: ${new Date().toLocaleString()}  |  Versions AI EduTrack Pro`,
-      textX,
-      50
-    );
+    doc.text(`Month: ${monthLabel}  |  Generated: ${new Date().toLocaleString()}`, textX, 50);
 
     let y = 90;
 
@@ -219,19 +195,19 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
 
       autoTable(doc, {
         startY: y + 10,
-        head: [['Roll', 'Student Name', 'Class', 'Mo. P', 'Mo. A', 'Mo. L', 'Mo. HD', 'Logged', 'Total P/W', 'Overall %', 'Standing']],
+        head: [['Roll', 'Student Name', 'Class', 'School Days', 'Present', 'Absent', 'Leave', 'Half-Day', 'Sun/Hol', 'Marked', 'Month %']],
         body: studentRows.map(r => [
           r.rollNo,
           r.name,
           r.classSec,
+          r.workingDays,
           r.monthP,
           r.monthA,
           r.monthL,
           r.monthHD,
-          r.loggedDays,
-          `${r.totalPresent}/${r.totalWorkingDays}`,
-          `${r.overallPct}%`,
-          r.standing,
+          r.sundaysHolidays,
+          r.markedDays,
+          `${r.monthPct}%`,
         ]),
         headStyles: { fillColor: [0, 74, 198], fontSize: 8.5 },
         styles: { fontSize: 8, cellPadding: 5 },
@@ -249,23 +225,24 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
       doc.setTextColor(19, 27, 46);
       doc.setFontSize(12);
       doc.setFont('helvetica', 'bold');
-      doc.text(`Faculty & Staff Monthly Attendance — Avg: ${avgFacultyPct}%`, 32, y);
+      doc.text(`Teacher & Staff Monthly Attendance — Avg: ${avgFacultyPct}%`, 32, y);
 
       autoTable(doc, {
         startY: y + 10,
-        head: [['Faculty / Staff Name', 'Designation', 'Subject', 'Present (P)', 'On Duty (OD)', 'Half Day (HD)', 'Leave (L)', 'Absent (A)', 'Logged Days', 'Monthly %', 'Current Status']],
+        head: [['Teacher Name', 'ID', 'Department', 'Working Days', 'Present', 'OD', 'Half-Day', 'Leave', 'Absent', 'Sun', 'Holidays', 'Month %']],
         body: facultyRows.map(r => [
           r.name,
-          r.designation,
+          r.id,
           r.subject,
+          r.workingDays,
           r.countP,
           r.countOD,
           r.countHD,
           r.countL,
           r.countA,
-          r.totalLogged,
+          r.sundays,
+          r.holidays,
           `${r.attendancePct}%`,
-          r.currentStatus,
         ]),
         headStyles: { fillColor: [0, 125, 85], fontSize: 8.5 },
         styles: { fontSize: 8, cellPadding: 5 },
@@ -286,9 +263,9 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
       { Metric: 'Report Month', Value: monthLabel },
       { Metric: 'Generated At', Value: new Date().toLocaleString() },
       { Metric: 'Total Students', Value: studentRows.length },
-      { Metric: 'Avg Student Attendance (%)', Value: avgStudentPct },
-      { Metric: 'Total Faculty & Staff', Value: facultyRows.length },
-      { Metric: 'Avg Faculty Attendance (%)', Value: avgFacultyPct },
+      { Metric: 'Avg Student Monthly %', Value: avgStudentPct },
+      { Metric: 'Total Teachers & Staff', Value: facultyRows.length },
+      { Metric: 'Avg Teacher Monthly %', Value: avgFacultyPct },
     ];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryData), 'Summary');
 
@@ -297,53 +274,36 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
         Roll_No: r.rollNo,
         Student_Name: r.name,
         Class: r.classSec,
-        Month_Present: r.monthP,
-        Month_Absent: r.monthA,
-        Month_Leave: r.monthL,
-        Month_HalfDay: r.monthHD,
-        Month_Logged_Days: r.loggedDays,
-        Month_Attendance_Pct: r.monthPct,
-        Cumulative_Present: r.totalPresent,
-        Cumulative_Working_Days: r.totalWorkingDays,
-        Overall_Attendance_Pct: r.overallPct,
-        Standing: r.standing,
+        Total_School_Days: r.workingDays,
+        Present_Days: r.monthP,
+        Absent_Days: r.monthA,
+        Leave_Days: r.monthL,
+        Half_Days: r.monthHD,
+        Sundays_Holidays: r.sundaysHolidays,
+        Marked_Days: r.markedDays,
+        Monthly_Attendance_Pct: r.monthPct,
       }));
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(studentSheet), 'Student Attendance');
     }
 
     if (scope === 'both' || scope === 'faculty') {
       const facultySheet = facultyRows.map(r => ({
-        Faculty_Name: r.name,
+        Teacher_ID: r.id,
+        Teacher_Name: r.name,
+        Department: r.subject,
         Designation: r.designation,
-        Subject: r.subject,
-        Present_P: r.countP,
-        On_Duty_OD: r.countOD,
-        Half_Day_HD: r.countHD,
-        Leave_L: r.countL,
-        Absent_A: r.countA,
-        Logged_Days: r.totalLogged,
+        Working_Days: r.workingDays,
+        Present: r.countP,
+        On_Duty: r.countOD,
+        Half_Day: r.countHD,
+        Leave: r.countL,
+        Absent: r.countA,
+        Sundays: r.sundays,
+        Official_Holidays: r.holidays,
+        Marked_Days: r.markedDays,
         Monthly_Pct: r.attendancePct,
-        Current_Status: r.currentStatus,
       }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(facultySheet), 'Faculty Attendance');
-
-      const auditSheet = facultyAttendanceLogs
-        .filter(l => l.date.startsWith(selectedMonth))
-        .map(l => ({
-          Date: l.date,
-          Faculty_Name: l.teacherName,
-          Status: l.status,
-          Entry_Time: l.inTime || '',
-          Exit_Time: l.outTime || '',
-          Authorized_By: l.principalName || '',
-          Note: l.principalNote || '',
-          Timestamp: l.timestamp,
-        }));
-      XLSX.utils.book_append_sheet(
-        wb,
-        XLSX.utils.json_to_sheet(auditSheet.length ? auditSheet : [{ Date: selectedMonth, Note: 'No logs recorded for this month yet' }]),
-        'Faculty Audit Logs'
-      );
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(facultySheet), 'Teacher Attendance');
     }
 
     const fileName = `Monthly_Attendance_${selectedMonth}_${scope}.xlsx`;
@@ -371,7 +331,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
             <div className="min-w-0">
               <h3 className="font-bold text-sm sm:text-lg truncate">Monthly Attendance Report Generator</h3>
               <p className="text-[11px] sm:text-xs text-sky-200/80 truncate">
-                {institution.shortName} • {monthLabel} • Students & Faculty / Staff
+                {institution.shortName} · {monthLabel} · Calendar-Verified Sundays &amp; Holidays
               </p>
             </div>
           </div>
@@ -390,13 +350,13 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
           <div className="space-y-1">
             <label className="text-[10px] font-bold uppercase text-[#737686] flex items-center gap-1">
               <Calendar className="w-3 h-3 text-[#004ac6]" />
-              <span>Select Month</span>
+              <span>Select Month &amp; Year</span>
             </label>
             <input
               type="month"
               value={selectedMonth}
               onChange={e => setSelectedMonth(e.target.value || getCurrentMonthValue())}
-              className="w-full h-9 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+              className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
             />
           </div>
 
@@ -405,11 +365,11 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
             <select
               value={scope}
               onChange={e => setScope(e.target.value as 'both' | 'students' | 'faculty')}
-              className="w-full h-9 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+              className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
             >
-              <option value="both">Both (Students + Faculty)</option>
+              <option value="both">Both (Students + Teachers)</option>
               <option value="students">Students Only</option>
-              <option value="faculty">Faculty & Staff Only</option>
+              <option value="faculty">Teachers &amp; Staff Only</option>
             </select>
           </div>
 
@@ -419,7 +379,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
               value={classFilter}
               disabled={scope === 'faculty'}
               onChange={e => setClassFilter(e.target.value)}
-              className="w-full h-9 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd] disabled:opacity-50"
+              className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd] disabled:opacity-50"
             >
               <option value="ALL">All Classes ({students.length})</option>
               {classes.map(c => (
@@ -440,22 +400,22 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
                 <Users className="w-3 h-3 text-[#004ac6]" />
                 <span>Students</span>
               </span>
-              <div className="text-lg sm:text-xl font-black text-[#131b2e] mt-1">{studentRows.length}</div>
+              <div className="text-lg sm:text-xl font-black tabular-nums text-[#131b2e] mt-1">{studentRows.length}</div>
             </div>
             <div className="p-3 rounded-2xl bg-[#dbe1ff]/50 border border-[#dae2fd]">
               <span className="text-[10px] font-bold uppercase text-[#737686]">Avg Student %</span>
-              <div className="text-lg sm:text-xl font-black text-[#004ac6] mt-1">{avgStudentPct}%</div>
+              <div className="text-lg sm:text-xl font-black tabular-nums text-[#004ac6] mt-1">{avgStudentPct}%</div>
             </div>
             <div className="p-3 rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]">
               <span className="text-[10px] font-bold uppercase text-[#737686] flex items-center gap-1">
                 <UserCheck className="w-3 h-3 text-[#007d55]" />
-                <span>Faculty & Staff</span>
+                <span>Teachers &amp; Staff</span>
               </span>
-              <div className="text-lg sm:text-xl font-black text-[#131b2e] mt-1">{facultyRows.length}</div>
+              <div className="text-lg sm:text-xl font-black tabular-nums text-[#131b2e] mt-1">{facultyRows.length}</div>
             </div>
             <div className="p-3 rounded-2xl bg-[#bdffdb]/50 border border-[#007d55]/20">
-              <span className="text-[10px] font-bold uppercase text-[#737686]">Avg Faculty %</span>
-              <div className="text-lg sm:text-xl font-black text-[#007d55] mt-1">{avgFacultyPct}%</div>
+              <span className="text-[10px] font-bold uppercase text-[#737686]">Avg Teacher %</span>
+              <div className="text-lg sm:text-xl font-black tabular-nums text-[#007d55] mt-1">{avgFacultyPct}%</div>
             </div>
           </div>
 
@@ -464,46 +424,38 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
             <div className="space-y-2">
               <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] flex items-center gap-1.5">
                 <Users className="w-4 h-4 text-[#004ac6]" />
-                <span>Student Monthly Attendance ({monthLabel})</span>
+                <span>Student Monthly Attendance Summary ({monthLabel})</span>
               </h4>
-              <div className="border border-[#eaedff] rounded-2xl overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
+              <div className="border border-[#eaedff] rounded-2xl responsive-table-container">
+                <table className="w-full text-left border-collapse text-xs min-w-[640px]">
                   <thead>
                     <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] font-bold uppercase text-[#737686]">
                       <th className="py-2.5 px-3">Roll</th>
                       <th className="py-2.5 px-3">Student</th>
                       <th className="py-2.5 px-2">Class</th>
+                      <th className="py-2.5 px-2 text-center">School Days</th>
                       <th className="py-2.5 px-2 text-center">P</th>
                       <th className="py-2.5 px-2 text-center">A</th>
                       <th className="py-2.5 px-2 text-center">L</th>
                       <th className="py-2.5 px-2 text-center">HD</th>
-                      <th className="py-2.5 px-2 text-center">Total</th>
-                      <th className="py-2.5 px-3 text-right">Overall %</th>
+                      <th className="py-2.5 px-2 text-center">Sun/Hol</th>
+                      <th className="py-2.5 px-3 text-right">Month %</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#eaedff]">
                     {studentRows.map(r => (
                       <tr key={r.id} className="hover:bg-[#faf8ff]">
-                        <td className="py-2 px-3 font-mono font-bold text-[#004ac6]">{r.rollNo}</td>
+                        <td className="py-2 px-3 font-mono font-bold text-[#004ac6] tabular-nums">{r.rollNo}</td>
                         <td className="py-2 px-3 font-semibold text-[#131b2e] whitespace-nowrap">{r.name}</td>
                         <td className="py-2 px-2 text-[#434655] whitespace-nowrap">{r.classSec}</td>
-                        <td className="py-2 px-2 text-center font-bold text-[#007d55]">{r.monthP}</td>
-                        <td className="py-2 px-2 text-center font-bold text-[#ba1a1a]">{r.monthA}</td>
-                        <td className="py-2 px-2 text-center font-bold text-[#4648d4]">{r.monthL}</td>
-                        <td className="py-2 px-2 text-center font-bold text-[#004ac6]">{r.monthHD}</td>
-                        <td className="py-2 px-2 text-center font-mono text-[#737686]">
-                          {r.totalPresent}/{r.totalWorkingDays}
-                        </td>
-                        <td className="py-2 px-3 text-right">
-                          <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              r.standing === 'Below Limit'
-                                ? 'bg-[#ffdad6] text-[#ba1a1a]'
-                                : 'bg-[#bdffdb] text-[#002113]'
-                            }`}
-                          >
-                            {r.overallPct}%
-                          </span>
+                        <td className="py-2 px-2 text-center font-mono tabular-nums text-[#434655]">{r.workingDays}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#007d55]">{r.monthP}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#ba1a1a]">{r.monthA}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#4648d4]">{r.monthL}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#004ac6]">{r.monthHD}</td>
+                        <td className="py-2 px-2 text-center font-mono tabular-nums text-[#737686]">{r.sundaysHolidays}</td>
+                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#131b2e]">
+                          {r.markedDays > 0 ? `${r.monthPct}%` : 'Not Marked'}
                         </td>
                       </tr>
                     ))}
@@ -518,38 +470,43 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
             <div className="space-y-2">
               <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4 text-[#007d55]" />
-                <span>Faculty & Staff Monthly Attendance ({monthLabel})</span>
+                <span>Teacher &amp; Staff Monthly Attendance Summary ({monthLabel})</span>
               </h4>
-              <div className="border border-[#eaedff] rounded-2xl overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs">
+              <div className="border border-[#eaedff] rounded-2xl responsive-table-container">
+                <table className="w-full text-left border-collapse text-xs min-w-[680px]">
                   <thead>
                     <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] font-bold uppercase text-[#737686]">
-                      <th className="py-2.5 px-3">Faculty / Staff</th>
-                      <th className="py-2.5 px-2">Designation</th>
+                      <th className="py-2.5 px-3">Teacher</th>
+                      <th className="py-2.5 px-2">Dept.</th>
+                      <th className="py-2.5 px-2 text-center">Working Days</th>
                       <th className="py-2.5 px-2 text-center">P</th>
                       <th className="py-2.5 px-2 text-center">OD</th>
                       <th className="py-2.5 px-2 text-center">HD</th>
                       <th className="py-2.5 px-2 text-center">L</th>
                       <th className="py-2.5 px-2 text-center">A</th>
-                      <th className="py-2.5 px-2 text-center">Logged</th>
-                      <th className="py-2.5 px-3 text-right">Monthly %</th>
+                      <th className="py-2.5 px-2 text-center">Sun / Hol</th>
+                      <th className="py-2.5 px-3 text-right">Month %</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#eaedff]">
                     {facultyRows.map(r => (
                       <tr key={r.id} className="hover:bg-[#faf8ff]">
-                        <td className="py-2 px-3 font-semibold text-[#131b2e] whitespace-nowrap">{r.name}</td>
-                        <td className="py-2 px-2 text-[#434655] whitespace-nowrap">{r.designation}</td>
-                        <td className="py-2 px-2 text-center font-bold text-[#007d55]">{r.countP}</td>
-                        <td className="py-2 px-2 text-center font-bold text-[#004ac6]">{r.countOD}</td>
-                        <td className="py-2 px-2 text-center font-bold text-[#4648d4]">{r.countHD}</td>
-                        <td className="py-2 px-2 text-center font-bold text-[#b78103]">{r.countL}</td>
-                        <td className="py-2 px-2 text-center font-bold text-[#ba1a1a]">{r.countA}</td>
-                        <td className="py-2 px-2 text-center font-mono text-[#737686]">{r.totalLogged}</td>
-                        <td className="py-2 px-3 text-right">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#bdffdb] text-[#002113]">
-                            {r.attendancePct}%
-                          </span>
+                        <td className="py-2 px-3 font-semibold text-[#131b2e] whitespace-nowrap">
+                          {r.name}
+                          <span className="block text-[10px] text-[#737686] font-normal">{r.id} · {r.designation}</span>
+                        </td>
+                        <td className="py-2 px-2 text-[#434655] whitespace-nowrap">{r.subject}</td>
+                        <td className="py-2 px-2 text-center font-mono tabular-nums text-[#434655]">{r.workingDays}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#007d55]">{r.countP}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#004ac6]">{r.countOD}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#4648d4]">{r.countHD}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#b78103]">{r.countL}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#ba1a1a]">{r.countA}</td>
+                        <td className="py-2 px-2 text-center font-mono tabular-nums text-[#737686]">
+                          {r.sundays} / {r.holidays}
+                        </td>
+                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#007d55]">
+                          {r.markedDays > 0 ? `${r.attendancePct}%` : 'Not Marked'}
                         </td>
                       </tr>
                     ))}
@@ -565,33 +522,37 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
           <div className="flex items-center gap-1.5 text-[11px] text-[#737686]">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#007d55] shrink-0" />
             <span className="truncate">
-              {lastSavedAt ? `Last saved: ${lastSavedAt}` : 'Auto-saving all records locally'}
+              {lastSavedAt ? `Last saved: ${lastSavedAt}` : 'Calendar-synced attendance records'}
             </span>
           </div>
 
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2">
-            <button
-              type="button"
-              onClick={saveAllData}
-              className="h-9 px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
-            >
-              <Save className="w-3.5 h-3.5 text-[#004ac6]" />
-              <span>Save All</span>
-            </button>
+            {permissions.canEditData && (
+              <button
+                type="button"
+                onClick={saveAllData}
+                className="min-h-[40px] px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
+              >
+                <Save className="w-3.5 h-3.5 text-[#004ac6]" />
+                <span>Save All</span>
+              </button>
+            )}
 
-            <button
-              type="button"
-              onClick={exportFullDataBackup}
-              className="h-9 px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
-            >
-              <Download className="w-3.5 h-3.5 text-[#434655]" />
-              <span>Backup JSON</span>
-            </button>
+            {permissions.canManageSettings && (
+              <button
+                type="button"
+                onClick={exportFullDataBackup}
+                className="min-h-[40px] px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
+              >
+                <Download className="w-3.5 h-3.5 text-[#434655]" />
+                <span>Backup JSON</span>
+              </button>
+            )}
 
             <button
               type="button"
               onClick={handleExportExcel}
-              className="h-9 px-3.5 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              className="min-h-[40px] px-3.5 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs active:scale-95 transition-all"
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
               <span>Excel Report</span>
@@ -600,7 +561,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
             <button
               type="button"
               onClick={handleExportPDF}
-              className="h-9 px-3.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              className="min-h-[40px] px-3.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs active:scale-95 transition-all"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>PDF Report</span>

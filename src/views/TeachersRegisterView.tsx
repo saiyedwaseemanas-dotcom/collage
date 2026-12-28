@@ -6,6 +6,8 @@ import { TeacherEditModal } from '../components/TeacherEditModal';
 import { FacultySalaryModal } from '../components/FacultySalaryModal';
 import { ProfilePhotoModal } from '../components/ProfilePhotoModal';
 import { MonthlyAttendanceReportModal } from '../components/MonthlyAttendanceReportModal';
+import { Attendance30DayReport } from '../components/Attendance30DayReport';
+import { MonthlyAbsentDashboardPanel } from '../components/MonthlyAbsentDashboardPanel';
 import {
   Send,
   UserPlus,
@@ -32,6 +34,10 @@ import {
   Users,
   Camera,
   Save,
+  Lock,
+  Search,
+  CalendarDays,
+  UserX,
 } from 'lucide-react';
 
 export const TeachersRegisterView: React.FC = () => {
@@ -57,6 +63,7 @@ export const TeachersRegisterView: React.FC = () => {
     deleteStaffShift,
     recordFacultyCheckInOut,
     userRole,
+    permissions,
     activeAcademicYear,
     todayDateStr,
     selectedAttendanceDate,
@@ -65,7 +72,10 @@ export const TeachersRegisterView: React.FC = () => {
     calendarEvents,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'roster' | 'attendance' | 'shifts' | 'leaves' | 'payroll'>('roster');
+  const canManageFaculty = permissions.canManageFaculty;
+  const [activeTab, setActiveTab] = useState<'roster' | 'attendance' | '30day' | 'absent' | 'shifts' | 'leaves' | 'payroll'>('roster');
+  const [teacherSearch, setTeacherSearch] = useState('');
+  const [focusedTeacherId, setFocusedTeacherId] = useState<string | undefined>(undefined);
   const [editingTeacher, setEditingTeacher] = useState<Teacher | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isNewTeacher, setIsNewTeacher] = useState(false);
@@ -75,6 +85,17 @@ export const TeachersRegisterView: React.FC = () => {
   const dayCalendarEvents = calendarEvents.filter(ev => ev.date === selectedAttendanceDate);
   const isSunday = isSundayDate(selectedAttendanceDate);
   const photoTeacher = teachers.find(t => t.id === photoTeacherId) || null;
+  const filteredTeachers = React.useMemo(() => {
+    const q = teacherSearch.trim().toLowerCase();
+    if (!q) return teachers;
+    return teachers.filter(
+      t =>
+        t.name.toLowerCase().includes(q) ||
+        t.id.toLowerCase().includes(q) ||
+        t.subject.toLowerCase().includes(q) ||
+        t.designation.toLowerCase().includes(q)
+    );
+  }, [teachers, teacherSearch]);
 
   // Entry & Exit Time state
   const [entryTime, setEntryTime] = useState('08:30 AM');
@@ -116,12 +137,14 @@ export const TeachersRegisterView: React.FC = () => {
   const approvedLeaves = leaveApplications.filter(a => a.status === 'Approved');
 
   const handleAddNew = () => {
+    if (!canManageFaculty) return;
     setEditingTeacher(null);
     setIsNewTeacher(true);
     setIsModalOpen(true);
   };
 
   const handleEdit = (teacher: Teacher) => {
+    if (!canManageFaculty) return;
     setEditingTeacher(teacher);
     setIsNewTeacher(false);
     setIsModalOpen(true);
@@ -136,6 +159,7 @@ export const TeachersRegisterView: React.FC = () => {
   };
 
   const initiateAttendanceChange = (teacher: Teacher, status: 'P' | 'A' | 'L' | 'HD' | 'OD') => {
+    if (!canManageFaculty) return;
     setSelectedFacultyForAuth(teacher);
     setPendingStatusChange(status);
     setAuthNote(
@@ -239,15 +263,17 @@ export const TeachersRegisterView: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto">
-          <button
-            onClick={saveAllData}
-            className="h-10 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
-            type="button"
-            title={lastSavedAt ? `Last saved: ${lastSavedAt}` : 'Save all data locally'}
-          >
-            <Save className="w-3.5 h-3.5 text-[#004ac6]" />
-            <span className="truncate">Save All</span>
-          </button>
+          {canManageFaculty && (
+            <button
+              onClick={saveAllData}
+              className="h-10 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+              type="button"
+              title={lastSavedAt ? `Last saved: ${lastSavedAt}` : 'Save all data locally'}
+            >
+              <Save className="w-3.5 h-3.5 text-[#004ac6]" />
+              <span className="truncate">Save All</span>
+            </button>
+          )}
 
           <button
             onClick={() => setIsMonthlyReportOpen(true)}
@@ -258,30 +284,34 @@ export const TeachersRegisterView: React.FC = () => {
             <span className="truncate">Monthly Report</span>
           </button>
 
-          <button
-            onClick={() =>
-              openDispatchModal({
-                title: 'Faculty Attendance & Payroll Report',
-                reportCategory: 'faculty-summary',
-                defaultFormat: 'pdf',
-                defaultRecipientType: 'principal',
-              })
-            }
-            className="h-10 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
-            type="button"
-          >
-            <Send className="w-3.5 h-3.5 text-[#007d55]" />
-            <span className="truncate">Push Roster</span>
-          </button>
+          {permissions.canSendMessages && (
+            <button
+              onClick={() =>
+                openDispatchModal({
+                  title: 'Faculty Attendance & Payroll Report',
+                  reportCategory: 'faculty-summary',
+                  defaultFormat: 'pdf',
+                  defaultRecipientType: 'principal',
+                })
+              }
+              className="h-10 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+              type="button"
+            >
+              <Send className="w-3.5 h-3.5 text-[#007d55]" />
+              <span className="truncate">Push Roster</span>
+            </button>
+          )}
 
-          <button
-            onClick={handleAddNew}
-            className="h-10 px-3.5 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
-            type="button"
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            <span className="truncate">+ Faculty</span>
-          </button>
+          {canManageFaculty && (
+            <button
+              onClick={handleAddNew}
+              className="h-10 px-3.5 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              type="button"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span className="truncate">+ Faculty</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -324,18 +354,30 @@ export const TeachersRegisterView: React.FC = () => {
           <span className="truncate">Attendance Sheet</span>
         </button>
 
-        {/* STAFF SHIFT MANAGEMENT TAB */}
         <button
-          onClick={() => setActiveTab('shifts')}
-          className={`flex-1 min-w-[95px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
-            activeTab === 'shifts'
+          onClick={() => setActiveTab('30day')}
+          className={`flex-1 min-w-[110px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
+            activeTab === '30day'
               ? 'bg-white text-[#004ac6] shadow-xs'
               : 'text-[#434655] hover:text-[#131b2e]'
           }`}
           type="button"
         >
-          <Clock className="w-4 h-4 shrink-0" />
-          <span className="truncate">Staff Shifts</span>
+          <CalendarDays className="w-4 h-4 shrink-0" />
+          <span className="truncate">30-Day Report</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('absent')}
+          className={`flex-1 min-w-[110px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
+            activeTab === 'absent'
+              ? 'bg-white text-[#ba1a1a] shadow-xs'
+              : 'text-[#434655] hover:text-[#131b2e]'
+          }`}
+          type="button"
+        >
+          <UserX className="w-4 h-4 shrink-0" />
+          <span className="truncate">Absent List</span>
         </button>
 
         {/* TEACHER LEAVE APPROVAL TAB */}
@@ -371,10 +413,24 @@ export const TeachersRegisterView: React.FC = () => {
         </button>
       </div>
 
+      {/* Teacher Search Bar (Roster & Daily Attendance) */}
+      {(activeTab === 'roster' || activeTab === 'attendance') && (
+        <div className="bg-white p-2.5 rounded-2xl border border-[#eaedff] flex items-center gap-2">
+          <Search className="w-4 h-4 text-[#004ac6] shrink-0" />
+          <input
+            type="search"
+            value={teacherSearch}
+            onChange={e => setTeacherSearch(e.target.value)}
+            placeholder="Search teacher by Name, Teacher ID, Subject, or Designation..."
+            className="bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686] outline-none w-full"
+          />
+        </div>
+      )}
+
       {/* TAB 1: FACULTY DIRECTORY & ROSTER */}
       {activeTab === 'roster' && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-3.5">
-          {teachers.map(teacher => (
+          {filteredTeachers.map(teacher => (
             <div
               key={teacher.id}
               className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-2.5 sm:space-y-3 flex flex-col justify-between hover:shadow-sm transition-shadow"
@@ -387,20 +443,22 @@ export const TeachersRegisterView: React.FC = () => {
                       alt={teacher.name}
                       className="w-12 h-12 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl object-cover ring-2 ring-[#007d55]/20 shadow-xs"
                     />
-                    <button
-                      type="button"
-                      onClick={() => setPhotoTeacherId(teacher.id)}
-                      aria-label={`Add or take photo for ${teacher.name}`}
-                      title="Take or Upload Photo"
-                      className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#007d55] hover:bg-[#006644] text-white flex items-center justify-center shadow-md border-2 border-white active:scale-95 transition-all"
-                    >
-                      <Camera className="w-3 h-3" />
-                    </button>
+                    {canManageFaculty && (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoTeacherId(teacher.id)}
+                        aria-label={`Add or take photo for ${teacher.name}`}
+                        title="Take or Upload Photo"
+                        className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#007d55] hover:bg-[#006644] text-white flex items-center justify-center shadow-md border-2 border-white active:scale-95 transition-all"
+                      >
+                        <Camera className="w-3 h-3" />
+                      </button>
+                    )}
                   </div>
                   <div className="min-w-0">
                     <h4 className="font-bold text-xs sm:text-base text-[#131b2e] truncate">{teacher.name}</h4>
                     <p className="text-[11px] sm:text-xs text-[#007d55] font-semibold truncate">{teacher.designation} • {teacher.subject}</p>
-                    <span className="text-[10px] sm:text-[11px] text-[#737686] block mt-0.5 truncate">{teacher.qualification}</span>
+                    <span className="text-[10px] sm:text-[11px] text-[#737686] block mt-0.5 truncate">ID: {teacher.id} · {teacher.qualification}</span>
                   </div>
                 </div>
 
@@ -420,14 +478,28 @@ export const TeachersRegisterView: React.FC = () => {
                     <span className="truncate">{teacher.status}</span>
                   </span>
 
-                  <button
-                    onClick={() => handleEdit(teacher)}
-                    className="p-1 sm:p-1.5 text-[#737686] hover:text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg transition-colors"
-                    title="Edit Faculty Record"
-                    type="button"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFocusedTeacherId(teacher.id);
+                        setActiveTab('30day');
+                      }}
+                      className="px-2 py-1 text-[10px] font-bold text-[#004ac6] bg-[#f2f3ff] hover:bg-[#eaedff] rounded-lg transition-colors"
+                    >
+                      30-Day
+                    </button>
+                    {canManageFaculty && (
+                      <button
+                        onClick={() => handleEdit(teacher)}
+                        className="p-1 sm:p-1.5 text-[#737686] hover:text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg transition-colors"
+                        title="Edit Faculty Record"
+                        type="button"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
@@ -518,6 +590,15 @@ export const TeachersRegisterView: React.FC = () => {
       {/* TAB 2: PRINCIPAL AUTHORIZED ATTENDANCE SHEET */}
       {activeTab === 'attendance' && (
         <div className="space-y-3 sm:space-y-4">
+          {!canManageFaculty && (
+            <div className="bg-amber-50 border border-amber-200 p-3.5 rounded-2xl flex items-start sm:items-center gap-2.5 text-xs text-amber-900">
+              <Lock className="w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" />
+              <span>
+                <strong>View-Only Access:</strong> Teacher attendance can only be marked or modified by <strong>Admin</strong> and <strong>Principal</strong>. Open the <strong>30-Day Report</strong> tab to review your attendance history.
+              </span>
+            </div>
+          )}
+
           <div className="bg-[#f2f3ff] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dae2fd] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-2xl bg-[#007d55] text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -526,7 +607,7 @@ export const TeachersRegisterView: React.FC = () => {
               <div>
                 <h3 className="font-bold text-xs sm:text-sm text-[#131b2e]">Daily Faculty Attendance Register</h3>
                 <p className="text-[10px] sm:text-xs text-[#737686]">
-                  Attendance alter/update requires Principal authorization with logged audit note.
+                  Attendance alter/update requires Admin or Principal authorization with logged audit trail.
                 </p>
               </div>
             </div>
@@ -554,14 +635,16 @@ export const TeachersRegisterView: React.FC = () => {
                   {dayCalendarEvents[0]?.title || 'Sunday (Holiday)'}
                 </span>
               )}
-              <button
-                type="button"
-                onClick={saveAllData}
-                className="h-8 px-3 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all"
-              >
-                <Save className="w-3.5 h-3.5" />
-                <span>Save Attendance</span>
-              </button>
+              {canManageFaculty && (
+                <button
+                  type="button"
+                  onClick={saveAllData}
+                  className="h-8 px-3 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>Save Attendance</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -573,14 +656,16 @@ export const TeachersRegisterView: React.FC = () => {
                   <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] sm:text-[11px] font-bold text-[#737686] uppercase tracking-wider">
                     <th className="py-3 px-3 sm:px-4">Faculty Member</th>
                     <th className="py-3 px-2">Designation</th>
-                    <th className="py-3 px-2">Today's Status</th>
+                    <th className="py-3 px-2">Selected Date Status</th>
                     <th className="py-3 px-2">Entry Time</th>
                     <th className="py-3 px-2">Exit Time</th>
-                    <th className="py-3 px-3 sm:px-4 text-right">Alter Attendance (Principal Auth)</th>
+                    <th className="py-3 px-3 sm:px-4 text-right">
+                      {canManageFaculty ? 'Alter Attendance (Admin / Principal)' : '30-Day Report'}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#eaedff]">
-                  {teachers.map(t => (
+                  {filteredTeachers.map(t => (
                     <tr key={t.id} className="hover:bg-[#faf8ff] transition-colors">
                       <td className="py-3 px-3 sm:px-4 font-bold text-[#131b2e] flex items-center gap-2">
                         <img
@@ -590,7 +675,7 @@ export const TeachersRegisterView: React.FC = () => {
                         />
                         <div className="min-w-0">
                           <span className="truncate block font-bold">{t.name}</span>
-                          <span className="text-[10px] text-[#737686] font-normal">{t.subject}</span>
+                          <span className="text-[10px] text-[#737686] font-normal">{t.id} · {t.subject}</span>
                         </div>
                       </td>
                       <td className="py-3 px-2 text-[#434655] font-medium">{t.designation}</td>
@@ -619,7 +704,7 @@ export const TeachersRegisterView: React.FC = () => {
                           const isUnmarked = !dateEntry && !isViewingToday;
                           return (
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold ${
                                 isPresent
                                   ? 'bg-[#bdffdb] text-[#002113]'
                                   : isOD
@@ -641,48 +726,61 @@ export const TeachersRegisterView: React.FC = () => {
                         {t.scheduledOut || '04:00 PM'}
                       </td>
                       <td className="py-3 px-3 sm:px-4 text-right">
-                        <div className="flex items-center justify-end gap-1">
+                        {canManageFaculty ? (
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              type="button"
+                              onClick={() => initiateAttendanceChange(t, 'P')}
+                              className="px-2 py-1 bg-[#bdffdb] hover:bg-[#a0f7c8] text-[#002113] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
+                              title="Mark Present"
+                            >
+                              P
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => initiateAttendanceChange(t, 'A')}
+                              className="px-2 py-1 bg-[#ffdad6] hover:bg-[#ffb4ab] text-[#ba1a1a] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
+                              title="Mark Absent"
+                            >
+                              A
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => initiateAttendanceChange(t, 'OD')}
+                              className="px-2 py-1 bg-[#dbe1ff] hover:bg-[#c4d2ff] text-[#00174b] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
+                              title="Mark On Duty"
+                            >
+                              OD
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => initiateAttendanceChange(t, 'HD')}
+                              className="px-2 py-1 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] border border-[#dae2fd] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
+                              title="Mark Half Day"
+                            >
+                              HD
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => initiateAttendanceChange(t, 'L')}
+                              className="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[10px] font-bold active:scale-95 transition-all"
+                              title="Sanction Leave"
+                            >
+                              L
+                            </button>
+                          </div>
+                        ) : (
                           <button
                             type="button"
-                            onClick={() => initiateAttendanceChange(t, 'P')}
-                            className="px-2 py-1 bg-[#bdffdb] hover:bg-[#a0f7c8] text-[#002113] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
-                            title="Mark Present"
+                            onClick={() => {
+                              setFocusedTeacherId(t.id);
+                              setActiveTab('30day');
+                            }}
+                            className="px-2.5 py-1 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-lg text-[11px] font-bold"
                           >
-                            P
+                            View 30-Day
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => initiateAttendanceChange(t, 'A')}
-                            className="px-2 py-1 bg-[#ffdad6] hover:bg-[#ffb4ab] text-[#ba1a1a] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
-                            title="Mark Absent"
-                          >
-                            A
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => initiateAttendanceChange(t, 'OD')}
-                            className="px-2 py-1 bg-[#dbe1ff] hover:bg-[#c4d2ff] text-[#00174b] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
-                            title="Mark On Duty"
-                          >
-                            OD
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => initiateAttendanceChange(t, 'HD')}
-                            className="px-2 py-1 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] border border-[#dae2fd] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
-                            title="Mark Half Day"
-                          >
-                            HD
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => initiateAttendanceChange(t, 'L')}
-                            className="px-2 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg text-[10px] font-bold active:scale-95 transition-all"
-                            title="Sanction Leave"
-                          >
-                            L
-                          </button>
-                        </div>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -732,6 +830,21 @@ export const TeachersRegisterView: React.FC = () => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* TAB 2B: 30-DAY TEACHER ATTENDANCE REPORT */}
+      {activeTab === '30day' && (
+        <Attendance30DayReport
+          mode="teacher"
+          canEdit={canManageFaculty}
+          canToggleWorkingDay={permissions.canManageCalendar}
+          initialPersonId={focusedTeacherId}
+        />
+      )}
+
+      {/* TAB 2C: MONTHLY TEACHER ABSENT LIST */}
+      {activeTab === 'absent' && (
+        <MonthlyAbsentDashboardPanel mode="teacher-only" showSummarySection={true} />
       )}
 
       {/* TAB 3: TEACHER LEAVE APPLICATION & APPROVAL PORTAL */}
@@ -835,24 +948,26 @@ export const TeachersRegisterView: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Action buttons */}
-                    <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#eaedff]">
-                      <button
-                        onClick={() => handleOpenReview(app, 'Rejected')}
-                        className="h-8 px-3 rounded-xl bg-[#ffdad6] hover:bg-[#ffb4ab] text-[#ba1a1a] text-xs font-bold transition-all"
-                        type="button"
-                      >
-                        Reject
-                      </button>
-                      <button
-                        onClick={() => handleOpenReview(app, 'Approved')}
-                        className="h-8 px-3.5 rounded-xl bg-[#007d55] hover:bg-[#006644] text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-all"
-                        type="button"
-                      >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Sanction & Approve</span>
-                      </button>
-                    </div>
+                    {/* Action buttons (Admin / Principal Only) */}
+                    {canManageFaculty && (
+                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#eaedff]">
+                        <button
+                          onClick={() => handleOpenReview(app, 'Rejected')}
+                          className="h-8 px-3 rounded-xl bg-[#ffdad6] hover:bg-[#ffb4ab] text-[#ba1a1a] text-xs font-bold transition-all"
+                          type="button"
+                        >
+                          Reject
+                        </button>
+                        <button
+                          onClick={() => handleOpenReview(app, 'Approved')}
+                          className="h-8 px-3.5 rounded-xl bg-[#007d55] hover:bg-[#006644] text-white text-xs font-bold flex items-center gap-1 shadow-xs transition-all"
+                          type="button"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Sanction & Approve</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

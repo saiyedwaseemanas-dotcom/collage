@@ -59,6 +59,17 @@ export interface Student {
   address?: string;
   academicYear?: string;
   excludedFromExams?: string[]; // IDs or codes of exams student is removed/excluded from
+  monthlyAttendanceHistory?: {
+    [dateStr: string]: {
+      status: AttendanceStatus | 'S' | 'H';
+      statusLabel?: 'Present' | 'Absent' | 'Sunday' | 'Holiday' | 'Leave' | 'Half-Day';
+      dayName?: string;
+      note?: string;
+      updatedBy?: string;
+      updatedByRole?: UserRole;
+      timestamp?: string;
+    };
+  };
   marks: {
     ut1?: { math: number; sci: number; eng: number; [key: string]: number | undefined };
     ut2: { math: number; sci: number; eng: number; [key: string]: number | undefined };
@@ -85,10 +96,50 @@ export interface FacultyAttendanceLog {
   timestamp: string;
 }
 
+export interface StudentAttendanceLog {
+  id: string; // slog-${studentId}-${date}
+  studentId: string;
+  studentName: string;
+  rollNo: string;
+  className: string;
+  section: string;
+  classSec: string;
+  month: number; // 1-12
+  year: number;
+  date: string; // YYYY-MM-DD
+  dayNumber: number; // 1-31
+  dayName: string; // Monday..Sunday
+  rawCode?: AttendanceStatus | 'S' | 'H' | 'NM';
+  status: 'Present' | 'Absent' | 'Sunday' | 'Holiday' | 'Leave' | 'Half-Day' | 'Not Marked';
+  recordedBy?: string;
+  recordedByRole?: UserRole;
+  note?: string;
+  academicYear?: string;
+  timestamp: string;
+}
+
 export interface StudentAttendanceHistoryMap {
   [dateStr: string]: {
     [studentId: string]: AttendanceStatus;
   };
+}
+
+export interface AttendanceAuditMeta {
+  status: AttendanceStatus | 'OD';
+  updatedBy: string;
+  updatedByRole: UserRole;
+  updatedAt: string;
+  note?: string;
+}
+
+export interface StudentAttendanceAuditMap {
+  [dateStr: string]: {
+    [studentId: string]: AttendanceAuditMeta;
+  };
+}
+
+export interface WorkingDayOverridesMap {
+  [dateStr: string]: 'working' | 'holiday';
 }
 
 export interface FacultySalarySlip {

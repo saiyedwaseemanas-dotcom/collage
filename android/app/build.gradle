@@ -30,6 +30,12 @@ android {
             debuggable true
         }
     }
+
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            outputFileName = "Versions_AI_eduTrack_Pro.apk"
+        }
+    }
 }
 
 repositories {

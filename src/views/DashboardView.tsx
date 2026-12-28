@@ -40,8 +40,16 @@ export const DashboardView: React.FC = () => {
     openFeeReminderModal,
     userRole,
     hasAdminAccess,
+    permissions,
     metricsKey,
   } = useApp();
+
+  const roleHeadline =
+    userRole === 'Principal'
+      ? 'Executive Oversight Dashboard'
+      : userRole === 'Teacher / Faculty'
+      ? 'Classroom & Faculty Workspace'
+      : 'Administration Control Center';
 
   const [inspectStudent, setInspectStudent] = useState<Student | null>(null);
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
@@ -247,8 +255,8 @@ export const DashboardView: React.FC = () => {
               </h1>
               <p className="text-[11px] sm:text-xs text-[#737686] flex items-center gap-1.5 truncate">
                 <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#004ac6] shrink-0" />
-                <span>
-                  {institution.principalDesignation}: <strong className="text-[#131b2e]">{institution.principalName}</strong> • {academicSession}
+                <span className="truncate">
+                  {roleHeadline} · {institution.principalName} · {academicSession}
                 </span>
               </p>
             </div>
@@ -287,7 +295,7 @@ export const DashboardView: React.FC = () => {
               <Users className="w-4 h-4 sm:w-5 sm:h-5" />
             </span>
             <span className="px-1.5 sm:px-2 py-0.5 rounded-full bg-[#dbe1ff] text-[#004ac6] text-[9px] sm:text-[10px] font-bold">
-              + Manage
+              {permissions.canManageStudents ? '+ Manage' : 'View'}
             </span>
           </div>
           <div className="mt-2.5 sm:mt-3">
@@ -393,33 +401,52 @@ export const DashboardView: React.FC = () => {
             </div>
           </button>
 
-          <button
-            onClick={() => setActiveTab('fees')}
-            className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-white rounded-2xl shadow-xs border border-[#eaedff] active:scale-95 transition-all hover:border-[#007d55]/30"
-            type="button"
-          >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#bdffdb]/50 flex items-center justify-center text-[#007d55] shrink-0">
-              <Wallet className="w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
-            <div className="text-left min-w-0">
-              <span className="text-xs font-bold text-[#131b2e] block truncate">Student Fees</span>
-              <span className="text-[10px] text-[#737686] truncate block">Dues & receipts</span>
-            </div>
-          </button>
+          {permissions.canManageFees && (
+            <>
+              <button
+                onClick={() => setActiveTab('fees')}
+                className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-white rounded-2xl shadow-xs border border-[#eaedff] active:scale-95 transition-all hover:border-[#007d55]/30"
+                type="button"
+              >
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#bdffdb]/50 flex items-center justify-center text-[#007d55] shrink-0">
+                  <Wallet className="w-4 h-4 sm:w-5 sm:h-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <span className="text-xs font-bold text-[#131b2e] block truncate">Student Fees</span>
+                  <span className="text-[10px] text-[#737686] truncate block">Dues & receipts</span>
+                </div>
+              </button>
 
-          <button
-            onClick={() => openFeeReminderModal(undefined, 'parents')}
-            className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-[#ffdad6]/40 rounded-2xl shadow-xs border border-[#ffdad6] active:scale-95 transition-all hover:border-[#ba1a1a]/40"
-            type="button"
-          >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#ffdad6] flex items-center justify-center text-[#ba1a1a] shrink-0">
-              <BellRing className="w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
-            <div className="text-left min-w-0">
-              <span className="text-xs font-bold text-[#ba1a1a] block truncate">Fee Reminders</span>
-              <span className="text-[10px] text-[#737686] truncate block">1-Click popup</span>
-            </div>
-          </button>
+              <button
+                onClick={() => openFeeReminderModal(undefined, 'parents')}
+                className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-[#ffdad6]/40 rounded-2xl shadow-xs border border-[#ffdad6] active:scale-95 transition-all hover:border-[#ba1a1a]/40"
+                type="button"
+              >
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#ffdad6] flex items-center justify-center text-[#ba1a1a] shrink-0">
+                  <BellRing className="w-4 h-4 sm:w-5 sm:h-5" />
+                </div>
+                <div className="text-left min-w-0">
+                  <span className="text-xs font-bold text-[#ba1a1a] block truncate">Fee Reminders</span>
+                  <span className="text-[10px] text-[#737686] truncate block">1-Click popup</span>
+                </div>
+              </button>
+            </>
+          )}
+          {!permissions.canManageFees && (
+            <button
+              onClick={() => setActiveTab('syllabus')}
+              className="flex items-center gap-2 sm:gap-2.5 p-2.5 sm:p-3 bg-white rounded-2xl shadow-xs border border-[#eaedff] active:scale-95 transition-all hover:border-[#4648d4]/30"
+              type="button"
+            >
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#e1e0ff] flex items-center justify-center text-[#4648d4] shrink-0">
+                <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
+              </div>
+              <div className="text-left min-w-0">
+                <span className="text-xs font-bold text-[#131b2e] block truncate">Syllabus</span>
+                <span className="text-[10px] text-[#737686] truncate block">Chapters & units</span>
+              </div>
+            </button>
+          )}
 
           <button
             onClick={() => setActiveTab('calendar')}

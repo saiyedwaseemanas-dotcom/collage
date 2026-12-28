@@ -1,39 +1,98 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { ActiveTab } from '../types';
-import { LayoutDashboard, CalendarCheck, Award, Wallet, Users } from 'lucide-react';
+import { PortalSectionId, isViewOnlyRole } from '../utils/permissions';
+import {
+  LayoutDashboard,
+  CalendarCheck,
+  Award,
+  Wallet,
+  Users,
+  BellRing,
+  BookOpen,
+} from 'lucide-react';
 
 export const BottomNav: React.FC = () => {
-  const { activeTab, setActiveTab } = useApp();
+  const {
+    activeTab,
+    setActiveTab,
+    userRole,
+    isReadOnly,
+    permissions,
+    portalSection,
+    setPortalSection,
+  } = useApp();
 
-  const tabs: { id: ActiveTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
-    { id: 'students', label: 'Students', icon: <Users className="w-5 h-5" /> },
-    { id: 'attendance', label: 'Attendance', icon: <CalendarCheck className="w-5 h-5" /> },
-    { id: 'fees', label: 'Fees', icon: <Wallet className="w-5 h-5" /> },
-    { id: 'exams', label: 'Exams', icon: <Award className="w-5 h-5" /> },
+  const strictViewOnly = isReadOnly || isViewOnlyRole(userRole);
+
+  if (strictViewOnly) {
+    const portalTabs: { id: PortalSectionId; label: string; icon: React.ReactNode }[] = [
+      { id: 'overview', label: 'Home', icon: <LayoutDashboard className="w-[18px] h-[18px]" /> },
+      { id: 'attendance', label: 'Attendance', icon: <CalendarCheck className="w-[18px] h-[18px]" /> },
+      { id: 'marks', label: 'Marks', icon: <Award className="w-[18px] h-[18px]" /> },
+      { id: 'fees', label: 'Fees', icon: <Wallet className="w-[18px] h-[18px]" /> },
+      { id: 'notices', label: 'Notices', icon: <BellRing className="w-[18px] h-[18px]" /> },
+    ];
+
+    return (
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md border-t border-[#eaedff]">
+        <div className="flex justify-around items-center h-15 px-1 max-w-xl mx-auto">
+          {portalTabs.map(tab => {
+            const isActive = activeTab === 'dashboard' && portalSection === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => {
+                  setPortalSection(tab.id);
+                  setActiveTab('dashboard');
+                }}
+                className={`flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 px-1 rounded-xl transition-colors ${
+                  isActive
+                    ? 'text-[#004ac6] bg-[#eef2ff]'
+                    : 'text-[#5f6377] hover:text-[#131b2e]'
+                }`}
+              >
+                {tab.icon}
+                <span className={`text-[10px] leading-tight mt-0.5 whitespace-nowrap ${isActive ? 'font-bold' : 'font-medium'}`}>
+                  {tab.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    );
+  }
+
+  const staffTabs: { id: ActiveTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'dashboard', label: 'Home', icon: <LayoutDashboard className="w-[18px] h-[18px]" /> },
+    { id: 'students', label: 'Students', icon: <Users className="w-[18px] h-[18px]" /> },
+    { id: 'attendance', label: 'Attendance', icon: <CalendarCheck className="w-[18px] h-[18px]" /> },
+    permissions.canManageFees
+      ? { id: 'fees', label: 'Fees', icon: <Wallet className="w-[18px] h-[18px]" /> }
+      : { id: 'syllabus', label: 'Syllabus', icon: <BookOpen className="w-[18px] h-[18px]" /> },
+    { id: 'exams', label: 'Exams', icon: <Award className="w-[18px] h-[18px]" /> },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md shadow-[0_-2px_10px_rgba(0,0,0,0.06)] border-t border-[#eaedff]">
-      <div className="flex justify-around items-center h-14 sm:h-16 px-1 sm:px-2 max-w-lg mx-auto">
-        {tabs.map(tab => {
+    <nav className="lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md border-t border-[#eaedff]">
+      <div className="flex justify-around items-center h-15 px-1 max-w-xl mx-auto">
+        {staffTabs.map(tab => {
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center justify-center flex-1 py-1 px-1 rounded-xl transition-all duration-150 active:scale-95 ${
+              className={`flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 px-1 rounded-xl transition-colors ${
                 isActive
-                  ? 'text-[#004ac6] font-bold bg-[#eaedff]/70'
+                  ? 'text-[#004ac6] bg-[#eef2ff]'
                   : 'text-[#5f6377] hover:text-[#131b2e]'
               }`}
-              type="button"
             >
-              <div className={`transition-transform duration-150 ${isActive ? 'scale-110 text-[#004ac6]' : 'text-[#737686]'}`}>
-                {tab.icon}
-              </div>
-              <span className={`text-[10px] sm:text-[11px] leading-tight mt-0.5 tracking-tight ${isActive ? 'font-bold text-[#004ac6]' : 'font-medium'}`}>
+              {tab.icon}
+              <span className={`text-[10px] leading-tight mt-0.5 whitespace-nowrap ${isActive ? 'font-bold' : 'font-medium'}`}>
                 {tab.label}
               </span>
             </button>

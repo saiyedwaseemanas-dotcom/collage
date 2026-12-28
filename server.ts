@@ -1,4 +1,6 @@
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
+import crypto from 'crypto';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -10,6 +12,978 @@ const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
+
+// Security headers (no X-Frame-Options so preview iframe continues to work)
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+// ----------------------------------------------------
+// Server-Side Role-Based Access Control (RBAC)
+// ----------------------------------------------------
+type UserRole = 'Super Admin' | 'Principal' | 'Teacher / Faculty' | 'Student' | 'Parent';
+
+const VALID_ROLES: UserRole[] = [
+  'Super Admin',
+  'Principal',
+  'Teacher / Faculty',
+  'Student',
+  'Parent',
+];
+
+interface RolePermissions {
+  readOnly: boolean;
+  canEditData: boolean;
+  canManageStudents: boolean;
+  canManageAttendance: boolean;
+  canManageMarks: boolean;
+  canManageFees: boolean;
+  canManageNotices: boolean;
+  canManageSyllabus: boolean;
+  canManageTimetable: boolean;
+  canManageFaculty: boolean;
+  canManageCalendar: boolean;
+  canManageSettings: boolean;
+  canManageBranding: boolean;
+  canSyncSheets: boolean;
+  canSendMessages: boolean;
+  canUploadOrDelete: boolean;
+}
+
+const ROLE_PERMISSIONS: Record<UserRole, RolePermissions> = {
+  'Super Admin': {
+    readOnly: false,
+    canEditData: true,
+    canManageStudents: true,
+    canManageAttendance: true,
+    canManageMarks: true,
+    canManageFees: true,
+    canManageNotices: true,
+    canManageSyllabus: true,
+    canManageTimetable: true,
+    canManageFaculty: true,
+    canManageCalendar: true,
+    canManageSettings: true,
+    canManageBranding: true,
+    canSyncSheets: true,
+    canSendMessages: true,
+    canUploadOrDelete: true,
+  },
+  Principal: {
+    readOnly: false,
+    canEditData: true,
+    canManageStudents: true,
+    canManageAttendance: true,
+    canManageMarks: true,
+    canManageFees: true,
+    canManageNotices: true,
+    canManageSyllabus: true,
+    canManageTimetable: true,
+    canManageFaculty: true,
+    canManageCalendar: true,
+    canManageSettings: false,
+    canManageBranding: false,
+    canSyncSheets: false,
+    canSendMessages: true,
+    canUploadOrDelete: true,
+  },
+  'Teacher / Faculty': {
+    readOnly: false,
+    canEditData: true,
+    canManageStudents: false,
+    canManageAttendance: true,
+    canManageMarks: true,
+    canManageFees: false,
+    canManageNotices: true,
+    canManageSyllabus: true,
+    canManageTimetable: true,
+    canManageFaculty: false,
+    canManageCalendar: false,
+    canManageSettings: false,
+    canManageBranding: false,
+    canSyncSheets: false,
+    canSendMessages: true,
+    canUploadOrDelete: false,
+  },
+  Student: {
+    readOnly: true,
+    canEditData: false,
+    canManageStudents: false,
+    canManageAttendance: false,
+    canManageMarks: false,
+    canManageFees: false,
+    canManageNotices: false,
+    canManageSyllabus: false,
+    canManageTimetable: false,
+    canManageFaculty: false,
+    canManageCalendar: false,
+    canManageSettings: false,
+    canManageBranding: false,
+    canSyncSheets: false,
+    canSendMessages: false,
+    canUploadOrDelete: false,
+  },
+  Parent: {
+    readOnly: true,
+    canEditData: false,
+    canManageStudents: false,
+    canManageAttendance: false,
+    canManageMarks: false,
+    canManageFees: false,
+    canManageNotices: false,
+    canManageSyllabus: false,
+    canManageTimetable: false,
+    canManageFaculty: false,
+    canManageCalendar: false,
+    canManageSettings: false,
+    canManageBranding: false,
+    canSyncSheets: false,
+    canSendMessages: false,
+    canUploadOrDelete: false,
+  },
+};
+
+// Session signing secret: prefers process.env.SESSION_SECRET, falls back to ephemeral CSPRNG key
+const SESSION_SECRET =
+  process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16
+    ? process.env.SESSION_SECRET
+    : crypto.randomBytes(32).toString('hex');
+
+const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
+const revokedTokenJtis = new Map<string, number>();
+
+// Existing SHA-256 credential hashes (no plaintext passwords stored in source)
+const DEFAULT_ROLE_HASHES: Record<UserRole, string[]> = {
+  'Super Admin': [
+    'aae739002d9a684bd398068efe578b284e5139345a499a2423d166ca7fb83517',
+    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
+  ],
+  Principal: [
+    'db51ce95e8ca88d8c6e6adf3fa2b6ed65f5d2e380d96527d6ecb681b035f86a1',
+    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
+  ],
+  'Teacher / Faculty': [
+    '039cb8da89d8e0cba460e45313a9430c55e40bab2d87f7a15e4afb97e4739f61',
+    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
+  ],
+  Parent: [
+    '9ccb3bb1083375ecc1df76f9a187b00d3f580822588aa2172c56d254a7939eba',
+    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
+  ],
+  Student: [
+    'fa102ef0b9724547476c9f1c86d444f702b6d75b083f890366021978fa3c375b',
+    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
+  ],
+};
+
+const ROLE_ENV_OVERRIDE: Record<UserRole, string | undefined> = {
+  'Super Admin': process.env.ADMIN_ACCESS_CODE,
+  Principal: process.env.PRINCIPAL_ACCESS_CODE,
+  'Teacher / Faculty': process.env.TEACHER_ACCESS_CODE,
+  Parent: process.env.PARENT_ACCESS_CODE,
+  Student: process.env.STUDENT_ACCESS_CODE,
+};
+
+function timingSafeMatch(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+function sha256Hex(input: string): string {
+  return crypto.createHash('sha256').update(input).digest('hex');
+}
+
+function verifyServerRolePassword(role: UserRole, rawPassword: string): boolean {
+  const trimmed = rawPassword.trim();
+  if (!trimmed) return false;
+
+  // Prefer server-configured env access code when set
+  const envOverride = ROLE_ENV_OVERRIDE[role]?.trim();
+  if (envOverride) {
+    return timingSafeMatch(trimmed, envOverride);
+  }
+
+  const candidateHash = sha256Hex(trimmed);
+  const allowedHashes = DEFAULT_ROLE_HASHES[role] || [];
+  return allowedHashes.some(h => timingSafeMatch(candidateHash, h));
+}
+
+interface SessionPayload {
+  sub: string;
+  role: UserRole;
+  jti: string;
+  iat: number;
+  exp: number;
+}
+
+function signSessionToken(identifier: string, role: UserRole): { token: string; payload: SessionPayload } {
+  const now = Date.now();
+  const payload: SessionPayload = {
+    sub: identifier,
+    role,
+    jti: crypto.randomUUID(),
+    iat: now,
+    exp: now + SESSION_TTL_MS,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
+  const signature = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(encoded)
+    .digest('base64url');
+  return { token: `${encoded}.${signature}`, payload };
+}
+
+function verifySessionToken(token: string): SessionPayload | null {
+  if (!token || typeof token !== 'string') return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [encoded, signature] = parts;
+  if (!encoded || !signature) return null;
+
+  const expectedSig = crypto
+    .createHmac('sha256', SESSION_SECRET)
+    .update(encoded)
+    .digest('base64url');
+
+  if (!timingSafeMatch(signature, expectedSig)) return null;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as SessionPayload;
+    if (!parsed || !parsed.role || !VALID_ROLES.includes(parsed.role)) return null;
+    if (typeof parsed.exp !== 'number' || Date.now() > parsed.exp) return null;
+    if (parsed.jti && revokedTokenJtis.has(parsed.jti)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function extractBearerToken(req: Request): string | null {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.slice(7).trim();
+  return token || null;
+}
+
+interface AuthedRequest extends Request {
+  sessionUser?: SessionPayload;
+}
+
+function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
+  const token = extractBearerToken(req);
+  if (!token) {
+    res.status(401).json({ success: false, error: 'Authentication required. Please sign in.' });
+    return;
+  }
+  const session = verifySessionToken(token);
+  if (!session) {
+    res.status(401).json({ success: false, error: 'Session expired or invalid. Please sign in again.' });
+    return;
+  }
+  req.sessionUser = session;
+  next();
+}
+
+function requirePermission(permKey: keyof RolePermissions) {
+  return (req: AuthedRequest, res: Response, next: NextFunction) => {
+    const session = req.sessionUser;
+    if (!session) {
+      res.status(401).json({ success: false, error: 'Authentication required.' });
+      return;
+    }
+    const perms = ROLE_PERMISSIONS[session.role];
+    if (!perms || !perms[permKey]) {
+      res.status(403).json({
+        success: false,
+        error: `Access denied. ${session.role} accounts do not have permission for this action.`,
+        role: session.role,
+        requiredPermission: permKey,
+      });
+      return;
+    }
+    next();
+  };
+}
+
+// Simple in-memory login throttle per IP (15 attempts / 5 min)
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function checkLoginRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + 5 * 60 * 1000 });
+    return true;
+  }
+  if (entry.count >= 15) return false;
+  entry.count += 1;
+  return true;
+}
+
+// Clean up expired revocations periodically
+setInterval(() => {
+  const now = Date.now();
+  for (const [jti, exp] of revokedTokenJtis.entries()) {
+    if (now > exp) revokedTokenJtis.delete(jti);
+  }
+}, 10 * 60 * 1000).unref();
+
+// ----------------------------------------------------
+// Auth & Permission Endpoints
+// ----------------------------------------------------
+app.post('/api/auth/login', (req: Request, res: Response) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!checkLoginRateLimit(clientIp)) {
+    res.status(429).json({
+      success: false,
+      error: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+    });
+    return;
+  }
+
+  const { role, identifier, password } = req.body || {};
+  if (typeof role !== 'string' || !VALID_ROLES.includes(role as UserRole)) {
+    res.status(400).json({ success: false, error: 'Invalid portal role selected.' });
+    return;
+  }
+  if (typeof identifier !== 'string' || !identifier.trim() || identifier.trim().length > 160) {
+    res.status(400).json({ success: false, error: 'Please enter a valid mobile number or email ID.' });
+    return;
+  }
+  if (typeof password !== 'string' || !password.trim()) {
+    res.status(400).json({ success: false, error: 'Please enter your access password.' });
+    return;
+  }
+
+  const verifiedRole = role as UserRole;
+  if (!verifyServerRolePassword(verifiedRole, password)) {
+    res.status(401).json({
+      success: false,
+      error: 'Access denied. Invalid credentials for the selected portal.',
+    });
+    return;
+  }
+
+  const cleanId = identifier.trim();
+  const { token, payload } = signSessionToken(cleanId, verifiedRole);
+  res.status(200).json({
+    success: true,
+    token,
+    user: {
+      identifier: payload.sub,
+      role: payload.role,
+      expiresAt: payload.exp,
+    },
+    permissions: ROLE_PERMISSIONS[verifiedRole],
+  });
+});
+
+app.get('/api/auth/session', requireAuth, (req: AuthedRequest, res: Response) => {
+  const session = req.sessionUser!;
+  res.status(200).json({
+    success: true,
+    user: {
+      identifier: session.sub,
+      role: session.role,
+      expiresAt: session.exp,
+    },
+    permissions: ROLE_PERMISSIONS[session.role],
+  });
+});
+
+app.post('/api/auth/logout', (req: Request, res: Response) => {
+  const token = extractBearerToken(req);
+  if (token) {
+    const session = verifySessionToken(token);
+    if (session?.jti) {
+      revokedTokenJtis.set(session.jti, session.exp);
+    }
+  }
+  res.status(200).json({ success: true });
+});
+
+app.get('/api/permissions', requireAuth, (req: AuthedRequest, res: Response) => {
+  const session = req.sessionUser!;
+  res.status(200).json({
+    success: true,
+    role: session.role,
+    permissions: ROLE_PERMISSIONS[session.role],
+  });
+});
+
+// Strict Server-Side Mutation Guard Endpoint for School Resources
+const RESOURCE_PERMISSION_MAP: Record<string, keyof RolePermissions> = {
+  students: 'canManageStudents',
+  attendance: 'canManageAttendance',
+  marks: 'canManageMarks',
+  reports: 'canManageMarks',
+  fees: 'canManageFees',
+  notices: 'canManageNotices',
+  messages: 'canSendMessages',
+  announcements: 'canManageNotices',
+  syllabus: 'canManageSyllabus',
+  homework: 'canManageSyllabus',
+  timetable: 'canManageTimetable',
+  faculty: 'canManageFaculty',
+  teachers: 'canManageFaculty',
+  calendar: 'canManageCalendar',
+  settings: 'canManageSettings',
+  branding: 'canManageBranding',
+  uploads: 'canUploadOrDelete',
+};
+
+const handleGuardedMutation = (req: AuthedRequest, res: Response) => {
+  const resource = String(req.params.resource || '').toLowerCase();
+  const requiredPerm = RESOURCE_PERMISSION_MAP[resource];
+  if (!requiredPerm) {
+    res.status(404).json({ success: false, error: 'Unknown resource endpoint.' });
+    return;
+  }
+
+  const session = req.sessionUser!;
+  const perms = ROLE_PERMISSIONS[session.role];
+  if (!perms || perms.readOnly || !perms[requiredPerm]) {
+    res.status(403).json({
+      success: false,
+      error: `Forbidden: ${session.role} accounts have view-only access and cannot modify ${resource}.`,
+      role: session.role,
+      resource,
+      method: req.method,
+    });
+    return;
+  }
+
+  res.status(200).json({
+    success: true,
+    authorized: true,
+    role: session.role,
+    resource,
+    method: req.method,
+    timestamp: new Date().toISOString(),
+  });
+};
+
+app.post('/api/records/:resource', requireAuth, handleGuardedMutation);
+app.put('/api/records/:resource/:id', requireAuth, handleGuardedMutation);
+app.patch('/api/records/:resource/:id', requireAuth, handleGuardedMutation);
+app.delete('/api/records/:resource/:id', requireAuth, handleGuardedMutation);
+
+// ----------------------------------------------------
+// Persistent Date-Wise Attendance Database & RBAC API
+// ----------------------------------------------------
+type StudentStatusCode = 'P' | 'A' | 'L' | 'HD';
+type TeacherStatusCode = 'P' | 'A' | 'L' | 'HD' | 'OD';
+type StudentDailyCode = StudentStatusCode | 'S' | 'H' | 'NM';
+type StudentDailyLabel = 'Present' | 'Absent' | 'Sunday' | 'Holiday' | 'Leave' | 'Half-Day' | 'Not Marked';
+
+interface StoredAttendanceRecord {
+  status: StudentStatusCode | TeacherStatusCode;
+  updatedBy: string;
+  updatedByRole: UserRole;
+  updatedAt: string;
+  note?: string;
+  inTime?: string;
+  outTime?: string;
+}
+
+interface StoredStudentDailyDbRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  rollNo: string;
+  className: string;
+  section: string;
+  classSec: string;
+  month: number;
+  year: number;
+  date: string;
+  dayNumber: number;
+  dayName: string;
+  rawCode: StudentDailyCode;
+  status: StudentDailyLabel;
+  updatedBy?: string;
+  updatedByRole?: UserRole;
+  updatedAt: string;
+  note?: string;
+}
+
+interface AttendanceDbState {
+  students: Record<string, Record<string, StoredAttendanceRecord>>;
+  studentMonthlyDb: Record<string, Record<string, Record<string, StoredStudentDailyDbRecord>>>;
+  teachers: Record<string, Record<string, StoredAttendanceRecord>>;
+  workingDayOverrides: Record<string, 'working' | 'holiday'>;
+}
+
+const ATTENDANCE_DB_DIR = path.resolve(__dirname, '.data');
+const ATTENDANCE_DB_PATH = path.resolve(ATTENDANCE_DB_DIR, 'attendance-db.json');
+
+function loadAttendanceDb(): AttendanceDbState {
+  try {
+    if (fs.existsSync(ATTENDANCE_DB_PATH)) {
+      const raw = fs.readFileSync(ATTENDANCE_DB_PATH, 'utf8');
+      const parsed = JSON.parse(raw) as Partial<AttendanceDbState>;
+      return {
+        students: parsed.students && typeof parsed.students === 'object' ? parsed.students : {},
+        studentMonthlyDb:
+          parsed.studentMonthlyDb && typeof parsed.studentMonthlyDb === 'object'
+            ? parsed.studentMonthlyDb
+            : {},
+        teachers: parsed.teachers && typeof parsed.teachers === 'object' ? parsed.teachers : {},
+        workingDayOverrides:
+          parsed.workingDayOverrides && typeof parsed.workingDayOverrides === 'object'
+            ? parsed.workingDayOverrides
+            : {},
+      };
+    }
+  } catch (err) {
+    console.warn('[AttendanceDB] Failed to load existing store, initializing clean store:', err);
+  }
+  return { students: {}, studentMonthlyDb: {}, teachers: {}, workingDayOverrides: {} };
+}
+
+let attendanceDb: AttendanceDbState = loadAttendanceDb();
+
+function persistAttendanceDb(): void {
+  try {
+    if (!fs.existsSync(ATTENDANCE_DB_DIR)) {
+      fs.mkdirSync(ATTENDANCE_DB_DIR, { recursive: true });
+    }
+    const tmpPath = `${ATTENDANCE_DB_PATH}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify(attendanceDb, null, 2), 'utf8');
+    fs.renameSync(tmpPath, ATTENDANCE_DB_PATH);
+  } catch (err) {
+    console.error('[AttendanceDB] Failed to persist store:', err);
+  }
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_MONTH_RE = /^\d{4}-\d{2}$/;
+const VALID_STUDENT_STATUSES = new Set<string>(['P', 'A', 'L', 'HD']);
+const VALID_STUDENT_DAILY_CODES = new Set<string>(['P', 'A', 'L', 'HD', 'S', 'H', 'NM']);
+const VALID_STUDENT_DAILY_LABELS = new Set<string>([
+  'Present',
+  'Absent',
+  'Sunday',
+  'Holiday',
+  'Leave',
+  'Half-Day',
+  'Not Marked',
+]);
+const VALID_TEACHER_STATUSES = new Set<string>(['P', 'A', 'L', 'HD', 'OD']);
+const SAFE_RECORD_KEY_RE = /^[A-Za-z0-9_.-]{1,80}$/;
+const UNSAFE_OBJECT_KEYS = new Set<string>(['__proto__', 'constructor', 'prototype']);
+
+function isSafeRecordKey(val: unknown): val is string {
+  if (typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  return SAFE_RECORD_KEY_RE.test(trimmed) && !UNSAFE_OBJECT_KEYS.has(trimmed);
+}
+
+function mapCodeToStudentLabel(code: StudentDailyCode): StudentDailyLabel {
+  if (code === 'P') return 'Present';
+  if (code === 'A') return 'Absent';
+  if (code === 'L') return 'Leave';
+  if (code === 'HD') return 'Half-Day';
+  if (code === 'S') return 'Sunday';
+  if (code === 'H') return 'Holiday';
+  return 'Not Marked';
+}
+
+function getDateParts(dateStr: string): { year: number; month: number; monthKey: string; dayNumber: number; dayName: string } {
+  const [yStr, mStr, dStr] = dateStr.split('-');
+  const year = Number(yStr);
+  const month = Number(mStr);
+  const dayNumber = Number(dStr);
+  const dt = new Date(year, month - 1, dayNumber);
+  const dayName = dt.toLocaleDateString('en-US', { weekday: 'long' });
+  return {
+    year,
+    month,
+    monthKey: `${yStr}-${mStr}`,
+    dayNumber,
+    dayName,
+  };
+}
+
+function upsertStudentDailyDbRecord(params: {
+  studentId: string;
+  date: string;
+  rawCode: StudentDailyCode;
+  statusLabel?: StudentDailyLabel;
+  updatedBy?: string;
+  updatedByRole?: UserRole;
+  updatedAt: string;
+  note?: string;
+  studentName?: string;
+  rollNo?: string;
+  className?: string;
+  section?: string;
+  classSec?: string;
+}) {
+  const parts = getDateParts(params.date);
+  if (!attendanceDb.studentMonthlyDb[parts.monthKey]) {
+    attendanceDb.studentMonthlyDb[parts.monthKey] = {};
+  }
+  if (!attendanceDb.studentMonthlyDb[parts.monthKey][params.studentId]) {
+    attendanceDb.studentMonthlyDb[parts.monthKey][params.studentId] = {};
+  }
+  const existing = attendanceDb.studentMonthlyDb[parts.monthKey][params.studentId][params.date];
+  attendanceDb.studentMonthlyDb[parts.monthKey][params.studentId][params.date] = {
+    id: `slog-${params.studentId}-${params.date}`,
+    studentId: params.studentId,
+    studentName: (params.studentName || existing?.studentName || 'Student').slice(0, 120),
+    rollNo: (params.rollNo || existing?.rollNo || '—').slice(0, 40),
+    className: (params.className || existing?.className || '—').slice(0, 80),
+    section: (params.section || existing?.section || '—').slice(0, 40),
+    classSec: (params.classSec || existing?.classSec || '—').slice(0, 100),
+    month: parts.month,
+    year: parts.year,
+    date: params.date,
+    dayNumber: parts.dayNumber,
+    dayName: parts.dayName,
+    rawCode: params.rawCode,
+    status: params.statusLabel || mapCodeToStudentLabel(params.rawCode),
+    updatedBy: params.updatedBy,
+    updatedByRole: params.updatedByRole,
+    updatedAt: params.updatedAt,
+    note: params.note,
+  };
+}
+
+app.get('/api/attendance/records', requireAuth, (req: AuthedRequest, res: Response) => {
+  const session = req.sessionUser!;
+  const isStaff = !ROLE_PERMISSIONS[session.role]?.readOnly;
+  res.status(200).json({
+    success: true,
+    students: attendanceDb.students,
+    studentMonthlyDb: attendanceDb.studentMonthlyDb,
+    teachers: isStaff ? attendanceDb.teachers : {},
+    workingDayOverrides: attendanceDb.workingDayOverrides,
+  });
+});
+
+app.get('/api/attendance/student/monthly', requireAuth, (req: AuthedRequest, res: Response) => {
+  const monthParam = typeof req.query.month === 'string' ? req.query.month.trim() : '';
+  const studentIdParam = typeof req.query.studentId === 'string' ? req.query.studentId.trim() : '';
+
+  if (monthParam && !ISO_MONTH_RE.test(monthParam)) {
+    res.status(400).json({ success: false, error: 'Month must follow YYYY-MM format.' });
+    return;
+  }
+
+  if (studentIdParam && !isSafeRecordKey(studentIdParam)) {
+    res.status(400).json({ success: false, error: 'Invalid studentId format.' });
+    return;
+  }
+
+  const monthsToRead = monthParam ? [monthParam] : Object.keys(attendanceDb.studentMonthlyDb);
+  const records: StoredStudentDailyDbRecord[] = [];
+
+  for (const mKey of monthsToRead) {
+    if (!Object.prototype.hasOwnProperty.call(attendanceDb.studentMonthlyDb, mKey)) continue;
+    const byStudent = attendanceDb.studentMonthlyDb[mKey];
+    if (!byStudent) continue;
+    if (studentIdParam) {
+      if (Object.prototype.hasOwnProperty.call(byStudent, studentIdParam)) {
+        const studentDays = byStudent[studentIdParam];
+        if (studentDays) {
+          records.push(...Object.values(studentDays));
+        }
+      }
+    } else {
+      Object.values(byStudent).forEach(studentDays => {
+        records.push(...Object.values(studentDays));
+      });
+    }
+  }
+
+  records.sort((a, b) => a.date.localeCompare(b.date) || a.rollNo.localeCompare(b.rollNo));
+  res.status(200).json({
+    success: true,
+    month: monthParam || null,
+    count: records.length,
+    records,
+  });
+});
+
+app.put(
+  '/api/attendance/student',
+  requireAuth,
+  requirePermission('canManageAttendance'),
+  (req: AuthedRequest, res: Response) => {
+    const session = req.sessionUser!;
+    const {
+      studentId,
+      date,
+      status,
+      note,
+      studentName,
+      rollNo,
+      className,
+      section,
+      classSec,
+    } = req.body || {};
+
+    if (!isSafeRecordKey(studentId)) {
+      res.status(400).json({ success: false, error: 'Valid studentId is required.' });
+      return;
+    }
+    if (typeof date !== 'string' || !ISO_DATE_RE.test(date)) {
+      res.status(400).json({ success: false, error: 'Valid YYYY-MM-DD date is required.' });
+      return;
+    }
+    if (typeof status !== 'string' || !VALID_STUDENT_STATUSES.has(status)) {
+      res.status(400).json({ success: false, error: 'Status must be P, A, L, or HD.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    const record: StoredAttendanceRecord = {
+      status: status as StudentStatusCode,
+      updatedBy: session.sub,
+      updatedByRole: session.role,
+      updatedAt: nowIso,
+      note: typeof note === 'string' ? note.slice(0, 240) : undefined,
+    };
+
+    const cleanStudentId = studentId.trim();
+    if (!attendanceDb.students[date]) {
+      attendanceDb.students[date] = {};
+    }
+    attendanceDb.students[date][cleanStudentId] = record;
+
+    upsertStudentDailyDbRecord({
+      studentId: cleanStudentId,
+      date,
+      rawCode: status as StudentStatusCode,
+      updatedBy: session.sub,
+      updatedByRole: session.role,
+      updatedAt: nowIso,
+      note: record.note,
+      studentName: typeof studentName === 'string' ? studentName : undefined,
+      rollNo: typeof rollNo === 'string' ? rollNo : undefined,
+      className: typeof className === 'string' ? className : undefined,
+      section: typeof section === 'string' ? section : undefined,
+      classSec: typeof classSec === 'string' ? classSec : undefined,
+    });
+
+    persistAttendanceDb();
+
+    res.status(200).json({ success: true, date, studentId: cleanStudentId, record });
+  }
+);
+
+app.post(
+  '/api/attendance/student/bulk',
+  requireAuth,
+  requirePermission('canManageAttendance'),
+  (req: AuthedRequest, res: Response) => {
+    const session = req.sessionUser!;
+    const { date, entries } = req.body || {};
+
+    if (typeof date !== 'string' || !ISO_DATE_RE.test(date)) {
+      res.status(400).json({ success: false, error: 'Valid YYYY-MM-DD date is required.' });
+      return;
+    }
+    if (!Array.isArray(entries) || entries.length === 0 || entries.length > 1000) {
+      res.status(400).json({ success: false, error: 'Entries array is required.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    if (!attendanceDb.students[date]) {
+      attendanceDb.students[date] = {};
+    }
+
+    let updatedCount = 0;
+    for (const item of entries) {
+      if (
+        item &&
+        isSafeRecordKey(item.studentId) &&
+        typeof item.status === 'string' &&
+        VALID_STUDENT_STATUSES.has(item.status)
+      ) {
+        const cleanId = item.studentId.trim();
+        attendanceDb.students[date][cleanId] = {
+          status: item.status as StudentStatusCode,
+          updatedBy: session.sub,
+          updatedByRole: session.role,
+          updatedAt: nowIso,
+        };
+        upsertStudentDailyDbRecord({
+          studentId: cleanId,
+          date,
+          rawCode: item.status as StudentStatusCode,
+          updatedBy: session.sub,
+          updatedByRole: session.role,
+          updatedAt: nowIso,
+          studentName: typeof item.studentName === 'string' ? item.studentName : undefined,
+          rollNo: typeof item.rollNo === 'string' ? item.rollNo : undefined,
+          className: typeof item.className === 'string' ? item.className : undefined,
+          section: typeof item.section === 'string' ? item.section : undefined,
+          classSec: typeof item.classSec === 'string' ? item.classSec : undefined,
+        });
+        updatedCount += 1;
+      }
+    }
+
+    persistAttendanceDb();
+    res.status(200).json({ success: true, date, updatedCount, updatedBy: session.sub, updatedAt: nowIso });
+  }
+);
+
+app.post(
+  '/api/attendance/student/sync-month',
+  requireAuth,
+  requirePermission('canManageAttendance'),
+  (req: AuthedRequest, res: Response) => {
+    const session = req.sessionUser!;
+    const { monthValue, records } = req.body || {};
+
+    if (typeof monthValue !== 'string' || !ISO_MONTH_RE.test(monthValue)) {
+      res.status(400).json({ success: false, error: 'Valid YYYY-MM monthValue is required.' });
+      return;
+    }
+    if (!Array.isArray(records) || records.length === 0 || records.length > 5000) {
+      res.status(400).json({ success: false, error: 'Daily attendance records array is required.' });
+      return;
+    }
+
+    const nowIso = new Date().toISOString();
+    let syncedCount = 0;
+
+    for (const item of records) {
+      if (
+        !item ||
+        !isSafeRecordKey(item.studentId) ||
+        typeof item.date !== 'string' ||
+        !ISO_DATE_RE.test(item.date) ||
+        !item.date.startsWith(monthValue)
+      ) {
+        continue;
+      }
+
+      const cleanId = item.studentId.trim();
+      const rawCode: StudentDailyCode =
+        typeof item.rawCode === 'string' && VALID_STUDENT_DAILY_CODES.has(item.rawCode)
+          ? (item.rawCode as StudentDailyCode)
+          : 'NM';
+      const statusLabel: StudentDailyLabel =
+        typeof item.status === 'string' && VALID_STUDENT_DAILY_LABELS.has(item.status)
+          ? (item.status as StudentDailyLabel)
+          : mapCodeToStudentLabel(rawCode);
+
+      upsertStudentDailyDbRecord({
+        studentId: cleanId,
+        date: item.date,
+        rawCode,
+        statusLabel,
+        updatedBy: typeof item.recordedBy === 'string' ? item.recordedBy : session.sub,
+        updatedByRole: session.role,
+        updatedAt: nowIso,
+        note: typeof item.note === 'string' ? item.note.slice(0, 240) : undefined,
+        studentName: typeof item.studentName === 'string' ? item.studentName : undefined,
+        rollNo: typeof item.rollNo === 'string' ? item.rollNo : undefined,
+        className: typeof item.className === 'string' ? item.className : undefined,
+        section: typeof item.section === 'string' ? item.section : undefined,
+        classSec: typeof item.classSec === 'string' ? item.classSec : undefined,
+      });
+
+      if (VALID_STUDENT_STATUSES.has(rawCode)) {
+        if (!attendanceDb.students[item.date]) {
+          attendanceDb.students[item.date] = {};
+        }
+        if (!attendanceDb.students[item.date][cleanId]) {
+          attendanceDb.students[item.date][cleanId] = {
+            status: rawCode as StudentStatusCode,
+            updatedBy: session.sub,
+            updatedByRole: session.role,
+            updatedAt: nowIso,
+          };
+        }
+      }
+      syncedCount += 1;
+    }
+
+    persistAttendanceDb();
+    res.status(200).json({
+      success: true,
+      monthValue,
+      syncedCount,
+      updatedAt: nowIso,
+    });
+  }
+);
+
+app.put(
+  '/api/attendance/teacher',
+  requireAuth,
+  requirePermission('canManageFaculty'),
+  (req: AuthedRequest, res: Response) => {
+    const session = req.sessionUser!;
+    const { teacherId, date, status, note, inTime, outTime } = req.body || {};
+
+    if (!isSafeRecordKey(teacherId)) {
+      res.status(400).json({ success: false, error: 'Valid teacherId is required.' });
+      return;
+    }
+    if (typeof date !== 'string' || !ISO_DATE_RE.test(date)) {
+      res.status(400).json({ success: false, error: 'Valid YYYY-MM-DD date is required.' });
+      return;
+    }
+    if (typeof status !== 'string' || !VALID_TEACHER_STATUSES.has(status)) {
+      res.status(400).json({ success: false, error: 'Status must be P, A, L, HD, or OD.' });
+      return;
+    }
+
+    const record: StoredAttendanceRecord = {
+      status: status as TeacherStatusCode,
+      updatedBy: session.sub,
+      updatedByRole: session.role,
+      updatedAt: new Date().toISOString(),
+      note: typeof note === 'string' ? note.slice(0, 240) : undefined,
+      inTime: typeof inTime === 'string' ? inTime.slice(0, 32) : undefined,
+      outTime: typeof outTime === 'string' ? outTime.slice(0, 32) : undefined,
+    };
+
+    if (!attendanceDb.teachers[date]) {
+      attendanceDb.teachers[date] = {};
+    }
+    attendanceDb.teachers[date][teacherId.trim()] = record;
+    persistAttendanceDb();
+
+    res.status(200).json({ success: true, date, teacherId: teacherId.trim(), record });
+  }
+);
+
+app.put(
+  '/api/attendance/working-day',
+  requireAuth,
+  requirePermission('canManageCalendar'),
+  (req: AuthedRequest, res: Response) => {
+    const { date, mode } = req.body || {};
+    if (typeof date !== 'string' || !ISO_DATE_RE.test(date)) {
+      res.status(400).json({ success: false, error: 'Valid YYYY-MM-DD date is required.' });
+      return;
+    }
+    if (mode !== 'working' && mode !== 'holiday' && mode !== 'default') {
+      res.status(400).json({ success: false, error: 'Mode must be working, holiday, or default.' });
+      return;
+    }
+
+    if (mode === 'default') {
+      delete attendanceDb.workingDayOverrides[date];
+    } else {
+      attendanceDb.workingDayOverrides[date] = mode;
+    }
+    persistAttendanceDb();
+    res.status(200).json({ success: true, date, mode, workingDayOverrides: attendanceDb.workingDayOverrides });
+  }
+);
 
 // Interface for Incoming Google Apps Script Webhook Payload
 interface SheetSyncPayload {
@@ -89,7 +1063,6 @@ function processSyncWebhook(payload: SheetSyncPayload) {
     const finalEng = student.marks?.finalExam?.eng ?? 72;
     const finalAvg = ((finalMath + finalSci + finalEng) / 240) * 100;
 
-    // Weighted Overall Score Formula: UT1(20%) + UT2(20%) + MidTerm(30%) + Final(30%)
     const weightedAggregate = parseFloat(
       (
         ut1Avg * weights.ut1 +
@@ -101,7 +1074,6 @@ function processSyncWebhook(payload: SheetSyncPayload) {
 
     const { grade, remark } = calculateGrade(weightedAggregate);
 
-    // Generate Instant Parent Push Receipt
     const receiptId = `RCPT-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const parentPhone = student.parentWhatsApp || student.parentPhone || '+91 98765 43210';
     const parentName = student.parentName || 'Parent / Guardian';
@@ -150,6 +1122,20 @@ function processSyncWebhook(payload: SheetSyncPayload) {
   };
 }
 
+// Guard sync endpoint: requires valid Admin bearer token OR configured SYNC_WEBHOOK_KEY
+function requireSyncAuthorization(req: AuthedRequest, res: Response, next: NextFunction) {
+  const configuredWebhookKey = process.env.SYNC_WEBHOOK_KEY?.trim();
+  const providedKey = String(req.headers['x-sync-key'] || req.body?.authKey || '').trim();
+  if (configuredWebhookKey && providedKey && timingSafeMatch(providedKey, configuredWebhookKey)) {
+    next();
+    return;
+  }
+
+  requireAuth(req, res, () => {
+    requirePermission('canSyncSheets')(req, res, next);
+  });
+}
+
 // ----------------------------------------------------
 // Webhook Endpoint: POST /v1/sync & POST /api/v1/sync
 // ----------------------------------------------------
@@ -158,7 +1144,6 @@ const handleSyncWebhook = (req: Request, res: Response) => {
   const payload: SheetSyncPayload = req.body || {};
 
   try {
-    // Default mock sample if empty body sent for connectivity test
     if (!payload.records || payload.records.length === 0) {
       payload.records = [
         {
@@ -215,24 +1200,20 @@ const handleSyncWebhook = (req: Request, res: Response) => {
   }
 };
 
-app.post('/v1/sync', handleSyncWebhook);
-app.post('/api/v1/sync', handleSyncWebhook);
+app.post('/v1/sync', requireSyncAuthorization, handleSyncWebhook);
+app.post('/api/v1/sync', requireSyncAuthorization, handleSyncWebhook);
 
-// Health check endpoint
+// Health check endpoint (non-sensitive status only)
 const handleHealthCheck = (_req: Request, res: Response) => {
   res.status(200).json({
     status: 200,
-    service: 'Versions AI EduTrack Pro API Webhook Pipeline',
-    version: '2.4.0',
+    service: 'Versions AI EduTrack Pro API',
     endpoints: {
-      sync: 'POST /v1/sync',
-      health: 'GET /v1/sync',
+      auth: 'POST /api/auth/login',
+      session: 'GET /api/auth/session',
+      permissions: 'GET /api/permissions',
+      sync: 'POST /api/v1/sync',
     },
-    capabilities: [
-      'Real-time Google Apps Script onEdit() / onChange() ingestion',
-      'Multi-tier Weighted Average computation (UT-1, UT-2, Mid-Term, Final)',
-      'Automated parent push notification & WhatsApp telemetry receipts generation',
-    ],
     timestamp: new Date().toISOString(),
   });
 };

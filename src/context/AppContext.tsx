@@ -12,6 +12,9 @@ import {
   SubjectItem,
   FacultyAttendanceLog,
   StudentAttendanceHistoryMap,
+  StudentAttendanceAuditMap,
+  StudentAttendanceLog,
+  WorkingDayOverridesMap,
   FacultySalarySlip,
   FeeStructure,
   FeePaymentTransaction,
@@ -48,6 +51,25 @@ import {
   shiftIsoDate,
   formatAttendanceDateLabel,
 } from '../utils/dateUtils';
+import {
+  RolePermissions,
+  PortalSectionId,
+  getRolePermissions,
+  isViewOnlyRole,
+} from '../utils/permissions';
+import {
+  logoutFromServer,
+  fetchServerAttendanceRecords,
+  saveStudentAttendanceToServer,
+  saveBulkStudentAttendanceToServer,
+  syncStudentMonthlyDbToServer,
+  saveTeacherAttendanceToServer,
+  saveWorkingDayOverrideToServer,
+} from '../utils/auth';
+import {
+  buildStudentDailyDatabaseRecords,
+  parseClassAndSection,
+} from '../utils/attendanceUtils';
 
 interface ToastInfo {
   id: string;
@@ -65,8 +87,14 @@ interface AppContextType {
   setUserRole: (role: UserRole) => void;
   isAuthenticated: boolean;
   loggedInUser: string;
+  authToken: string | null;
+  permissions: RolePermissions;
+  isReadOnly: boolean;
   hasAdminAccess: boolean;
-  login: (role: UserRole, identifier: string) => void;
+  isSuperAdminSession: boolean;
+  portalSection: PortalSectionId;
+  setPortalSection: (section: PortalSectionId) => void;
+  login: (role: UserRole, identifier: string, token?: string, serverPermissions?: RolePermissions) => void;
   logout: () => void;
   academicSession: string;
   setAcademicSession: (session: string) => void;
@@ -121,7 +149,7 @@ interface AppContextType {
   resetAttendanceToToday: () => void;
   currentDateLabel: string;
   shiftDate: (dir: number) => void;
-  updateStudentAttendance: (studentId: string, status: AttendanceStatus) => void;
+  updateStudentAttendance: (studentId: string, status: AttendanceStatus, targetDateOverride?: string, note?: string) => void;
   markAllPresent: () => void;
   filterDefaultersOnly: boolean;
   setFilterDefaultersOnly: (val: boolean | ((prev: boolean) => boolean)) => void;
@@ -142,9 +170,14 @@ interface AppContextType {
   updateTeacher: (id: string, updates: Partial<Teacher>) => void;
   deleteTeacher: (id: string) => void;
 
-  // Faculty Attendance Sheet & Principal Authorization Portal
+  // Faculty & Student Attendance Databases + Principal Authorization Portal
   facultyAttendanceLogs: FacultyAttendanceLog[];
+  studentAttendanceLogs: StudentAttendanceLog[];
   studentAttendanceHistory: StudentAttendanceHistoryMap;
+  studentAttendanceAudit: StudentAttendanceAuditMap;
+  workingDayOverrides: WorkingDayOverridesMap;
+  setWorkingDayOverride: (dateStr: string, mode: 'working' | 'holiday' | 'default') => void;
+  syncStudentMonthlyDatabase: (monthValue: string, targetStudentIds?: string[]) => Promise<number>;
   lastSavedAt: string | null;
   saveAllData: () => void;
   exportFullDataBackup: () => void;
@@ -315,62 +348,92 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [userRole, setUserRoleState] = useState<UserRole>(() => {
-    try {
-      const saved = localStorage.getItem('versions_ai_edutrack_role') as UserRole | null;
-      if (saved && ['Super Admin', 'Principal', 'Teacher / Faculty', 'Parent', 'Student'].includes(saved)) {
-        return saved;
+  const [userRole, setUserRoleState] = useState<UserRole>('Student');
+  const [sessionRole, setSessionRole] = useState<UserRole | null>(null);
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [loggedInUser, setLoggedInUser] = useState<string>('');
+  const [serverPermissions, setServerPermissions] = useState<RolePermissions | null>(null);
+  const [portalSection, setPortalSection] = useState<PortalSectionId>('overview');
+
+  // Effective role permissions: previewing Student/Parent restricts UI & writes immediately;
+  // server token remains tied strictly to sessionRole so users can never escalate above their verified login.
+  const permissions = useMemo<RolePermissions>(() => {
+    const activePerms = getRolePermissions(userRole);
+    if (!isAuthenticated || !serverPermissions) return getRolePermissions('Student');
+    // Intersect active view role permissions with verified server permissions (never escalate!)
+    const keys = Object.keys(activePerms) as (keyof RolePermissions)[];
+    const effective = { ...activePerms };
+    keys.forEach(k => {
+      if (k === 'readOnly') {
+        effective.readOnly = activePerms.readOnly || serverPermissions.readOnly;
+      } else {
+        effective[k] = Boolean(activePerms[k] && serverPermissions[k]);
       }
-      return 'Parent';
-    } catch {
-      return 'Parent';
-    }
-  });
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('versions_ai_edutrack_auth') === 'true';
-    } catch {
+    });
+    return effective;
+  }, [isAuthenticated, userRole, serverPermissions]);
+
+  const isReadOnly = !isAuthenticated || permissions.readOnly || isViewOnlyRole(userRole);
+  const isSuperAdminSession = isAuthenticated && sessionRole === 'Super Admin';
+  const hasAdminAccess = isSuperAdminSession && userRole === 'Super Admin';
+
+  const assertCan = (permKey: keyof RolePermissions, actionLabel: string): boolean => {
+    if (!isAuthenticated || permissions.readOnly || !permissions[permKey]) {
+      showToast(`Permission denied: ${userRole} accounts cannot ${actionLabel}.`, 'error');
       return false;
     }
-  });
-  const [loggedInUser, setLoggedInUser] = useState<string>(() => {
-    try {
-      return localStorage.getItem('versions_ai_edutrack_user') || '';
-    } catch {
-      return '';
-    }
-  });
-  const setUserRole = (role: UserRole) => {
-    setUserRoleState(role);
-    try {
-      localStorage.setItem('versions_ai_edutrack_role', role);
-    } catch {}
+    return true;
   };
-  const login = (role: UserRole, identifier: string) => {
+
+  const setUserRole = (role: UserRole) => {
+    // Only authenticated Super Admins can preview other role views
+    if (!isAuthenticated || sessionRole !== 'Super Admin') {
+      showToast('Permission denied: Only Super Admin can switch role previews.', 'error');
+      return;
+    }
     setUserRoleState(role);
+    setPortalSection('overview');
+    setActiveTab('dashboard');
+  };
+
+  const login = (
+    role: UserRole,
+    identifier: string,
+    token?: string,
+    permsFromServer?: RolePermissions
+  ) => {
+    setUserRoleState(role);
+    setSessionRole(role);
+    setAuthToken(token || null);
+    setServerPermissions(permsFromServer || getRolePermissions(role));
     setLoggedInUser(identifier.trim());
     setIsAuthenticated(true);
+    setPortalSection('overview');
     setActiveTab('dashboard');
     setIsLoginModalOpen(false);
-    try {
-      localStorage.setItem('versions_ai_edutrack_auth', 'true');
-      localStorage.setItem('versions_ai_edutrack_role', role);
-      localStorage.setItem('versions_ai_edutrack_user', identifier.trim());
-    } catch {}
   };
+
   const logout = () => {
+    const tokenToRevoke = authToken;
     setIsAuthenticated(false);
+    setAuthToken(null);
+    setSessionRole(null);
+    setServerPermissions(null);
+    setUserRoleState('Student');
     setLoggedInUser('');
+    setPortalSection('overview');
     setIsDrawerOpen(false);
     setIsLoginModalOpen(false);
     setActiveTab('dashboard');
     try {
       localStorage.removeItem('versions_ai_edutrack_auth');
       localStorage.removeItem('versions_ai_edutrack_user');
+      localStorage.removeItem('versions_ai_edutrack_role');
     } catch {}
+    void logoutFromServer(tokenToRevoke);
     showToast('Signed out safely. Please log in to continue.');
   };
-  const hasAdminAccess = isAuthenticated && userRole === 'Super Admin';
   const [academicSession, setAcademicSession] = useState('2026 - 2027 (Annual Session)');
   const [isApkModalOpen, setIsApkModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -540,7 +603,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [selectedFacultyForSlip, setSelectedFacultyForSlip] = useState<FacultySalarySlip | null>(null);
 
-  // 6b. Dated Student Attendance History Map (YYYY-MM-DD -> studentId -> status)
+  // 6b. Student Monthly Attendance Database Logs (same daily structure as Faculty Attendance Logs)
+  const [studentAttendanceLogs, setStudentAttendanceLogs] = useState<StudentAttendanceLog[]>(() => {
+    try {
+      const saved = localStorage.getItem('edutrack_student_attendance_logs');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore corrupted storage
+    }
+    return [];
+  });
+
+  // 6c. Dated Student Attendance History Map (YYYY-MM-DD -> studentId -> status)
   const [studentAttendanceHistory, setStudentAttendanceHistory] = useState<StudentAttendanceHistoryMap>(() => {
     try {
       const saved = localStorage.getItem('edutrack_student_attendance_history');
@@ -554,6 +628,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       seed[s.id] = s.todayStatus;
     });
     return { [today]: seed };
+  });
+
+  // 6d. Student Attendance Audit Map (editor identity + timestamp per student & date)
+  const [studentAttendanceAudit, setStudentAttendanceAudit] = useState<StudentAttendanceAuditMap>(() => {
+    try {
+      const saved = localStorage.getItem('edutrack_student_attendance_audit');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore corrupted storage
+    }
+    return {};
+  });
+
+  // 6d. Optional Working-Day / Holiday Overrides (for configuring Sundays/Holidays)
+  const [workingDayOverrides, setWorkingDayOverrides] = useState<WorkingDayOverridesMap>(() => {
+    try {
+      const saved = localStorage.getItem('edutrack_working_day_overrides');
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // ignore corrupted storage
+    }
+    return {};
   });
 
   const [lastSavedAt, setLastSavedAt] = useState<string | null>(() => {
@@ -772,12 +868,192 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     try {
+      localStorage.setItem('edutrack_student_attendance_logs', JSON.stringify(studentAttendanceLogs));
+    } catch {
+      // quota exceeded handled via saveAllData
+    }
+    setMetricsKey(Date.now());
+  }, [studentAttendanceLogs]);
+
+  useEffect(() => {
+    try {
       localStorage.setItem('edutrack_student_attendance_history', JSON.stringify(studentAttendanceHistory));
     } catch {
       // quota exceeded handled via saveAllData
     }
     setMetricsKey(Date.now());
   }, [studentAttendanceHistory]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('edutrack_student_attendance_audit', JSON.stringify(studentAttendanceAudit));
+    } catch {
+      // ignore storage errors
+    }
+  }, [studentAttendanceAudit]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('edutrack_working_day_overrides', JSON.stringify(workingDayOverrides));
+    } catch {
+      // ignore storage errors
+    }
+  }, [workingDayOverrides]);
+
+  // Hydrate persisted server-side attendance records on verified sign-in
+  useEffect(() => {
+    if (!isAuthenticated || !authToken) return;
+    let active = true;
+    void fetchServerAttendanceRecords(authToken).then(snapshot => {
+      if (!active || !snapshot) return;
+      if (Object.keys(snapshot.students).length > 0) {
+        setStudentAttendanceHistory(prev => {
+          const next = { ...prev };
+          Object.entries(snapshot.students).forEach(([dateStr, byStudent]) => {
+            next[dateStr] = { ...(next[dateStr] || {}) };
+            Object.entries(byStudent).forEach(([sid, rec]) => {
+              if (rec.status === 'P' || rec.status === 'A' || rec.status === 'L' || rec.status === 'HD') {
+                next[dateStr][sid] = rec.status;
+              }
+            });
+          });
+          return next;
+        });
+        setStudentAttendanceAudit(prev => {
+          const next = { ...prev };
+          Object.entries(snapshot.students).forEach(([dateStr, byStudent]) => {
+            next[dateStr] = { ...(next[dateStr] || {}) };
+            Object.entries(byStudent).forEach(([sid, rec]) => {
+              next[dateStr][sid] = {
+                status: rec.status,
+                updatedBy: rec.updatedBy,
+                updatedByRole: rec.updatedByRole,
+                updatedAt: rec.updatedAt,
+                note: rec.note,
+              };
+            });
+          });
+          return next;
+        });
+      }
+
+      if (snapshot.studentMonthlyDb && Object.keys(snapshot.studentMonthlyDb).length > 0) {
+        const hydratedLogs: StudentAttendanceLog[] = [];
+        const studentHistoryAdditions: Record<
+          string,
+          NonNullable<Student['monthlyAttendanceHistory']>
+        > = {};
+
+        Object.values(snapshot.studentMonthlyDb).forEach(byStudent => {
+          Object.entries(byStudent).forEach(([sid, byDate]) => {
+            Object.values(byDate).forEach(rec => {
+              hydratedLogs.push({
+                id: rec.id,
+                studentId: rec.studentId,
+                studentName: rec.studentName,
+                rollNo: rec.rollNo,
+                className: rec.className,
+                section: rec.section,
+                classSec: rec.classSec,
+                month: rec.month,
+                year: rec.year,
+                date: rec.date,
+                dayNumber: rec.dayNumber,
+                dayName: rec.dayName,
+                rawCode: rec.rawCode,
+                status: rec.status,
+                recordedBy: rec.updatedBy,
+                recordedByRole: rec.updatedByRole,
+                note: rec.note,
+                timestamp: rec.updatedAt,
+              });
+              if (rec.rawCode !== 'NM') {
+                if (!studentHistoryAdditions[sid]) studentHistoryAdditions[sid] = {};
+                studentHistoryAdditions[sid][rec.date] = {
+                  status: rec.rawCode,
+                  statusLabel: rec.status === 'Not Marked' ? undefined : rec.status,
+                  dayName: rec.dayName,
+                  note: rec.note,
+                  updatedBy: rec.updatedBy,
+                  updatedByRole: rec.updatedByRole,
+                  timestamp: rec.updatedAt,
+                };
+              }
+            });
+          });
+        });
+
+        if (hydratedLogs.length > 0) {
+          setStudentAttendanceLogs(prev => {
+            const byKey = new Map<string, StudentAttendanceLog>();
+            prev.forEach(item => byKey.set(`${item.studentId}::${item.date}`, item));
+            hydratedLogs.forEach(item => byKey.set(`${item.studentId}::${item.date}`, item));
+            return Array.from(byKey.values());
+          });
+        }
+
+        if (Object.keys(studentHistoryAdditions).length > 0) {
+          setStudents(prev =>
+            prev.map(s => {
+              const additions = studentHistoryAdditions[s.id];
+              if (!additions) return s;
+              return {
+                ...s,
+                monthlyAttendanceHistory: {
+                  ...(s.monthlyAttendanceHistory || {}),
+                  ...additions,
+                },
+              };
+            })
+          );
+        }
+      }
+
+      if (Object.keys(snapshot.teachers).length > 0) {
+        setTeachers(prev =>
+          prev.map(t => {
+            const additions: Record<
+              string,
+              {
+                status: 'P' | 'A' | 'L' | 'HD' | 'OD';
+                note?: string;
+                authorized: boolean;
+                authorizedBy?: string;
+                timestamp?: string;
+              }
+            > = {};
+            Object.entries(snapshot.teachers).forEach(([dateStr, byTeacher]) => {
+              const rec = byTeacher[t.id];
+              if (rec) {
+                additions[dateStr] = {
+                  status: rec.status,
+                  note: rec.note,
+                  authorized: true,
+                  authorizedBy: `${rec.updatedBy} (${rec.updatedByRole})`,
+                  timestamp: rec.updatedAt,
+                };
+              }
+            });
+            if (Object.keys(additions).length === 0) return t;
+            return {
+              ...t,
+              monthlyAttendanceHistory: {
+                ...(t.monthlyAttendanceHistory || {}),
+                ...additions,
+              },
+            };
+          })
+        );
+      }
+
+      if (Object.keys(snapshot.workingDayOverrides).length > 0) {
+        setWorkingDayOverrides(prev => ({ ...prev, ...snapshot.workingDayOverrides }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, authToken]);
 
   useEffect(() => {
     localStorage.setItem('edutrack_syllabus', JSON.stringify(syllabus));
@@ -845,6 +1121,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Multi-Institution CRUD Methods
   const addInstitution = (newInst: InstitutionProfile) => {
+    if (!assertCan('canManageBranding', 'add institutions')) return;
     setInstitutions(prev => [newInst, ...prev]);
     setActiveInstitutionId(newInst.id);
     setAcademicSession(newInst.academicSession);
@@ -852,6 +1129,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateInstitution = (id: string, updates: Partial<InstitutionProfile>) => {
+    if (!assertCan('canManageBranding', 'update institution branding')) return;
     setInstitutions(prev =>
       prev.map(inst => (inst.id === id ? { ...inst, ...updates } : inst))
     );
@@ -859,6 +1137,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteInstitution = (id: string) => {
+    if (!assertCan('canManageBranding', 'remove institutions')) return;
     if (institutions.length <= 1) {
       showToast('Cannot remove the only remaining institution profile', 'warning');
       return;
@@ -896,12 +1175,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Class Management CRUD Methods (Senior KG to PhD)
   const addClass = (newCls: AcademicClass) => {
+    if (!assertCan('canManageStudents', 'add classes')) return;
     setClasses(prev => [newCls, ...prev]);
     setSelectedClass(newCls.name);
     showToast(`Added new class: ${newCls.name} (${newCls.category})`);
   };
 
   const updateClass = (id: string, updates: Partial<AcademicClass>) => {
+    if (!assertCan('canManageStudents', 'update classes')) return;
     setClasses(prev =>
       prev.map(c => (c.id === id ? { ...c, ...updates } : c))
     );
@@ -909,18 +1190,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteClass = (id: string) => {
+    if (!assertCan('canManageStudents', 'delete classes')) return;
     setClasses(prev => prev.filter(c => c.id !== id));
     showToast('Class removed from academic list');
   };
 
   // Subject Management CRUD Methods (Mapped by Class Level)
   const addSubject = (newSubj: SubjectItem) => {
+    if (!assertCan('canManageSyllabus', 'add subjects')) return;
     setSubjects(prev => [newSubj, ...prev]);
     setSelectedSubject(newSubj.name);
     showToast(`Added subject "${newSubj.name}" (${newSubj.code})`);
   };
 
   const updateSubject = (id: string, updates: Partial<SubjectItem>) => {
+    if (!assertCan('canManageSyllabus', 'update subjects')) return;
     setSubjects(prev =>
       prev.map(s => (s.id === id ? { ...s, ...updates } : s))
     );
@@ -928,6 +1212,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteSubject = (id: string) => {
+    if (!assertCan('canManageSyllabus', 'delete subjects')) return;
     setSubjects(prev => prev.filter(s => s.id !== id));
     showToast('Subject removed from curriculum list');
   };
@@ -1030,7 +1315,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return subjects.slice(0, 5);
   };
 
-  // Faculty Attendance Sheet with Principal Authorization & Notes
+  // Faculty Attendance Sheet with Principal/Admin Authorization & Deduplication
   const recordFacultyAttendance = (
     teacherId: string,
     status: 'P' | 'A' | 'L' | 'HD' | 'OD',
@@ -1041,17 +1326,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     inTime?: string,
     outTime?: string
   ) => {
+    if (!assertCan('canManageFaculty', 'record faculty attendance')) return;
     const targetDate = dateStr || getLocalTodayDateStr();
     const teacher = teachers.find(t => t.id === teacherId);
     const teacherName = teacher ? teacher.name : 'Faculty Member';
-    const authName = principalName || `${institution.principalName} (${institution.principalDesignation})`;
+    const editorIdentity = loggedInUser || sessionRole || userRole;
+    const authName = principalName || `${editorIdentity} (${sessionRole || userRole})`;
+    const nowLabel = new Date().toLocaleString();
     const resolvedIn =
       inTime || (status === 'P' || status === 'HD' || status === 'OD' ? teacher?.biometricCheckIn || '08:00 AM' : undefined);
     const resolvedOut =
       outTime || (status === 'P' || status === 'OD' ? teacher?.scheduledOut || '02:30 PM' : status === 'HD' ? '12:30 PM' : undefined);
 
     const newLog: FacultyAttendanceLog = {
-      id: `flog-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      id: `flog-${teacherId}-${targetDate}`,
       teacherId,
       teacherName,
       date: targetDate,
@@ -1060,12 +1348,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       outTime: resolvedOut,
       authorizedByPrincipal: isAuthorized,
       principalName: authName,
-      principalNote: note || (isAuthorized ? `Authorized by ${authName}` : 'Attendance recorded'),
-      timestamp: new Date().toLocaleString(),
+      principalNote: note || (isAuthorized ? `Marked by ${authName}` : 'Attendance recorded'),
+      timestamp: nowLabel,
     };
 
-    // Replace same-day duplicate entry for this teacher at top of audit trail or prepend
-    setFacultyAttendanceLogs(prev => [newLog, ...prev]);
+    // Upsert by (teacherId, date) so no duplicate records are created for the same person and date
+    setFacultyAttendanceLogs(prev => {
+      const filtered = prev.filter(l => !(l.teacherId === teacherId && l.date === targetDate));
+      return [newLog, ...filtered];
+    });
 
     // Map into teacher object
     setTeachers(prev =>
@@ -1091,10 +1382,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               ...(t.monthlyAttendanceHistory || {}),
               [targetDate]: {
                 status,
-                note: note || (isAuthorized ? `Authorized by ${authName}` : 'Attendance log'),
+                note: note || (isAuthorized ? `Marked by ${authName}` : 'Attendance log'),
                 authorized: isAuthorized,
                 authorizedBy: authName,
-                timestamp: new Date().toLocaleString(),
+                timestamp: nowLabel,
               },
             },
           };
@@ -1103,11 +1394,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       })
     );
 
+    if (authToken) {
+      void saveTeacherAttendanceToServer(authToken, {
+        teacherId,
+        date: targetDate,
+        status,
+        note: newLog.principalNote,
+        inTime: resolvedIn,
+        outTime: resolvedOut,
+      });
+    }
+
     showToast(`Faculty attendance saved for ${teacherName} (${status}) on ${targetDate}`);
+  };
+
+  const setWorkingDayOverride = (dateStr: string, mode: 'working' | 'holiday' | 'default') => {
+    if (!assertCan('canManageCalendar', 'configure working day overrides')) return;
+    setWorkingDayOverrides(prev => {
+      const next = { ...prev };
+      if (mode === 'default') {
+        delete next[dateStr];
+      } else {
+        next[dateStr] = mode;
+      }
+      return next;
+    });
+    if (authToken) {
+      void saveWorkingDayOverrideToServer(authToken, { date: dateStr, mode });
+    }
+    showToast(
+      mode === 'working'
+        ? `${dateStr} configured as a regular Working Day.`
+        : mode === 'holiday'
+        ? `${dateStr} marked as Official Holiday.`
+        : `${dateStr} restored to default calendar rule.`
+    );
   };
 
   // Explicit Save All Data to browser localStorage
   const saveAllData = () => {
+    if (!assertCan('canEditData', 'save or modify school records')) return;
     try {
       localStorage.setItem('edutrack_institutions_list', JSON.stringify(institutions));
       localStorage.setItem('edutrack_active_institution_id', activeInstitutionId);
@@ -1116,7 +1442,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem('edutrack_students', JSON.stringify(students));
       localStorage.setItem('edutrack_teachers', JSON.stringify(teachers));
       localStorage.setItem('edutrack_faculty_attendance_logs', JSON.stringify(facultyAttendanceLogs));
+      localStorage.setItem('edutrack_student_attendance_logs', JSON.stringify(studentAttendanceLogs));
       localStorage.setItem('edutrack_student_attendance_history', JSON.stringify(studentAttendanceHistory));
+      localStorage.setItem('edutrack_student_attendance_audit', JSON.stringify(studentAttendanceAudit));
+      localStorage.setItem('edutrack_working_day_overrides', JSON.stringify(workingDayOverrides));
       localStorage.setItem('edutrack_syllabus', JSON.stringify(syllabus));
       localStorage.setItem('edutrack_fee_structures', JSON.stringify(feeStructures));
       localStorage.setItem('edutrack_student_fees', JSON.stringify(studentFees));
@@ -1149,6 +1478,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         students,
         teachers,
         studentAttendanceHistory,
+        studentAttendanceLogs,
         facultyAttendanceLogs,
         syllabus,
         feeStructures,
@@ -1284,34 +1614,66 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(`Viewing attendance for ${formatAttendanceDateLabel(nextDate, todayDateStr)}`);
   };
 
-  const updateStudentAttendance = (studentId: string, status: AttendanceStatus) => {
-    const targetDate = selectedAttendanceDate;
+  const updateStudentAttendance = (
+    studentId: string,
+    status: AttendanceStatus,
+    targetDateOverride?: string,
+    note?: string
+  ) => {
+    if (!assertCan('canManageAttendance', 'modify attendance records')) return;
+    const targetDate = targetDateOverride || selectedAttendanceDate;
     const isToday = targetDate === todayDateStr;
     const existingForDate = studentAttendanceHistory[targetDate]?.[studentId];
+    const editorIdentity = loggedInUser || sessionRole || userRole;
+    const editorRole = sessionRole || userRole;
+    const timestamp = new Date().toLocaleString();
+
+    const targetStudent = students.find(s => s.id === studentId);
+    const parsedClass = parseClassAndSection(targetStudent?.classSec || '');
+    const [yearStr, monthStr, dayStr] = targetDate.split('-');
+    const yearNum = Number(yearStr);
+    const monthNum = Number(monthStr);
+    const dayNum = Number(dayStr);
+    const dayName = new Date(yearNum, monthNum - 1, dayNum).toLocaleDateString('en-US', { weekday: 'long' });
+    const statusLabel: StudentAttendanceLog['status'] =
+      status === 'P' ? 'Present' : status === 'A' ? 'Absent' : status === 'L' ? 'Leave' : 'Half-Day';
 
     setStudents(prev =>
       prev.map(s => {
         if (s.id === studentId) {
           const prevStatus = existingForDate ?? (isToday ? s.todayStatus : undefined);
-          if (prevStatus === undefined && !isToday) {
-            return s;
-          }
           const wasPresent = prevStatus === 'P' || prevStatus === 'HD';
           const isNowPresent = status === 'P' || status === 'HD';
           const newPresentCount = isNowPresent
             ? wasPresent ? s.totalPresent : s.totalPresent + 1
             : wasPresent ? Math.max(0, s.totalPresent - 1) : s.totalPresent;
-          const newPct = parseFloat(((newPresentCount / Math.max(1, s.totalWorkingDays)) * 100).toFixed(1));
+          const newTotalDays =
+            prevStatus === undefined && !isToday ? s.totalWorkingDays + 1 : s.totalWorkingDays;
+          const newPct = parseFloat(((newPresentCount / Math.max(1, newTotalDays)) * 100).toFixed(1));
           return {
             ...s,
             todayStatus: isToday ? status : s.todayStatus,
             totalPresent: newPresentCount,
+            totalWorkingDays: newTotalDays,
             attendancePct: newPct,
+            monthlyAttendanceHistory: {
+              ...(s.monthlyAttendanceHistory || {}),
+              [targetDate]: {
+                status,
+                statusLabel,
+                dayName,
+                note,
+                updatedBy: editorIdentity,
+                updatedByRole: editorRole,
+                timestamp,
+              },
+            },
           };
         }
         return s;
       })
     );
+
     setStudentAttendanceHistory(prev => ({
       ...prev,
       [targetDate]: {
@@ -1319,35 +1681,166 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         [studentId]: status,
       },
     }));
+
+    setStudentAttendanceAudit(prev => ({
+      ...prev,
+      [targetDate]: {
+        ...(prev[targetDate] || {}),
+        [studentId]: {
+          status,
+          updatedBy: editorIdentity,
+          updatedByRole: editorRole,
+          updatedAt: timestamp,
+          note,
+        },
+      },
+    }));
+
+    const newStudentLog: StudentAttendanceLog = {
+      id: `slog-${studentId}-${targetDate}`,
+      studentId,
+      studentName: targetStudent?.name || 'Student',
+      rollNo: targetStudent?.rollNo || '—',
+      className: parsedClass.className,
+      section: parsedClass.section,
+      classSec: targetStudent?.classSec || '—',
+      month: monthNum,
+      year: yearNum,
+      date: targetDate,
+      dayNumber: dayNum,
+      dayName,
+      rawCode: status,
+      status: statusLabel,
+      recordedBy: editorIdentity,
+      recordedByRole: editorRole,
+      note,
+      academicYear: activeAcademicYear,
+      timestamp,
+    };
+
+    // Upsert by (studentId, date) so no duplicate daily records are created
+    setStudentAttendanceLogs(prev => {
+      const filtered = prev.filter(l => !(l.studentId === studentId && l.date === targetDate));
+      return [newStudentLog, ...filtered];
+    });
+
+    if (authToken) {
+      void saveStudentAttendanceToServer(authToken, {
+        studentId,
+        date: targetDate,
+        status,
+        note,
+        studentName: targetStudent?.name,
+        rollNo: targetStudent?.rollNo,
+        className: parsedClass.className,
+        section: parsedClass.section,
+        classSec: targetStudent?.classSec,
+      });
+    }
+
     showToast(`Attendance marked as ${status} for ${targetDate}`);
   };
 
   const markAllPresent = () => {
+    if (!assertCan('canManageAttendance', 'mark attendance')) return;
     const targetDate = selectedAttendanceDate;
     const isToday = targetDate === todayDateStr;
     const updatedForDate: Record<string, AttendanceStatus> = {};
+    const updatedAuditForDate: Record<
+      string,
+      { status: AttendanceStatus; updatedBy: string; updatedByRole: UserRole; updatedAt: string }
+    > = {};
     const existingDayMap = studentAttendanceHistory[targetDate] || {};
+    const editorIdentity = loggedInUser || sessionRole || userRole;
+    const editorRole = sessionRole || userRole;
+    const timestamp = new Date().toLocaleString();
+    const [yearStr, monthStr, dayStr] = targetDate.split('-');
+    const yearNum = Number(yearStr);
+    const monthNum = Number(monthStr);
+    const dayNum = Number(dayStr);
+    const dayName = new Date(yearNum, monthNum - 1, dayNum).toLocaleDateString('en-US', { weekday: 'long' });
+    const bulkEntries: Array<{
+      studentId: string;
+      status: AttendanceStatus;
+      studentName?: string;
+      rollNo?: string;
+      className?: string;
+      section?: string;
+      classSec?: string;
+    }> = [];
+    const newLogs: StudentAttendanceLog[] = [];
+    const updatedIds = new Set<string>();
 
     setStudents(prev =>
       prev.map(s => {
         if (s.classSec === selectedClass || s.gradeLevel === selectedClass.replace('Class ', '') || selectedClass === 'ALL') {
+          const parsedClass = parseClassAndSection(s.classSec);
+          updatedIds.add(s.id);
           updatedForDate[s.id] = 'P';
+          updatedAuditForDate[s.id] = {
+            status: 'P',
+            updatedBy: editorIdentity,
+            updatedByRole: editorRole,
+            updatedAt: timestamp,
+          };
+          bulkEntries.push({
+            studentId: s.id,
+            status: 'P',
+            studentName: s.name,
+            rollNo: s.rollNo,
+            className: parsedClass.className,
+            section: parsedClass.section,
+            classSec: s.classSec,
+          });
+          newLogs.push({
+            id: `slog-${s.id}-${targetDate}`,
+            studentId: s.id,
+            studentName: s.name,
+            rollNo: s.rollNo,
+            className: parsedClass.className,
+            section: parsedClass.section,
+            classSec: s.classSec,
+            month: monthNum,
+            year: yearNum,
+            date: targetDate,
+            dayNumber: dayNum,
+            dayName,
+            rawCode: 'P',
+            status: 'Present',
+            recordedBy: editorIdentity,
+            recordedByRole: editorRole,
+            academicYear: activeAcademicYear,
+            timestamp,
+          });
+
           const prevStatus = existingDayMap[s.id] ?? (isToday ? s.todayStatus : undefined);
-          if (prevStatus === undefined && !isToday) {
-            return s;
-          }
           const wasPresent = prevStatus === 'P' || prevStatus === 'HD';
           const nextPresent = !wasPresent ? s.totalPresent + 1 : s.totalPresent;
+          const nextTotalDays =
+            prevStatus === undefined && !isToday ? s.totalWorkingDays + 1 : s.totalWorkingDays;
           return {
             ...s,
             todayStatus: isToday ? 'P' : s.todayStatus,
             totalPresent: nextPresent,
-            attendancePct: parseFloat(((nextPresent / Math.max(1, s.totalWorkingDays)) * 100).toFixed(1)),
+            totalWorkingDays: nextTotalDays,
+            attendancePct: parseFloat(((nextPresent / Math.max(1, nextTotalDays)) * 100).toFixed(1)),
+            monthlyAttendanceHistory: {
+              ...(s.monthlyAttendanceHistory || {}),
+              [targetDate]: {
+                status: 'P',
+                statusLabel: 'Present',
+                dayName,
+                updatedBy: editorIdentity,
+                updatedByRole: editorRole,
+                timestamp,
+              },
+            },
           };
         }
         return s;
       })
     );
+
     setStudentAttendanceHistory(prev => ({
       ...prev,
       [targetDate]: {
@@ -1355,10 +1848,117 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ...updatedForDate,
       },
     }));
+
+    setStudentAttendanceAudit(prev => ({
+      ...prev,
+      [targetDate]: {
+        ...(prev[targetDate] || {}),
+        ...updatedAuditForDate,
+      },
+    }));
+
+    if (newLogs.length > 0) {
+      setStudentAttendanceLogs(prev => {
+        const filtered = prev.filter(l => !(l.date === targetDate && updatedIds.has(l.studentId)));
+        return [...newLogs, ...filtered];
+      });
+    }
+
+    if (authToken && bulkEntries.length > 0) {
+      void saveBulkStudentAttendanceToServer(authToken, {
+        date: targetDate,
+        entries: bulkEntries,
+      });
+    }
+
     showToast(`Marked all ${selectedClass} students as Present for ${targetDate}`);
   };
 
+  const syncStudentMonthlyDatabase = async (
+    monthValue: string,
+    targetStudentIds?: string[]
+  ): Promise<number> => {
+    if (!assertCan('canManageAttendance', 'sync student monthly attendance database')) return 0;
+    const targetList =
+      targetStudentIds && targetStudentIds.length > 0
+        ? students.filter(s => targetStudentIds.includes(s.id))
+        : students;
+
+    if (targetList.length === 0) return 0;
+
+    const generatedRecords: StudentAttendanceLog[] = [];
+    const historyAdditionsByStudent: Record<
+      string,
+      NonNullable<Student['monthlyAttendanceHistory']>
+    > = {};
+
+    targetList.forEach(student => {
+      const monthRows = buildStudentDailyDatabaseRecords({
+        student,
+        monthValue,
+        studentAttendanceHistory,
+        studentAttendanceAudit,
+        studentAttendanceLogs,
+        calendarEvents,
+        workingDayOverrides,
+        todayDateStr,
+        academicYear: activeAcademicYear,
+      });
+      monthRows.forEach(rec => {
+        generatedRecords.push(rec);
+        if (rec.rawCode && rec.rawCode !== 'NM') {
+          if (!historyAdditionsByStudent[student.id]) historyAdditionsByStudent[student.id] = {};
+          historyAdditionsByStudent[student.id][rec.date] = {
+            status: rec.rawCode,
+            statusLabel: rec.status === 'Not Marked' ? undefined : rec.status,
+            dayName: rec.dayName,
+            note: rec.note,
+            updatedBy: rec.recordedBy,
+            updatedByRole: rec.recordedByRole,
+            timestamp: rec.timestamp,
+          };
+        }
+      });
+    });
+
+    if (generatedRecords.length === 0) return 0;
+
+    setStudentAttendanceLogs(prev => {
+      const byKey = new Map<string, StudentAttendanceLog>();
+      prev.forEach(item => byKey.set(`${item.studentId}::${item.date}`, item));
+      generatedRecords.forEach(item => byKey.set(`${item.studentId}::${item.date}`, item));
+      return Array.from(byKey.values());
+    });
+
+    setStudents(prev =>
+      prev.map(s => {
+        const additions = historyAdditionsByStudent[s.id];
+        if (!additions) return s;
+        return {
+          ...s,
+          monthlyAttendanceHistory: {
+            ...(s.monthlyAttendanceHistory || {}),
+            ...additions,
+          },
+        };
+      })
+    );
+
+    if (authToken) {
+      await syncStudentMonthlyDbToServer(authToken, {
+        monthValue,
+        records: generatedRecords,
+      });
+    }
+
+    showToast(
+      `Saved ${generatedRecords.length} daily records for ${targetList.length} student${targetList.length === 1 ? '' : 's'} (${monthValue})`
+    );
+    return generatedRecords.length;
+  };
+
   const addStudent = (studentData: Omit<Student, 'id'> | Student) => {
+    if (!assertCan('canManageStudents', 'add students')) return;
     const newStudent: Student = {
       id: `std-${Date.now()}`,
       ...studentData,
@@ -1367,16 +1967,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateStudent = (id: string, updates: Partial<Student>) => {
+    if (!assertCan('canManageStudents', 'edit student information')) return;
     setStudents(prev =>
       prev.map(s => (s.id === id ? { ...s, ...updates } : s))
     );
   };
 
   const deleteStudent = (id: string) => {
+    if (!assertCan('canManageStudents', 'delete students')) return;
     setStudents(prev => prev.filter(s => s.id !== id));
   };
 
   const updateStudentMark = (studentId: string, subject: 'math' | 'sci' | 'eng', score: number) => {
+    if (!assertCan('canManageMarks', 'edit marks')) return;
     const clampedScore = Math.max(0, Math.min(50, score));
     setStudents(prev =>
       prev.map(s => {
@@ -1398,10 +2001,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const saveAllMarks = () => {
+    if (!assertCan('canManageMarks', 'save marks')) return;
     showToast('All marks updated, recalculated & saved in database!');
   };
 
   const addTeacher = (teacherData: Omit<Teacher, 'id'> | Teacher) => {
+    if (!assertCan('canManageFaculty', 'add faculty records')) return;
     const newTeacher: Teacher = {
       id: `tch-${Date.now()}`,
       ...teacherData,
@@ -1411,16 +2016,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateTeacher = (id: string, updates: Partial<Teacher>) => {
+    if (!assertCan('canManageFaculty', 'edit faculty records')) return;
     setTeachers(prev =>
       prev.map(t => (t.id === id ? { ...t, ...updates } : t))
     );
   };
 
   const deleteTeacher = (id: string) => {
+    if (!assertCan('canManageFaculty', 'delete faculty records')) return;
     setTeachers(prev => prev.filter(t => t.id !== id));
   };
 
   const updateTeacherStatus = (id: string, status: Teacher['status']) => {
+    if (!assertCan('canManageFaculty', 'update faculty status')) return;
     setTeachers(prev =>
       prev.map(t => (t.id === id ? { ...t, status } : t))
     );
@@ -1428,6 +2036,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateChapter = (chapterId: string, updates: Partial<SubjectSyllabus['chapters'][0]>, notify = false) => {
+    if (!assertCan('canManageSyllabus', 'update syllabus chapters')) return;
     setSyllabus(prev => {
       const updatedChapters = prev.chapters.map(c => (c.id === chapterId ? { ...c, ...updates } : c));
       const completedCount = updatedChapters.filter(c => c.status === 'Completed').length;
@@ -1448,6 +2057,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const addChapter = (chapterData: Omit<SubjectSyllabus['chapters'][0], 'id'>) => {
+    if (!assertCan('canManageSyllabus', 'add syllabus chapters')) return;
     const newId = `chap-${Date.now()}`;
     setSyllabus(prev => {
       const newChapters = [...prev.chapters, { ...chapterData, id: newId }];
@@ -1465,6 +2075,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteChapter = (chapterId: string) => {
+    if (!assertCan('canManageSyllabus', 'delete syllabus chapters')) return;
     setSyllabus(prev => {
       const newChapters = prev.chapters.filter(c => c.id !== chapterId);
       const completedCount = newChapters.filter(c => c.status === 'Completed').length;
@@ -1481,10 +2092,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const sendTeacherReminder = (teacherName: string, subject: string, classSec: string) => {
+    if (!assertCan('canSendMessages', 'send reminders')) return;
     showToast(`Urgent reminder successfully dispatched to ${teacherName} (${classSec} ${subject})`);
   };
 
   const triggerManualSync = async () => {
+    if (!assertCan('canSyncSheets', 'sync Google Sheets')) return;
     setIsSyncing(true);
     await new Promise(r => setTimeout(r, 1200));
     setIsSyncing(false);
@@ -1495,6 +2108,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const importRecords = async () => {
+    if (!assertCan('canSyncSheets', 'import records')) return;
     setIsImporting(true);
     setImportProgress(0);
     for (let p = 25; p <= 100; p += 25) {
@@ -1506,6 +2120,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const exportAllTabs = async () => {
+    if (!assertCan('canSyncSheets', 'export records to Google Sheets')) return;
     setIsExporting(true);
     await new Promise(r => setTimeout(r, 1400));
     setIsExporting(false);
@@ -1513,6 +2128,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const fireMockWebhook = () => {
+    if (!assertCan('canSyncSheets', 'trigger sync webhooks')) return;
     const newLog: WebhookLog = {
       id: `wh-${Date.now()}`,
       timestamp: 'Just now',
@@ -1528,11 +2144,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Fees Management Methods
   const addFeeStructure = (structure: FeeStructure) => {
+    if (!assertCan('canManageFees', 'add fee structures')) return;
     setFeeStructures(prev => [structure, ...prev]);
     showToast(`Fee structure for ${structure.className} configured!`);
   };
 
   const updateFeeStructure = (id: string, updates: Partial<FeeStructure>) => {
+    if (!assertCan('canManageFees', 'update fee structures')) return;
     setFeeStructures(prev => prev.map(f => (f.id === id ? { ...f, ...updates } : f)));
     showToast('Fee structure updated successfully');
   };
@@ -1556,6 +2174,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const recordFeePayment = (payment: Omit<FeePaymentTransaction, 'id' | 'receiptNo'>): FeePaymentTransaction => {
+    if (!assertCan('canManageFees', 'modify fee records or record payments')) {
+      return {
+        id: 'blocked',
+        receiptNo: 'BLOCKED',
+        ...payment,
+      };
+    }
     const receiptNo = `REC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
     const newTx: FeePaymentTransaction = {
       id: `tx-${Date.now()}`,
@@ -1675,6 +2300,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Academic Calendar 2026 Methods
   const addCalendarEvent = (event: Omit<CalendarEvent, 'id'> | CalendarEvent) => {
+    if (!assertCan('canManageCalendar', 'add calendar events')) return;
     const newEvent: CalendarEvent = {
       ...event,
       id: 'id' in event && event.id ? event.id : `ev-${Date.now()}`,
@@ -1684,17 +2310,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteCalendarEvent = (id: string) => {
+    if (!assertCan('canManageCalendar', 'delete calendar events')) return;
     setCalendarEvents(prev => prev.filter(e => e.id !== id));
     showToast('Event removed from calendar');
   };
 
   const updateCalendarEvent = (id: string, updates: Partial<CalendarEvent>) => {
+    if (!assertCan('canManageCalendar', 'update calendar events')) return;
     setCalendarEvents(prev => prev.map(e => (e.id === id ? { ...e, ...updates } : e)));
     showToast('Calendar event updated');
   };
 
   // Notice Board & 1-Click Broadcast Methods
   const addNotice = (notice: Omit<NoticeItem, 'id' | 'publishedAt'>) => {
+    if (!assertCan('canManageNotices', 'publish notices')) return;
     const newNotice: NoticeItem = {
       ...notice,
       id: `ntc-${Date.now()}`,
@@ -1706,16 +2335,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteNotice = (id: string) => {
+    if (!assertCan('canManageNotices', 'delete notices')) return;
     setNotices(prev => prev.filter(n => n.id !== id));
     showToast('Notice removed');
   };
 
   const updateNotice = (id: string, updates: Partial<NoticeItem>) => {
+    if (!assertCan('canManageNotices', 'edit notices')) return;
     setNotices(prev => prev.map(n => (n.id === id ? { ...n, ...updates } : n)));
     showToast('Notice updated');
   };
 
   const broadcastNoticeToAllParents = async (noticeId: string, _customMessage?: string): Promise<{ success: boolean; count: number }> => {
+    if (!assertCan('canSendMessages', 'send announcements or broadcasts')) {
+      return { success: false, count: 0 };
+    }
     setIsBroadcastingNotice(true);
     showToast('Initializing WhatsApp & SMS Broadcast to All Parents...', 'info');
     await new Promise(r => setTimeout(r, 1000));
@@ -1961,12 +2595,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const recordFacultyCheckInOut = (teacherId: string, inTime: string, outTime?: string, shiftName?: string) => {
+    if (!assertCan('canManageFaculty', 'record faculty check-in/out')) return;
     const today = getLocalTodayDateStr();
     const teacher = teachers.find(t => t.id === teacherId);
-    const existingIndex = facultyAttendanceLogs.findIndex(l => l.teacherId === teacherId && l.date === today);
+    const editorIdentity = loggedInUser || sessionRole || userRole;
+    const nowLabel = new Date().toLocaleString();
 
     const logEntry: FacultyAttendanceLog = {
-      id: `att-${teacherId}-${today}`,
+      id: `flog-${teacherId}-${today}`,
       teacherId,
       teacherName: teacher?.name || 'Faculty Member',
       date: today,
@@ -1977,18 +2613,49 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       shiftName: shiftName || 'Regular Day Shift',
       academicYear: activeAcademicYear,
       authorizedByPrincipal: true,
-      principalName: institution.principalName,
-      timestamp: new Date().toLocaleTimeString(),
+      principalName: `${editorIdentity} (${sessionRole || userRole})`,
+      timestamp: nowLabel,
     };
 
     setFacultyAttendanceLogs(prev => {
-      if (existingIndex >= 0) {
-        const copy = [...prev];
-        copy[existingIndex] = { ...copy[existingIndex], ...logEntry };
-        return copy;
-      }
-      return [logEntry, ...prev];
+      const filtered = prev.filter(l => !(l.teacherId === teacherId && l.date === today));
+      return [logEntry, ...filtered];
     });
+
+    setTeachers(prev =>
+      prev.map(t =>
+        t.id === teacherId
+          ? {
+              ...t,
+              status: 'In Campus',
+              biometricCheckIn: inTime,
+              scheduledOut: outTime || t.scheduledOut,
+              monthlyAttendanceHistory: {
+                ...(t.monthlyAttendanceHistory || {}),
+                [today]: {
+                  status: 'P',
+                  note: `${shiftName || 'Regular Day Shift'} punch (${inTime} - ${outTime || '04:00 PM'})`,
+                  authorized: true,
+                  authorizedBy: `${editorIdentity} (${sessionRole || userRole})`,
+                  timestamp: nowLabel,
+                },
+              },
+            }
+          : t
+      )
+    );
+
+    if (authToken) {
+      void saveTeacherAttendanceToServer(authToken, {
+        teacherId,
+        date: today,
+        status: 'P',
+        note: `${shiftName || 'Regular Day Shift'} punch`,
+        inTime,
+        outTime: outTime || '04:00 PM',
+      });
+    }
+
     showToast(`Faculty check-in: ${teacher?.name} (In: ${inTime}, Out: ${outTime || '04:00 PM'})`, 'success');
   };
 
@@ -2071,6 +2738,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   // Master All Data Transfer in Google Sheets
   const transferAllDataToGoogleSheets = async () => {
+    if (!assertCan('canSyncSheets', 'sync data to Google Sheets')) return;
     setIsTransferringAllToSheets(true);
     showToast('Connecting Google Drive & Packaging 8 Worksheets...', 'info');
     await new Promise(r => setTimeout(r, 1200));
@@ -2105,7 +2773,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setUserRole,
         isAuthenticated,
         loggedInUser,
+        authToken,
+        permissions,
+        isReadOnly,
         hasAdminAccess,
+        isSuperAdminSession,
+        portalSection,
+        setPortalSection,
         login,
         logout,
         academicSession,
@@ -2266,9 +2940,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updateTeacher,
         deleteTeacher,
 
-        // Faculty Attendance Sheet & Salary
+        // Faculty & Student Attendance Databases & Salary
         facultyAttendanceLogs,
+        studentAttendanceLogs,
         studentAttendanceHistory,
+        studentAttendanceAudit,
+        workingDayOverrides,
+        setWorkingDayOverride,
+        syncStudentMonthlyDatabase,
         lastSavedAt,
         saveAllData,
         exportFullDataBackup,
