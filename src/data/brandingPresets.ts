@@ -1,5 +1,7 @@
 import { InstitutionProfile } from '../types';
 
+export const APP_LOGO_URL = '/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg';
+
 export const DEFAULT_INSTITUTION: InstitutionProfile = {
   id: 'dps-sec4',
   name: 'Delhi Public School, Sector 4',
@@ -8,7 +10,7 @@ export const DEFAULT_INSTITUTION: InstitutionProfile = {
   tagline: 'Service Before Self • Excellence in Academics & Integrity',
   affiliationCode: 'CBSE/AFF/2130492',
   boardName: 'Central Board of Secondary Education (CBSE)',
-  logoUrl: '/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg',
+  logoUrl: APP_LOGO_URL,
   stampUrl: '',
   principalName: 'Dr. Anita Roy',
   principalDesignation: 'Principal',
@@ -57,7 +59,7 @@ export const CLIENT_PRESETS: InstitutionProfile[] = [
     tagline: 'Provocans Ad Volandum • NAAC Grade A++ Autonomous Institution',
     affiliationCode: 'UGC-AUT-2024-XAV99',
     boardName: 'Autonomous / UGC & State University Approved',
-    logoUrl: 'https://images.unsplash.com/photo-1562774053-701939374585?w=150&auto=format&fit=crop&q=80',
+    logoUrl: '/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg',
     principalName: 'Prof. Marcus Fernandes, S.J.',
     principalDesignation: 'Dean',
     principalEmail: 'dean.academics@xaviers.edu',
@@ -80,7 +82,7 @@ export const CLIENT_PRESETS: InstitutionProfile[] = [
     tagline: 'Inspiring Global Minds • IGCSE & International Baccalaureate (IB)',
     affiliationCode: 'IB-WORLD-04982',
     boardName: 'Cambridge Assessment International Education & IB DP',
-    logoUrl: 'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=150&auto=format&fit=crop&q=80',
+    logoUrl: '/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg',
     principalName: 'Mrs. Eleanor Vance, M.Ed (Oxon)',
     principalDesignation: 'Headmaster',
     principalEmail: 'headmaster@cambridgeworld.org',
@@ -103,7 +105,7 @@ export const CLIENT_PRESETS: InstitutionProfile[] = [
     tagline: 'Innovate • Engineer • Lead • AICTE & NBA Accredited Campus',
     affiliationCode: 'AICTE-ENG-9041',
     boardName: 'All India Council for Technical Education (AICTE)',
-    logoUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=150&auto=format&fit=crop&q=80',
+    logoUrl: '/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg',
     principalName: 'Dr. Rajeshwar Rao, Ph.D (IIT)',
     principalDesignation: 'Director',
     principalEmail: 'director@apextech.edu.in',

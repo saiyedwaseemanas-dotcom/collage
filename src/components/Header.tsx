@@ -15,8 +15,10 @@ import {
   GraduationCap,
   Users,
   Building2,
+  LogOut,
 } from 'lucide-react';
 import { UserRole } from '../types';
+import { APP_LOGO_URL } from '../data/brandingPresets';
 
 export const Header: React.FC = () => {
   const {
@@ -33,6 +35,8 @@ export const Header: React.FC = () => {
     setActiveAcademicYear,
     setIsAcademicSessionModalOpen,
     setIsLoginModalOpen,
+    hasAdminAccess,
+    logout,
   } = useApp();
 
   const [showRoleDropdown, setShowRoleDropdown] = useState(false);
@@ -71,12 +75,12 @@ export const Header: React.FC = () => {
 
           <div
             className="flex items-center gap-2 cursor-pointer min-w-0"
-            onClick={() => setActiveTab('branding')}
-            title="Click to customize School / College Branding"
+            onClick={() => setActiveTab(hasAdminAccess ? 'branding' : 'dashboard')}
+            title={hasAdminAccess ? 'Click to customize School / College Branding' : 'Versions AI EduTrack Pro'}
           >
             <img
-              src={institution.logoUrl}
-              alt={institution.shortName}
+              src={institution.logoUrl || APP_LOGO_URL}
+              alt="Versions AI EduTrack Pro"
               className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl object-cover border border-[#dae2fd] shadow-xs shrink-0"
             />
             <div className="flex flex-col min-w-0">
@@ -147,18 +151,20 @@ export const Header: React.FC = () => {
                         {activeAcademicYear === session.name && <Check className="w-4 h-4 text-[#004ac6]" />}
                       </button>
                     ))}
-                    <div className="pt-1 border-t border-[#eaedff] px-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowYearDropdown(false);
-                          setIsAcademicSessionModalOpen(true);
-                        }}
-                        className="w-full py-1.5 text-center text-xs font-bold text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg transition-colors"
-                      >
-                        + Manage Sessions (CRUD)
-                      </button>
-                    </div>
+                    {hasAdminAccess && (
+                      <div className="pt-1 border-t border-[#eaedff] px-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowYearDropdown(false);
+                            setIsAcademicSessionModalOpen(true);
+                          }}
+                          className="w-full py-1.5 text-center text-xs font-bold text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg transition-colors"
+                        >
+                          + Manage Sessions (CRUD)
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </>
@@ -179,32 +185,68 @@ export const Header: React.FC = () => {
 
             {showRoleDropdown && (
               <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-[#dae2fd] py-1.5 z-50 animate-in fade-in slide-in-from-top-2 text-left">
-                <div className="px-3 py-1 text-[10px] uppercase font-bold text-[#737686] tracking-wider border-b border-[#eaedff]">
-                  Switch Role / Login Mode
-                </div>
-                {rolesList.map(item => (
+                {hasAdminAccess ? (
+                  <>
+                    <div className="px-3 py-1 text-[10px] uppercase font-bold text-[#737686] tracking-wider border-b border-[#eaedff]">
+                      Preview Role View (Admin)
+                    </div>
+                    {rolesList.map(item => (
+                      <button
+                        key={item.role}
+                        type="button"
+                        onClick={() => {
+                          setUserRole(item.role);
+                          setShowRoleDropdown(false);
+                          showToast(`Switched active view to ${item.role} Mode`);
+                        }}
+                        className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-[#f2f3ff] transition-colors ${
+                          userRole === item.role ? 'text-[#004ac6] font-bold bg-[#f2f3ff]' : 'text-[#131b2e]'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2">
+                          {item.icon}
+                          <div>
+                            <span className="block font-bold">{item.label}</span>
+                            <span className="text-[10px] text-[#737686] block leading-tight">{item.desc}</span>
+                          </div>
+                        </div>
+                        {userRole === item.role && <Check className="w-4 h-4 text-[#004ac6] shrink-0" />}
+                      </button>
+                    ))}
+                  </>
+                ) : (
+                  <div className="px-3 py-2 text-xs space-y-1">
+                    <div className="text-[10px] uppercase font-bold text-[#737686] tracking-wider">Signed In Role</div>
+                    <div className="font-bold text-[#131b2e]">{userRole}</div>
+                    <p className="text-[10px] text-[#737686] leading-snug">
+                      Admin controls require authorized administrator sign-in.
+                    </p>
+                  </div>
+                )}
+                <div className="pt-1 mt-1 border-t border-[#eaedff] px-2 space-y-1">
                   <button
-                    key={item.role}
                     type="button"
                     onClick={() => {
-                      setUserRole(item.role);
                       setShowRoleDropdown(false);
-                      showToast(`Switched active view to ${item.role} Mode`);
+                      setIsLoginModalOpen(true);
                     }}
-                    className={`w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-[#f2f3ff] transition-colors ${
-                      userRole === item.role ? 'text-[#004ac6] font-bold bg-[#f2f3ff]' : 'text-[#131b2e]'
-                    }`}
+                    className="w-full py-1.5 px-2 text-left text-xs font-bold text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg flex items-center gap-1.5"
                   >
-                    <div className="flex items-center gap-2">
-                      {item.icon}
-                      <div>
-                        <span className="block font-bold">{item.label}</span>
-                        <span className="text-[10px] text-[#737686] block leading-tight">{item.desc}</span>
-                      </div>
-                    </div>
-                    {userRole === item.role && <Check className="w-4 h-4 text-[#004ac6] shrink-0" />}
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Switch Account</span>
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowRoleDropdown(false);
+                      logout();
+                    }}
+                    className="w-full py-1.5 px-2 text-left text-xs font-bold text-[#ba1a1a] hover:bg-red-50 rounded-lg flex items-center gap-1.5"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>

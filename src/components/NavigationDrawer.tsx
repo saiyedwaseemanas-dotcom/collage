@@ -1,6 +1,8 @@
 import React from 'react';
 import { useApp } from '../context/AppContext';
 import { ActiveTab } from '../types';
+import { APP_LOGO_URL } from '../data/brandingPresets';
+import { ADMIN_ONLY_TABS } from '../utils/auth';
 import {
   LayoutDashboard,
   Users,
@@ -42,9 +44,13 @@ export const NavigationDrawer: React.FC = () => {
     openFeeReminderModal,
     activeAcademicYear,
     setIsAcademicSessionModalOpen,
+    hasAdminAccess,
+    userRole,
+    loggedInUser,
+    logout,
   } = useApp();
 
-  const navItems: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
+  const allNavItems: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
     { id: 'dashboard', label: 'Executive Dashboard', icon: <LayoutDashboard className="w-5 h-5" /> },
     { id: 'students', label: 'Students Database', icon: <Users className="w-5 h-5" /> },
     { id: 'teachers', label: 'Faculty & Staff Roster', icon: <UserCheck className="w-5 h-5" /> },
@@ -55,10 +61,14 @@ export const NavigationDrawer: React.FC = () => {
     { id: 'syllabus', label: 'Curriculum & Syllabus', icon: <BookOpen className="w-5 h-5" /> },
     { id: 'exams', label: 'Marks & Report Cards', icon: <Award className="w-5 h-5" /> },
     { id: 'sync', label: 'Google Sheets & Webhook', icon: <RefreshCw className="w-5 h-5" /> },
-    { id: 'branding', label: 'Schools & Campuses', icon: <Palette className="w-5 h-5" />, badge: 'Client' },
-    { id: 'settings', label: 'System Settings', icon: <Settings className="w-5 h-5" /> },
-    { id: 'login', label: 'Login & Portals', icon: <Lock className="w-5 h-5" />, badge: 'Secure' },
+    { id: 'branding', label: 'Schools & Campuses', icon: <Palette className="w-5 h-5" />, badge: 'Admin' },
+    { id: 'settings', label: 'System Settings', icon: <Settings className="w-5 h-5" />, badge: 'Admin' },
+    { id: 'login', label: 'Switch Portal / Login', icon: <Lock className="w-5 h-5" />, badge: 'Secure' },
   ];
+
+  const navItems = hasAdminAccess
+    ? allNavItems
+    : allNavItems.filter(item => !ADMIN_ONLY_TABS.has(item.id));
 
   const handleNav = (tab: ActiveTab) => {
     setActiveTab(tab);
@@ -85,8 +95,8 @@ export const NavigationDrawer: React.FC = () => {
         <div className="h-16 px-4 flex items-center justify-between border-b border-[#eaedff]">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
-              src={institution.logoUrl}
-              alt={institution.shortName}
+              src={institution.logoUrl || APP_LOGO_URL}
+              alt="Versions AI EduTrack Pro"
               className="w-9 h-9 rounded-xl object-cover border border-[#dae2fd] shadow-xs shrink-0"
             />
             <div className="flex flex-col min-w-0">
@@ -239,13 +249,14 @@ export const NavigationDrawer: React.FC = () => {
               src="https://lh3.googleusercontent.com/aida-public/AB6AXuBHjnfW0yD4P0JPB3pCJ8PvHI9VdRb2yr8Uaoib1V1D0SD7h-f1dSFY2rMXl9PP58IK3jJXKMqNrYLuXFSvhtN82V_qaE3gNo89VF9f9JuAuoDjW2OORZ1NI3KkSPLZ05a3hTO6XuiqShgR-PLjxuBOd5a16_0RtINVa0xAbUuhvnKk-UkbEEN2UZFFY7Dluql-5eL0SGWewPuxfBKozgrYjH8eTqaryMyeRomqQ_-p_6F8LHOlQgau"
             />
             <div className="flex flex-col flex-1 min-w-0">
-              <span className="text-xs font-bold text-[#131b2e] truncate">{institution.principalName}</span>
-              <span className="text-[10px] text-[#737686] truncate">{institution.principalDesignation}</span>
+              <span className="text-xs font-bold text-[#131b2e] truncate">{loggedInUser || userRole}</span>
+              <span className="text-[10px] text-[#737686] truncate">{userRole}</span>
             </div>
             <button
               aria-label="Sign out"
-              onClick={() => showToast('Session locked. Re-authenticate to access.')}
-              className="w-8 h-8 flex items-center justify-center rounded-lg text-[#737686] hover:bg-[#f2f3ff] hover:text-[#ba1a1a] transition-colors"
+              title="Sign out"
+              onClick={logout}
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-[#737686] hover:bg-red-50 hover:text-[#ba1a1a] transition-colors"
               type="button"
             >
               <LogOut className="w-4 h-4" />

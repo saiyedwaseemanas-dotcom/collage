@@ -57,7 +57,7 @@ export const InstitutionCustomizerView: React.FC = () => {
       tagline: 'Excellence in Education',
       affiliationCode: 'AFF-2024-NEW',
       boardName: 'CBSE Affiliated',
-      logoUrl: 'https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=150&auto=format&fit=crop&q=80',
+      logoUrl: '/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg',
       principalName: 'Dr. Principal',
       principalDesignation: 'Principal',
       principalEmail: 'principal@school.edu',

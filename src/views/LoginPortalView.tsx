@@ -1,219 +1,268 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
+import { APP_LOGO_URL } from '../data/brandingPresets';
+import { verifyPortalPassword } from '../utils/auth';
 import {
-  ShieldCheck,
+  Lock,
   SlidersHorizontal,
   Building2,
   UserCheck,
   Users,
   GraduationCap,
-  Key,
+  KeyRound,
   Smartphone,
   CheckCircle2,
   AlertCircle,
   ArrowRight,
-  Sparkles,
+  ShieldAlert,
+  Eye,
+  EyeOff,
+  ShieldCheck,
 } from 'lucide-react';
 
+const PORTAL_OPTIONS: {
+  role: UserRole;
+  label: string;
+  subtitle: string;
+  icon: React.ReactNode;
+  activeClass: string;
+  accentText: string;
+}[] = [
+  {
+    role: 'Super Admin',
+    label: 'Admin',
+    subtitle: 'Authorized administrators only',
+    icon: <SlidersHorizontal className="w-4 h-4" />,
+    activeClass: 'bg-[#004ac6] text-white shadow-md ring-2 ring-[#004ac6]/30',
+    accentText: 'text-[#004ac6]',
+  },
+  {
+    role: 'Principal',
+    label: 'Principal',
+    subtitle: 'Executive school oversight',
+    icon: <Building2 className="w-4 h-4" />,
+    activeClass: 'bg-[#1e3a8a] text-white shadow-md ring-2 ring-[#1e3a8a]/30',
+    accentText: 'text-[#1e3a8a]',
+  },
+  {
+    role: 'Teacher / Faculty',
+    label: 'Teacher',
+    subtitle: 'Attendance, marks & syllabus',
+    icon: <UserCheck className="w-4 h-4" />,
+    activeClass: 'bg-[#007d55] text-white shadow-md ring-2 ring-[#007d55]/30',
+    accentText: 'text-[#007d55]',
+  },
+  {
+    role: 'Parent',
+    label: 'Parent',
+    subtitle: 'Student progress & fees',
+    icon: <Users className="w-4 h-4" />,
+    activeClass: 'bg-[#ba1a1a] text-white shadow-md ring-2 ring-[#ba1a1a]/30',
+    accentText: 'text-[#ba1a1a]',
+  },
+  {
+    role: 'Student',
+    label: 'Student',
+    subtitle: 'Grades, notices & calendar',
+    icon: <GraduationCap className="w-4 h-4" />,
+    activeClass: 'bg-[#b78103] text-white shadow-md ring-2 ring-[#b78103]/30',
+    accentText: 'text-[#b78103]',
+  },
+];
+
 export const LoginPortalView: React.FC = () => {
-  const { userRole, setUserRole, institution, showToast, setActiveTab } = useApp();
+  const { login, institution, showToast, isAuthenticated, setActiveTab } = useApp();
 
   const [selectedPortal, setSelectedPortal] = useState<UserRole>('Super Admin');
-  const [identifier, setIdentifier] = useState('+91 9429960782');
-  const [password, setPassword] = useState('125116');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const activeMeta = PORTAL_OPTIONS.find(p => p.role === selectedPortal) || PORTAL_OPTIONS[0];
+  const logoSrc = institution.logoUrl || APP_LOGO_URL;
+
   const handlePortalSwitch = (role: UserRole) => {
     setSelectedPortal(role);
-    setPassword('125116');
+    setPassword('');
+    setShowPassword(false);
     setErrorMessage(null);
-    if (role === 'Super Admin') setIdentifier('admin@edutrack.edu / +919429960782');
-    else if (role === 'Principal') setIdentifier('principal@dpssec4.edu.in / +919876543200');
-    else if (role === 'Teacher / Faculty') setIdentifier('teacher.ramesh@edutrack.edu / +919811223344');
-    else if (role === 'Parent') setIdentifier('parent.ramesh@edutrack.edu / +919822334455');
-    else setIdentifier('student.aarav@edutrack.edu / +919833445566');
   };
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    setIsLoading(true);
 
-    // Accept password 125116 or any role-specific password universally
-    setTimeout(() => {
-      setIsLoading(false);
-      if (password === '125116' || password.includes('125116')) {
-        setUserRole(selectedPortal);
-        showToast(`Successfully logged in as ${selectedPortal}! Welcome to ${institution.shortName}`);
-        setActiveTab('dashboard');
+    if (!identifier.trim()) {
+      setErrorMessage('Please enter your registered mobile number or email ID.');
+      return;
+    }
+
+    if (!password.trim()) {
+      setErrorMessage('Please enter your access password.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const valid = await verifyPortalPassword(selectedPortal, password);
+      if (valid) {
+        login(selectedPortal, identifier.trim());
+        showToast(`Welcome! Signed in to ${selectedPortal} portal.`);
       } else {
-        setErrorMessage('Invalid password. Please enter password: 125116');
-        showToast('Authentication failed: incorrect password', 'error');
+        setErrorMessage('Access denied. Invalid credentials for the selected portal. Contact the system administrator if you need access.');
+        showToast('Authentication failed', 'error');
       }
-    }, 500);
+    } catch {
+      setErrorMessage('Unable to verify credentials right now. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center p-3 sm:p-6 bg-gradient-to-br from-[#f2f3ff] via-[#faf8ff] to-[#e8eeff]">
+    <div className="min-h-screen w-full flex items-center justify-center p-3 sm:p-6 bg-gradient-to-br from-[#e8eeff] via-[#faf8ff] to-[#dce7ff]">
       <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-[#dae2fd] overflow-hidden grid grid-cols-1 md:grid-cols-12">
-        
-        {/* Left Banner / Branding Panel */}
-        <div className="md:col-span-5 bg-gradient-to-br from-[#004ac6] via-[#1e3a8a] to-[#002113] p-6 sm:p-8 text-white flex flex-col justify-between relative overflow-hidden">
-          <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
-          <div className="absolute -left-12 -bottom-12 w-48 h-48 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
+        {/* Left Banner / Frontend App Branding with Uploaded Logo */}
+        <div className="md:col-span-5 bg-gradient-to-br from-[#004ac6] via-[#1e3a8a] to-[#0b1f3a] p-6 sm:p-8 text-white flex flex-col justify-between relative overflow-hidden">
+          <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-white/10 blur-2xl pointer-events-none" />
+          <div className="absolute -left-12 -bottom-12 w-48 h-48 rounded-full bg-sky-400/15 blur-2xl pointer-events-none" />
 
-          <div className="space-y-4 relative z-10">
-            <div className="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shadow-lg border border-white/20">
+          <div className="space-y-4 relative z-10 flex flex-col items-center md:items-start text-center md:text-left">
+            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl bg-white p-1.5 shadow-xl ring-4 ring-white/20 overflow-hidden">
               <img
-                src={institution.logoUrl}
-                alt={institution.shortName}
-                className="w-12 h-12 rounded-xl object-cover"
+                src={logoSrc}
+                alt="Versions AI EduTrack Pro Logo"
+                className="w-full h-full rounded-2xl object-cover"
               />
             </div>
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#bdffdb] bg-emerald-950/40 px-2 py-0.5 rounded-full inline-block mb-1.5">
-                Mobile & Web Secure Portal
+
+            <div className="space-y-1.5">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#bdffdb] bg-white/10 px-2.5 py-1 rounded-full">
+                <ShieldCheck className="w-3 h-3" />
+                Versions AI EduTrack Pro
               </span>
-              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight">{institution.name}</h1>
-              <p className="text-xs text-white/80 mt-1 leading-relaxed">
+              <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight leading-tight">
+                {institution.name}
+              </h1>
+              <p className="text-xs text-white/80 leading-relaxed">
                 {institution.tagline}
               </p>
             </div>
           </div>
 
-          <div className="pt-8 relative z-10 space-y-3">
-            <div className="flex items-center gap-2 text-xs text-white/90">
-              <Sparkles className="w-4 h-4 text-[#bdffdb] shrink-0" />
-              <span>Universal Password Enabled</span>
+          <div className="pt-6 md:pt-8 relative z-10 space-y-2.5 hidden sm:block">
+            <div className="p-3.5 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-white">
+                <Lock className="w-3.5 h-3.5 text-[#bdffdb] shrink-0" />
+                <span>Private Access Control</span>
+              </div>
+              <p className="text-[11px] text-white/80 leading-relaxed">
+                This portal is protected. Administrative controls are restricted exclusively to authorized personnel.
+              </p>
             </div>
-            <div className="p-3 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15 text-[11px] text-white/90">
-              <span className="font-bold block text-white mb-0.5">Quick Login Password:</span>
-              🔑 <code className="bg-black/40 px-1.5 py-0.5 rounded text-amber-300 font-mono font-bold text-xs">125116</code> (For Admin, Principal, Teacher & Parents)
-            </div>
-            <div className="text-[10px] text-white/60">
-              Versions AI EduTrack Pro Mobile Security • Optimized for Smartphones & Tablets
-            </div>
+            <p className="text-[10px] text-white/60">
+              Versions AI EduTrack Pro • Role-Based Secure Access
+            </p>
           </div>
         </div>
 
-        {/* Right Form Panel */}
-        <div className="md:col-span-7 p-6 sm:p-8 flex flex-col justify-between">
+        {/* Right Sign-In Form Panel */}
+        <div className="md:col-span-7 p-5 sm:p-8 flex flex-col justify-between">
           <div className="space-y-5">
-            <div className="border-b border-[#eaedff] pb-3">
-              <h2 className="text-lg sm:text-xl font-bold text-[#131b2e]">Mobile & Portal Sign In</h2>
-              <p className="text-xs text-[#737686]">Select your portal role and sign in with password <strong>125116</strong></p>
+            <div className="border-b border-[#eaedff] pb-3 text-left">
+              <h2 className="text-lg sm:text-xl font-bold text-[#131b2e]">Sign In to Your Portal</h2>
+              <p className="text-xs text-[#737686] mt-0.5">
+                Select your role and enter the credentials provided by your institution.
+              </p>
             </div>
 
-            {/* Portal Switcher Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch('Super Admin')}
-                className={`p-2.5 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all ${
-                  selectedPortal === 'Super Admin'
-                    ? 'bg-[#004ac6] text-white shadow-md ring-2 ring-[#004ac6]/30'
-                    : 'bg-[#f2f3ff] text-[#434655] hover:bg-[#eaedff]'
-                }`}
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-                <span>Admin</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch('Principal')}
-                className={`p-2.5 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all ${
-                  selectedPortal === 'Principal'
-                    ? 'bg-[#1e3a8a] text-white shadow-md ring-2 ring-[#1e3a8a]/30'
-                    : 'bg-[#f2f3ff] text-[#434655] hover:bg-[#eaedff]'
-                }`}
-              >
-                <Building2 className="w-4 h-4" />
-                <span>Principal</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch('Teacher / Faculty')}
-                className={`p-2.5 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all ${
-                  selectedPortal === 'Teacher / Faculty'
-                    ? 'bg-[#007d55] text-white shadow-md ring-2 ring-[#007d55]/30'
-                    : 'bg-[#f2f3ff] text-[#434655] hover:bg-[#eaedff]'
-                }`}
-              >
-                <UserCheck className="w-4 h-4" />
-                <span>Teacher</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch('Parent')}
-                className={`p-2.5 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all ${
-                  selectedPortal === 'Parent'
-                    ? 'bg-[#ba1a1a] text-white shadow-md ring-2 ring-[#ba1a1a]/30'
-                    : 'bg-[#f2f3ff] text-[#434655] hover:bg-[#eaedff]'
-                }`}
-              >
-                <Users className="w-4 h-4" />
-                <span>Parent</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handlePortalSwitch('Student')}
-                className={`p-2.5 rounded-2xl text-xs font-bold flex flex-col items-center justify-center gap-1.5 transition-all ${
-                  selectedPortal === 'Student'
-                    ? 'bg-[#b78103] text-white shadow-md ring-2 ring-[#b78103]/30'
-                    : 'bg-[#f2f3ff] text-[#434655] hover:bg-[#eaedff]'
-                }`}
-              >
-                <GraduationCap className="w-4 h-4" />
-                <span>Student</span>
-              </button>
+            {/* Portal Role Tabs */}
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2">
+              {PORTAL_OPTIONS.map(option => {
+                const isSelected = selectedPortal === option.role;
+                return (
+                  <button
+                    key={option.role}
+                    type="button"
+                    onClick={() => handlePortalSwitch(option.role)}
+                    className={`p-2.5 rounded-2xl text-[11px] sm:text-xs font-bold flex flex-col items-center justify-center gap-1 transition-all active:scale-95 ${
+                      isSelected
+                        ? option.activeClass
+                        : 'bg-[#f2f3ff] text-[#434655] hover:bg-[#eaedff]'
+                    }`}
+                  >
+                    {option.icon}
+                    <span>{option.label}</span>
+                  </button>
+                );
+              })}
             </div>
 
-            <form onSubmit={handleLoginSubmit} className="space-y-4 pt-2">
+            {/* Admin Restricted Notice */}
+            {selectedPortal === 'Super Admin' ? (
+              <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
+                <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <span className="leading-snug">
+                  <strong>Admin Access Restricted:</strong> Only selected authorized administrators may sign in to this portal.
+                </span>
+              </div>
+            ) : (
+              <div className="text-[11px] text-[#5f6377] font-medium px-1">
+                {activeMeta.label} Portal — {activeMeta.subtitle}
+              </div>
+            )}
+
+            <form onSubmit={handleLoginSubmit} autoComplete="off" className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-[#131b2e] uppercase tracking-wider block">
-                  Mobile Number / Email ID *
+                <label className="text-[11px] font-bold text-[#131b2e] uppercase tracking-wider block">
+                  Mobile Number / Email ID
                 </label>
                 <div className="relative">
                   <Smartphone className="w-4 h-4 text-[#737686] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
+                    autoComplete="username"
                     value={identifier}
-                    onChange={e => setIdentifier(e.target.value)}
-                    placeholder="+91 9429960782 or email..."
-                    className="w-full h-11 pl-10 pr-4 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#131b2e] focus:bg-white focus:ring-2 focus:ring-[#004ac6]/20 outline-none transition-all"
+                    onChange={e => {
+                      setIdentifier(e.target.value);
+                      setErrorMessage(null);
+                    }}
+                    placeholder="Enter registered email or mobile number"
+                    className="w-full h-11 pl-10 pr-4 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white focus:ring-2 focus:ring-[#004ac6]/20 outline-none transition-all"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-[#131b2e] uppercase tracking-wider block">
-                    Security Password *
-                  </label>
-                  <span className="text-[11px] font-mono text-[#004ac6] bg-[#dbe1ff] px-2 py-0.5 rounded font-bold">
-                    Password: 125116
-                  </span>
-                </div>
+                <label className="text-[11px] font-bold text-[#131b2e] uppercase tracking-wider block">
+                  Access Password
+                </label>
                 <div className="relative">
-                  <Key className="w-4 h-4 text-[#737686] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <KeyRound className="w-4 h-4 text-[#737686] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     required
-                    placeholder="Enter password (125116)..."
+                    autoComplete="current-password"
                     value={password}
                     onChange={e => {
                       setPassword(e.target.value);
                       setErrorMessage(null);
                     }}
-                    className="w-full h-11 pl-10 pr-4 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#131b2e] focus:bg-white focus:ring-2 focus:ring-[#004ac6]/20 outline-none transition-all"
+                    placeholder="Enter your access password"
+                    className="w-full h-11 pl-10 pr-11 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white focus:ring-2 focus:ring-[#004ac6]/20 outline-none transition-all"
                   />
+                  <button
+                    type="button"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    onClick={() => setShowPassword(prev => !prev)}
+                    className="w-8 h-8 flex items-center justify-center rounded-lg text-[#737686] hover:bg-[#eaedff] hover:text-[#131b2e] absolute right-1.5 top-1/2 -translate-y-1/2 transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
 
@@ -224,32 +273,34 @@ export const LoginPortalView: React.FC = () => {
                 </div>
               )}
 
-              <div className="pt-3">
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="w-full h-12 bg-gradient-to-r from-[#004ac6] via-[#1e3a8a] to-[#002113] text-white rounded-2xl text-xs font-bold shadow-lg hover:opacity-95 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-[#bdffdb]" />
-                  <span>{isLoading ? 'Verifying...' : `Sign In to ${selectedPortal} Portal`}</span>
-                  <ArrowRight className="w-4 h-4 ml-1" />
-                </button>
-              </div>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full h-12 bg-gradient-to-r from-[#004ac6] via-[#1e3a8a] to-[#0b1f3a] text-white rounded-2xl text-xs font-bold shadow-lg hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60"
+              >
+                <CheckCircle2 className="w-4 h-4 text-[#bdffdb]" />
+                <span>{isLoading ? 'Verifying Access...' : `Sign In as ${activeMeta.label}`}</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
             </form>
           </div>
 
-          <div className="pt-6 border-t border-[#eaedff] flex items-center justify-between text-xs text-[#737686]">
-            <span>Active Portal: <strong className="text-[#004ac6]">{selectedPortal}</strong></span>
-            <button
-              type="button"
-              onClick={() => setActiveTab('dashboard')}
-              className="font-bold text-[#004ac6] hover:underline"
-            >
-              Skip to Dashboard &rarr;
-            </button>
+          <div className="pt-5 mt-5 border-t border-[#eaedff] flex items-center justify-between gap-2 text-[11px] text-[#737686]">
+            <span className="flex items-center gap-1.5">
+              <Lock className="w-3.5 h-3.5 text-[#004ac6]" />
+              <span>Protected Institutional Access</span>
+            </span>
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('dashboard')}
+                className="font-bold text-[#004ac6] hover:underline"
+              >
+                Back to Dashboard
+              </button>
+            )}
           </div>
         </div>
-
       </div>
     </div>
   );

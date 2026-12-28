@@ -27,7 +27,7 @@ import {
   BroadcastGroup,
 } from '../types';
 import { INITIAL_STUDENTS, INITIAL_TEACHERS, INITIAL_SYLLABUS, INITIAL_WEBHOOK_LOGS, INITIAL_FACULTY_LOGS } from '../data/mockData';
-import { DEFAULT_INSTITUTION, CLIENT_PRESETS } from '../data/brandingPresets';
+import { APP_LOGO_URL, DEFAULT_INSTITUTION, CLIENT_PRESETS } from '../data/brandingPresets';
 import { INITIAL_CLASSES, INITIAL_SUBJECTS } from '../data/classesAndSubjectsData';
 import {
   INITIAL_FEE_STRUCTURES,
@@ -57,6 +57,11 @@ interface AppContextType {
   setIsDrawerOpen: (open: boolean) => void;
   userRole: UserRole;
   setUserRole: (role: UserRole) => void;
+  isAuthenticated: boolean;
+  loggedInUser: string;
+  hasAdminAccess: boolean;
+  login: (role: UserRole, identifier: string) => void;
+  logout: () => void;
   academicSession: string;
   setAcademicSession: (session: string) => void;
   themeMode: string;
@@ -293,7 +298,62 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('dashboard');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [userRole, setUserRole] = useState<UserRole>('Super Admin');
+  const [userRole, setUserRoleState] = useState<UserRole>(() => {
+    try {
+      const saved = localStorage.getItem('versions_ai_edutrack_role') as UserRole | null;
+      if (saved && ['Super Admin', 'Principal', 'Teacher / Faculty', 'Parent', 'Student'].includes(saved)) {
+        return saved;
+      }
+      return 'Parent';
+    } catch {
+      return 'Parent';
+    }
+  });
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('versions_ai_edutrack_auth') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [loggedInUser, setLoggedInUser] = useState<string>(() => {
+    try {
+      return localStorage.getItem('versions_ai_edutrack_user') || '';
+    } catch {
+      return '';
+    }
+  });
+  const setUserRole = (role: UserRole) => {
+    setUserRoleState(role);
+    try {
+      localStorage.setItem('versions_ai_edutrack_role', role);
+    } catch {}
+  };
+  const login = (role: UserRole, identifier: string) => {
+    setUserRoleState(role);
+    setLoggedInUser(identifier.trim());
+    setIsAuthenticated(true);
+    setActiveTab('dashboard');
+    setIsLoginModalOpen(false);
+    try {
+      localStorage.setItem('versions_ai_edutrack_auth', 'true');
+      localStorage.setItem('versions_ai_edutrack_role', role);
+      localStorage.setItem('versions_ai_edutrack_user', identifier.trim());
+    } catch {}
+  };
+  const logout = () => {
+    setIsAuthenticated(false);
+    setLoggedInUser('');
+    setIsDrawerOpen(false);
+    setIsLoginModalOpen(false);
+    setActiveTab('dashboard');
+    try {
+      localStorage.removeItem('versions_ai_edutrack_auth');
+      localStorage.removeItem('versions_ai_edutrack_user');
+    } catch {}
+    showToast('Signed out safely. Please log in to continue.');
+  };
+  const hasAdminAccess = isAuthenticated && userRole === 'Super Admin';
   const [academicSession, setAcademicSession] = useState('2026 - 2027 (Annual Session)');
   const [isApkModalOpen, setIsApkModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -345,7 +405,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [institutions, setInstitutions] = useState<InstitutionProfile[]>(() => {
     try {
       const saved = localStorage.getItem('edutrack_institutions_list');
-      return saved ? JSON.parse(saved) : CLIENT_PRESETS;
+      if (!saved) return CLIENT_PRESETS;
+      const parsed: InstitutionProfile[] = JSON.parse(saved);
+      if (!Array.isArray(parsed) || parsed.length === 0) return CLIENT_PRESETS;
+      // Ensure legacy placeholder stock logos are migrated to the uploaded app logo
+      return parsed.map(inst =>
+        !inst.logoUrl || inst.logoUrl.includes('images.unsplash.com')
+          ? { ...inst, logoUrl: APP_LOGO_URL }
+          : inst
+      );
     } catch {
       return CLIENT_PRESETS;
     }
@@ -1827,6 +1895,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsDrawerOpen,
         userRole,
         setUserRole,
+        isAuthenticated,
+        loggedInUser,
+        hasAdminAccess,
+        login,
+        logout,
         academicSession,
         setAcademicSession,
 

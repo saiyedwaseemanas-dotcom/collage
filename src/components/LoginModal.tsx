@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
+import { APP_LOGO_URL } from '../data/brandingPresets';
+import { verifyPortalPassword } from '../utils/auth';
 import {
-  Key,
-  ShieldCheck,
+  KeyRound,
   UserCheck,
   GraduationCap,
   Users,
@@ -13,56 +14,77 @@ import {
   X,
   AlertCircle,
   Smartphone,
+  ShieldAlert,
+  Eye,
+  EyeOff,
+  Lock,
 } from 'lucide-react';
 
 export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
-  const { userRole, setUserRole, institution, showToast } = useApp();
+  const { userRole, login, institution, showToast } = useApp();
 
-  const [selectedPortal, setSelectedPortal] = useState<UserRole>(userRole || 'Super Admin');
-  const [identifier, setIdentifier] = useState('+91 9429960782');
-  const [password, setPassword] = useState('125116');
+  const [selectedPortal, setSelectedPortal] = useState<UserRole>(userRole || 'Parent');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
+  const logoSrc = institution.logoUrl || APP_LOGO_URL;
+
   const handlePortalSelect = (role: UserRole) => {
     setSelectedPortal(role);
-    setPassword('125116');
+    setPassword('');
+    setShowPassword(false);
     setErrorMessage(null);
-    if (role === 'Super Admin') setIdentifier('+91 9429960782');
-    else if (role === 'Principal') setIdentifier('+91 9876543200');
-    else if (role === 'Teacher / Faculty') setIdentifier('+91 9811223344');
-    else if (role === 'Parent') setIdentifier('+91 9822334455');
-    else setIdentifier('+91 9833445566');
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    setIsLoading(true);
 
-    setTimeout(() => {
-      setIsLoading(false);
-      if (password === '125116' || password.includes('125116')) {
-        setUserRole(selectedPortal);
-        showToast(`Successfully logged in as ${selectedPortal}!`);
+    if (!identifier.trim()) {
+      setErrorMessage('Please enter your registered mobile number or email ID.');
+      return;
+    }
+
+    if (!password.trim()) {
+      setErrorMessage('Please enter your access password.');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const valid = await verifyPortalPassword(selectedPortal, password);
+      if (valid) {
+        login(selectedPortal, identifier.trim());
+        showToast(`Signed in as ${selectedPortal}.`);
+        setPassword('');
         onClose();
       } else {
-        setErrorMessage('Invalid password. Please enter 125116');
-        showToast('Authentication failed: Incorrect password', 'error');
+        setErrorMessage('Access denied. Invalid credentials for the selected portal.');
+        showToast('Authentication failed', 'error');
       }
-    }, 400);
+    } catch {
+      setErrorMessage('Unable to verify credentials right now. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-200"
+      onClick={onClose}
+    >
       <div
         className="bg-white w-full max-w-md rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left flex flex-col my-auto max-h-[96vh]"
         onClick={e => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="bg-gradient-to-r from-[#004ac6] via-[#1e3a8a] to-[#002113] text-white p-5 sm:p-6 text-center relative shrink-0">
+        {/* Header with Uploaded App Logo */}
+        <div className="bg-gradient-to-r from-[#004ac6] via-[#1e3a8a] to-[#0b1f3a] text-white p-5 sm:p-6 text-center relative shrink-0">
           <button
             type="button"
             onClick={onClose}
@@ -71,18 +93,22 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
           >
             <X className="w-4 h-4" />
           </button>
-          <div className="w-14 h-14 mx-auto mb-2 rounded-2xl bg-white/15 backdrop-blur-md flex items-center justify-center shadow-inner">
-            <ShieldCheck className="w-8 h-8 text-[#bdffdb]" />
+          <div className="w-16 h-16 mx-auto mb-2.5 rounded-2xl bg-white p-1 shadow-lg ring-2 ring-white/25 overflow-hidden">
+            <img
+              src={logoSrc}
+              alt="Versions AI EduTrack Pro"
+              className="w-full h-full rounded-xl object-cover"
+            />
           </div>
-          <h3 className="font-bold text-lg sm:text-xl">{institution.shortName} Mobile Sign In</h3>
-          <p className="text-xs text-white/80 mt-1">Universal Password: <strong>125116</strong></p>
+          <h3 className="font-bold text-lg sm:text-xl">Switch Portal Account</h3>
+          <p className="text-xs text-white/80 mt-0.5">Versions AI EduTrack Pro • Secure Sign In</p>
         </div>
 
         {/* Portal Switcher & Form */}
         <div className="p-4 sm:p-6 space-y-4 overflow-y-auto">
           <div className="space-y-1.5">
             <label className="text-[10px] font-bold uppercase text-[#737686] block">Select Portal Role</label>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 bg-[#f2f3ff] p-1.5 rounded-2xl border border-[#dae2fd]">
+            <div className="grid grid-cols-3 sm:grid-cols-5 gap-1.5 bg-[#f2f3ff] p-1.5 rounded-2xl border border-[#dae2fd]">
               <button
                 type="button"
                 onClick={() => handlePortalSelect('Super Admin')}
@@ -140,42 +166,57 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
             </div>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-3.5 text-xs">
+          {selectedPortal === 'Super Admin' && (
+            <div className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[11px]">
+              <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>Authorized administrators only.</span>
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} autoComplete="off" className="space-y-3.5 text-xs">
             <div className="space-y-1">
-              <label className="font-bold uppercase text-[10px] text-[#737686]">Mobile Number / ID *</label>
+              <label className="font-bold uppercase text-[10px] text-[#737686]">Mobile Number / Email ID</label>
               <div className="relative">
                 <Smartphone className="w-4 h-4 text-[#737686] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
+                  autoComplete="username"
                   value={identifier}
-                  onChange={e => setIdentifier(e.target.value)}
-                  placeholder="Enter mobile number..."
-                  className="w-full h-10 pl-9 pr-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#131b2e] focus:bg-white outline-none"
+                  onChange={e => {
+                    setIdentifier(e.target.value);
+                    setErrorMessage(null);
+                  }}
+                  placeholder="Enter registered email or mobile"
+                  className="w-full h-10 pl-9 pr-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white outline-none"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <label className="font-bold uppercase text-[10px] text-[#737686]">Password *</label>
-                <span className="text-[10px] font-mono text-[#004ac6] bg-[#dbe1ff] px-1.5 py-0.5 rounded">
-                  Password: 125116
-                </span>
-              </div>
+              <label className="font-bold uppercase text-[10px] text-[#737686]">Access Password</label>
               <div className="relative">
-                <Key className="w-4 h-4 text-[#737686] absolute left-3 top-1/2 -translate-y-1/2" />
+                <KeyRound className="w-4 h-4 text-[#737686] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder="Enter 125116..."
+                  autoComplete="current-password"
+                  placeholder="Enter your access password"
                   value={password}
                   onChange={e => {
                     setPassword(e.target.value);
                     setErrorMessage(null);
                   }}
-                  className="w-full h-10 pl-9 pr-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#131b2e] focus:bg-white outline-none"
+                  className="w-full h-10 pl-9 pr-10 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white outline-none"
                 />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword(prev => !prev)}
+                  className="w-7 h-7 flex items-center justify-center rounded-lg text-[#737686] hover:bg-[#eaedff] absolute right-1.5 top-1/2 -translate-y-1/2"
+                >
+                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                </button>
               </div>
             </div>
 
@@ -200,15 +241,14 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                 className="flex-1 h-10 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white font-bold rounded-xl shadow-md active:scale-95 transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>{isLoading ? 'Verifying...' : `Login as ${selectedPortal}`}</span>
+                <span>{isLoading ? 'Verifying...' : 'Sign In'}</span>
               </button>
             </div>
           </form>
 
-          <div className="pt-2 border-t border-[#eaedff] text-center">
-            <span className="text-[10px] text-[#737686] block">
-              Versions AI EduTrack Mobile Security • Password: 125116
-            </span>
+          <div className="pt-2 border-t border-[#eaedff] flex items-center justify-center gap-1.5 text-[10px] text-[#737686]">
+            <Lock className="w-3 h-3 text-[#004ac6]" />
+            <span>Protected Institutional Access • Versions AI EduTrack Pro</span>
           </div>
         </div>
       </div>
