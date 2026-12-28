@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/html2canvas-DjKOswNr.js","assets/rolldown-runtime-DC62tzP2.js","assets/index.es-QYWKjcmH.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/html2canvas-DjKOswNr.js","assets/rolldown-runtime-DC62tzP2.js","assets/index.es-WEbwMaSg.js"])))=>i.map(i=>d[i]);
 import { n as __exportAll, r as __toESM, t as __commonJSMin } from "./rolldown-runtime-DC62tzP2.js";
 //#region \0vite/modulepreload-polyfill.js
 (function polyfill() {
@@ -13915,6 +13915,95 @@ var CLASS_TIMETABLE = [
 ];
 //#endregion
 //#region src/utils/auth.ts
+async function fetchAuthSetupStatus() {
+	try {
+		const res = await fetch("/api/auth/setup-status");
+		const data = await res.json().catch(() => null);
+		if (!res.ok || !data?.success) return null;
+		return {
+			adminEnvConfigured: Boolean(data.adminEnvConfigured),
+			adminClaimed: Boolean(data.adminClaimed),
+			needsAdminSetup: Boolean(data.needsAdminSetup),
+			envRoles: data.envRoles || {
+				"Super Admin": false,
+				Principal: false,
+				"Teacher / Faculty": false,
+				Parent: false,
+				Student: false
+			},
+			customRoles: data.customRoles || {
+				"Super Admin": false,
+				Principal: false,
+				"Teacher / Faculty": false,
+				Parent: false,
+				Student: false
+			}
+		};
+	} catch {
+		return null;
+	}
+}
+async function setupFirstAdminWithServer(params) {
+	try {
+		const res = await fetch("/api/auth/setup-admin", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				identifier: params.identifier.trim(),
+				password: params.password,
+				confirmPassword: params.confirmPassword,
+				portalPasswords: params.portalPasswords
+			})
+		});
+		const data = await res.json().catch(() => ({}));
+		if (res.ok && data?.success && data?.token) return {
+			ok: true,
+			token: data.token,
+			role: data.user?.role || "Super Admin",
+			identifier: data.user?.identifier || params.identifier.trim(),
+			permissions: data.permissions || getRolePermissions("Super Admin"),
+			setupStatus: data.setupStatus
+		};
+		return {
+			ok: false,
+			error: data?.error || "Unable to complete admin password setup."
+		};
+	} catch {
+		return {
+			ok: false,
+			error: "Unable to reach the authentication server. Please try again."
+		};
+	}
+}
+async function updateRolePasswordOnServer(token, role, password) {
+	try {
+		const res = await fetch("/api/auth/role-passwords", {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${token}`,
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify({
+				role,
+				password
+			})
+		});
+		const data = await res.json().catch(() => ({}));
+		if (res.ok && data?.success) return {
+			ok: true,
+			setupStatus: data.setupStatus
+		};
+		return {
+			ok: false,
+			error: data?.error || "Failed to update portal password."
+		};
+	} catch {
+		return {
+			ok: false,
+			error: "Network error while updating portal password."
+		};
+	}
+}
 async function loginWithServer(role, identifier, password) {
 	try {
 		const res = await fetch("/api/auth/login", {
@@ -13954,4904 +14043,152 @@ async function logoutFromServer(token) {
 		});
 	} catch {}
 }
-//#endregion
-//#region node_modules/react/cjs/react-jsx-runtime.production.js
-/**
-* @license React
-* react-jsx-runtime.production.js
-*
-* Copyright (c) Meta Platforms, Inc. and affiliates.
-*
-* This source code is licensed under the MIT license found in the
-* LICENSE file in the root directory of this source tree.
-*/
-var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
-	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
-	var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
-	function jsxProd(type, config, maybeKey) {
-		var key = null;
-		void 0 !== maybeKey && (key = "" + maybeKey);
-		void 0 !== config.key && (key = "" + config.key);
-		if ("key" in config) {
-			maybeKey = {};
-			for (var propName in config) "key" !== propName && (maybeKey[propName] = config[propName]);
-		} else maybeKey = config;
-		config = maybeKey.ref;
+async function fetchServerAttendanceRecords(token) {
+	if (!token) return null;
+	try {
+		const res = await fetch("/api/attendance/records", { headers: { Authorization: `Bearer ${token}` } });
+		if (!res.ok) return null;
+		const data = await res.json();
+		if (!data?.success) return null;
 		return {
-			$$typeof: REACT_ELEMENT_TYPE,
-			type,
-			key,
-			ref: void 0 !== config ? config : null,
-			props: maybeKey
+			students: data.students || {},
+			studentMonthlyDb: data.studentMonthlyDb || {},
+			teachers: data.teachers || {},
+			workingDayOverrides: data.workingDayOverrides || {}
 		};
+	} catch {
+		return null;
 	}
-	exports.Fragment = REACT_FRAGMENT_TYPE;
-	exports.jsx = jsxProd;
-	exports.jsxs = jsxProd;
-}));
-//#endregion
-//#region \0vite/preload-helper.js
-var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
-	module.exports = require_react_jsx_runtime_production();
-})))();
-var scriptRel = "modulepreload";
-var assetsURL = function(dep) {
-	return "/" + dep;
-};
-var seen = {};
-var __vitePreload = function preload(baseModule, deps, importerUrl) {
-	let promise = Promise.resolve();
-	if (deps && deps.length > 0) {
-		const links = document.getElementsByTagName("link");
-		const cspNonceMeta = document.querySelector("meta[property=csp-nonce]");
-		const cspNonce = cspNonceMeta?.nonce || cspNonceMeta?.getAttribute("nonce");
-		function allSettled(promises) {
-			return Promise.all(promises.map((p) => Promise.resolve(p).then((value) => ({
-				status: "fulfilled",
-				value
-			}), (reason) => ({
-				status: "rejected",
-				reason
-			}))));
-		}
-		function importMetaResolve(specifier) {
-			if (import.meta.resolve) return import.meta.resolve(specifier);
-			return new URL(
-				specifier,
-				/** #__KEEP__ */
-				import.meta.url
-			).href;
-		}
-		promise = allSettled(deps.map((dep) => {
-			dep = assetsURL(dep, importerUrl);
-			dep = importMetaResolve(dep);
-			if (dep in seen) return;
-			seen[dep] = true;
-			const isCss = dep.endsWith(".css");
-			for (let i = links.length - 1; i >= 0; i--) {
-				const link = links[i];
-				if (link.href === dep && (!isCss || link.rel === "stylesheet")) return;
-			}
-			const link = document.createElement("link");
-			link.rel = isCss ? "stylesheet" : scriptRel;
-			if (!isCss) link.as = "script";
-			link.crossOrigin = "";
-			link.href = dep;
-			if (cspNonce) link.setAttribute("nonce", cspNonce);
-			document.head.appendChild(link);
-			if (isCss) return new Promise((res, rej) => {
-				link.addEventListener("load", res);
-				link.addEventListener("error", () => rej(/* @__PURE__ */ new Error(`Unable to preload CSS for ${dep}`)));
-			});
-		}).filter((p) => p !== void 0));
-	}
-	function handlePreloadError(err) {
-		const e = new Event("vite:preloadError", { cancelable: true });
-		e.payload = err;
-		window.dispatchEvent(e);
-		if (!e.defaultPrevented) throw err;
-	}
-	return promise.then((res) => {
-		for (const item of res || []) {
-			if (item.status !== "rejected") continue;
-			handlePreloadError(item.reason);
-		}
-		return baseModule().catch(handlePreloadError);
-	});
-};
-//#endregion
-//#region src/context/AppContext.tsx
-var AppContext = (0, import_react.createContext)(void 0);
-var AppProvider = ({ children }) => {
-	const [activeTab, setActiveTab] = (0, import_react.useState)("dashboard");
-	const [isDrawerOpen, setIsDrawerOpen] = (0, import_react.useState)(false);
-	const [userRole, setUserRoleState] = (0, import_react.useState)("Student");
-	const [sessionRole, setSessionRole] = (0, import_react.useState)(null);
-	const [authToken, setAuthToken] = (0, import_react.useState)(null);
-	const [isAuthenticated, setIsAuthenticated] = (0, import_react.useState)(false);
-	const [loggedInUser, setLoggedInUser] = (0, import_react.useState)("");
-	const [serverPermissions, setServerPermissions] = (0, import_react.useState)(null);
-	const [portalSection, setPortalSection] = (0, import_react.useState)("overview");
-	const permissions = (0, import_react.useMemo)(() => {
-		const activePerms = getRolePermissions(userRole);
-		if (!isAuthenticated || !serverPermissions) return getRolePermissions("Student");
-		const keys = Object.keys(activePerms);
-		const effective = { ...activePerms };
-		keys.forEach((k) => {
-			if (k === "readOnly") effective.readOnly = activePerms.readOnly || serverPermissions.readOnly;
-			else effective[k] = Boolean(activePerms[k] && serverPermissions[k]);
-		});
-		return effective;
-	}, [
-		isAuthenticated,
-		userRole,
-		serverPermissions
-	]);
-	const isReadOnly = !isAuthenticated || permissions.readOnly || isViewOnlyRole(userRole);
-	const isSuperAdminSession = isAuthenticated && sessionRole === "Super Admin";
-	const hasAdminAccess = isSuperAdminSession && userRole === "Super Admin";
-	const assertCan = (permKey, actionLabel) => {
-		if (!isAuthenticated || permissions.readOnly || !permissions[permKey]) {
-			showToast(`Permission denied: ${userRole} accounts cannot ${actionLabel}.`, "error");
-			return false;
-		}
-		return true;
-	};
-	const setUserRole = (role) => {
-		if (!isAuthenticated || sessionRole !== "Super Admin") {
-			showToast("Permission denied: Only Super Admin can switch role previews.", "error");
-			return;
-		}
-		setUserRoleState(role);
-		setPortalSection("overview");
-		setActiveTab("dashboard");
-	};
-	const login = (role, identifier, token, permsFromServer) => {
-		setUserRoleState(role);
-		setSessionRole(role);
-		setAuthToken(token || null);
-		setServerPermissions(permsFromServer || getRolePermissions(role));
-		setLoggedInUser(identifier.trim());
-		setIsAuthenticated(true);
-		setPortalSection("overview");
-		setActiveTab("dashboard");
-		setIsLoginModalOpen(false);
-	};
-	const logout = () => {
-		const tokenToRevoke = authToken;
-		setIsAuthenticated(false);
-		setAuthToken(null);
-		setSessionRole(null);
-		setServerPermissions(null);
-		setUserRoleState("Student");
-		setLoggedInUser("");
-		setPortalSection("overview");
-		setIsDrawerOpen(false);
-		setIsLoginModalOpen(false);
-		setActiveTab("dashboard");
-		try {
-			localStorage.removeItem("versions_ai_edutrack_auth");
-			localStorage.removeItem("versions_ai_edutrack_user");
-			localStorage.removeItem("versions_ai_edutrack_role");
-		} catch {}
-		logoutFromServer(tokenToRevoke);
-		showToast("Signed out safely. Please log in to continue.");
-	};
-	const [academicSession, setAcademicSession] = (0, import_react.useState)("2026 - 2027 (Annual Session)");
-	const [isApkModalOpen, setIsApkModalOpen] = (0, import_react.useState)(false);
-	const [isLoginModalOpen, setIsLoginModalOpen] = (0, import_react.useState)(false);
-	const [themeMode, setThemeModeState] = (0, import_react.useState)(() => {
-		try {
-			return localStorage.getItem("versions_ai_edutrack_theme") || "light";
-		} catch {
-			return "light";
-		}
-	});
-	const setThemeMode = (mode) => {
-		setThemeModeState(mode);
-		try {
-			localStorage.setItem("versions_ai_edutrack_theme", mode);
-		} catch {}
-		showToast(`Theme updated to ${mode.toUpperCase()} mode!`);
-	};
-	const [academicSessions, setAcademicSessions] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edumanager_academic_sessions");
-			return saved ? JSON.parse(saved) : INITIAL_ACADEMIC_SESSIONS;
-		} catch {
-			return INITIAL_ACADEMIC_SESSIONS;
-		}
-	});
-	const [activeAcademicYear, setActiveAcademicYearState] = (0, import_react.useState)(() => {
-		try {
-			return localStorage.getItem("edumanager_active_academic_year") || "2026-2027";
-		} catch {
-			return "2026-2027";
-		}
-	});
-	const [isAcademicSessionModalOpen, setIsAcademicSessionModalOpen] = (0, import_react.useState)(false);
-	const setActiveAcademicYear = (year) => {
-		setActiveAcademicYearState(year);
-		setAcademicSession(`${year} (Annual Session)`);
-		localStorage.setItem("edumanager_active_academic_year", year);
-		showToast(`Switched active academic session to ${year}! All data filtered.`);
-	};
-	const [institutions, setInstitutions] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_institutions_list");
-			if (!saved) return CLIENT_PRESETS;
-			const parsed = JSON.parse(saved);
-			if (!Array.isArray(parsed) || parsed.length === 0) return CLIENT_PRESETS;
-			return parsed.map((inst) => !inst.logoUrl || inst.logoUrl.includes("images.unsplash.com") ? {
-				...inst,
-				logoUrl: APP_LOGO_URL
-			} : inst);
-		} catch {
-			return CLIENT_PRESETS;
-		}
-	});
-	const [activeInstitutionId, setActiveInstitutionId] = (0, import_react.useState)(() => {
-		try {
-			return localStorage.getItem("edutrack_active_institution_id") || DEFAULT_INSTITUTION.id;
-		} catch {
-			return DEFAULT_INSTITUTION.id;
-		}
-	});
-	const institution = (0, import_react.useMemo)(() => {
-		return institutions.find((inst) => inst.id === activeInstitutionId) || institutions[0] || DEFAULT_INSTITUTION;
-	}, [institutions, activeInstitutionId]);
-	const [classes, setClasses] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_classes_list");
-			return saved ? JSON.parse(saved) : INITIAL_CLASSES;
-		} catch {
-			return INITIAL_CLASSES;
-		}
-	});
-	const [selectedClass, setSelectedClass] = (0, import_react.useState)("Class 10-A");
-	const [isClassModalOpen, setIsClassModalOpen] = (0, import_react.useState)(false);
-	const [subjects, setSubjects] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_subjects_list");
-			return saved ? JSON.parse(saved) : INITIAL_SUBJECTS;
-		} catch {
-			return INITIAL_SUBJECTS;
-		}
-	});
-	const [selectedSubject, setSelectedSubject] = (0, import_react.useState)("Mathematics");
-	const [isSubjectModalOpen, setIsSubjectModalOpen] = (0, import_react.useState)(false);
-	const [students, setStudents] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_students");
-			return saved ? JSON.parse(saved) : INITIAL_STUDENTS;
-		} catch {
-			return INITIAL_STUDENTS;
-		}
-	});
-	const [todayDateStr, setTodayDateStr] = (0, import_react.useState)(() => getLocalTodayDateStr());
-	const [selectedAttendanceDate, setSelectedAttendanceDate] = (0, import_react.useState)(() => getLocalTodayDateStr());
-	const currentDateLabel = (0, import_react.useMemo)(() => formatAttendanceDateLabel(selectedAttendanceDate, todayDateStr), [selectedAttendanceDate, todayDateStr]);
-	(0, import_react.useEffect)(() => {
-		const syncCalendarDate = () => {
-			const latest = getLocalTodayDateStr();
-			setTodayDateStr((prevToday) => {
-				if (prevToday !== latest) {
-					setSelectedAttendanceDate((prevSel) => prevSel === prevToday ? latest : prevSel);
-					return latest;
-				}
-				return prevToday;
-			});
-		};
-		const intervalId = window.setInterval(syncCalendarDate, 6e4);
-		window.addEventListener("focus", syncCalendarDate);
-		document.addEventListener("visibilitychange", syncCalendarDate);
-		return () => {
-			window.clearInterval(intervalId);
-			window.removeEventListener("focus", syncCalendarDate);
-			document.removeEventListener("visibilitychange", syncCalendarDate);
-		};
-	}, []);
-	const [filterDefaultersOnly, setFilterDefaultersOnly] = (0, import_react.useState)(false);
-	const [selectedExam, setSelectedExam] = (0, import_react.useState)("UT-2");
-	const [teachers, setTeachers] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_teachers");
-			return saved ? JSON.parse(saved) : INITIAL_TEACHERS;
-		} catch {
-			return INITIAL_TEACHERS;
-		}
-	});
-	const [facultyAttendanceLogs, setFacultyAttendanceLogs] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_faculty_attendance_logs");
-			return saved ? JSON.parse(saved) : INITIAL_FACULTY_LOGS;
-		} catch {
-			return INITIAL_FACULTY_LOGS;
-		}
-	});
-	const [selectedFacultyForSlip, setSelectedFacultyForSlip] = (0, import_react.useState)(null);
-	const [studentAttendanceHistory, setStudentAttendanceHistory] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_student_attendance_history");
-			if (saved) return JSON.parse(saved);
-		} catch {}
-		const today = getLocalTodayDateStr();
-		const seed = {};
-		INITIAL_STUDENTS.forEach((s) => {
-			seed[s.id] = s.todayStatus;
-		});
-		return { [today]: seed };
-	});
-	const [lastSavedAt, setLastSavedAt] = (0, import_react.useState)(() => {
-		try {
-			return localStorage.getItem("edutrack_last_saved_at");
-		} catch {
-			return null;
-		}
-	});
-	const [syllabus, setSyllabus] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_syllabus");
-			return saved ? JSON.parse(saved) : INITIAL_SYLLABUS;
-		} catch {
-			return INITIAL_SYLLABUS;
-		}
-	});
-	const [feeStructures, setFeeStructures] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_fee_structures");
-			return saved ? JSON.parse(saved) : INITIAL_FEE_STRUCTURES;
-		} catch {
-			return INITIAL_FEE_STRUCTURES;
-		}
-	});
-	const [studentFees, setStudentFees] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_student_fees");
-			return saved ? JSON.parse(saved) : INITIAL_STUDENT_FEES;
-		} catch {
-			return INITIAL_STUDENT_FEES;
-		}
-	});
-	const [feeTransactions, setFeeTransactions] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_fee_transactions");
-			return saved ? JSON.parse(saved) : INITIAL_FEE_TRANSACTIONS;
-		} catch {
-			return INITIAL_FEE_TRANSACTIONS;
-		}
-	});
-	const [selectedReceiptTx, setSelectedReceiptTx] = (0, import_react.useState)(null);
-	const [leaveApplications, setLeaveApplications] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_leave_applications");
-			return saved ? JSON.parse(saved) : INITIAL_LEAVE_APPLICATIONS;
-		} catch {
-			return INITIAL_LEAVE_APPLICATIONS;
-		}
-	});
-	const [calendarEvents, setCalendarEvents] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_calendar_events_2026");
-			return saved ? JSON.parse(saved) : INITIAL_CALENDAR_EVENTS;
-		} catch {
-			return INITIAL_CALENDAR_EVENTS;
-		}
-	});
-	const [notices, setNotices] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_notices_list");
-			return saved ? JSON.parse(saved) : INITIAL_NOTICES;
-		} catch {
-			return INITIAL_NOTICES;
-		}
-	});
-	const [isBroadcastingNotice, setIsBroadcastingNotice] = (0, import_react.useState)(false);
-	const [broadcastGroups, setBroadcastGroups] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_broadcast_groups");
-			return saved ? JSON.parse(saved) : INITIAL_BROADCAST_GROUPS;
-		} catch {
-			return INITIAL_BROADCAST_GROUPS;
-		}
-	});
-	const [customExams, setCustomExams] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_custom_exams");
-			return saved ? JSON.parse(saved) : INITIAL_EXAMS;
-		} catch {
-			return INITIAL_EXAMS;
-		}
-	});
-	const [examSubjects, setExamSubjects] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edutrack_exam_subjects");
-			return saved ? JSON.parse(saved) : [
-				"Mathematics",
-				"Science",
-				"English",
-				"Social Studies",
-				"Hindi",
-				"Computer Science"
-			];
-		} catch {
-			return [
-				"Mathematics",
-				"Science",
-				"English",
-				"Social Studies",
-				"Hindi",
-				"Computer Science"
-			];
-		}
-	});
-	const [isFeeReminderModalOpen, setIsFeeReminderModalOpen] = (0, import_react.useState)(false);
-	const [feeReminderTargetRole, setFeeReminderTargetRole] = (0, import_react.useState)("parents");
-	const [feeReminderClass, setFeeReminderClass] = (0, import_react.useState)("Class 10-A");
-	const [isTransferringAllToSheets, setIsTransferringAllToSheets] = (0, import_react.useState)(false);
-	const [liveSessions, setLiveSessions] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edumanager_live_sessions");
-			return saved ? JSON.parse(saved) : INITIAL_LIVE_SESSIONS;
-		} catch {
-			return INITIAL_LIVE_SESSIONS;
-		}
-	});
-	const [liveRecordings, setLiveRecordings] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edumanager_live_recordings");
-			return saved ? JSON.parse(saved) : INITIAL_LIVE_RECORDINGS;
-		} catch {
-			return INITIAL_LIVE_RECORDINGS;
-		}
-	});
-	const [activeLiveSession, setActiveLiveSession] = (0, import_react.useState)(null);
-	const [isStartLiveClassModalOpen, setIsStartLiveClassModalOpen] = (0, import_react.useState)(false);
-	const [staffShifts, setStaffShifts] = (0, import_react.useState)(() => {
-		try {
-			const saved = localStorage.getItem("edumanager_staff_shifts");
-			return saved ? JSON.parse(saved) : INITIAL_STAFF_SHIFTS;
-		} catch {
-			return INITIAL_STAFF_SHIFTS;
-		}
-	});
-	const [metricsKey, setMetricsKey] = (0, import_react.useState)(Date.now());
-	const [isMasterSheetConnected, setIsMasterSheetConnected] = (0, import_react.useState)(true);
-	const [isTwoWaySyncActive, setIsTwoWaySyncActive] = (0, import_react.useState)(true);
-	const [lastSyncTime, setLastSyncTime] = (0, import_react.useState)("Today at 09:42 AM");
-	const [isSyncing, setIsSyncing] = (0, import_react.useState)(false);
-	const [sheetUrl, setSheetUrl] = (0, import_react.useState)("https://docs.google.com/spreadsheets/d/1X9_EDUTrack_DPS4_Roster_2024/edit");
-	const [isImporting, setIsImporting] = (0, import_react.useState)(false);
-	const [importProgress, setImportProgress] = (0, import_react.useState)(0);
-	const [isExporting, setIsExporting] = (0, import_react.useState)(false);
-	const [webhookLogs, setWebhookLogs] = (0, import_react.useState)(INITIAL_WEBHOOK_LOGS);
-	const [toast, setToast] = (0, import_react.useState)(null);
-	const [activeStudentForReport, setActiveStudentForReport] = (0, import_react.useState)(null);
-	const [scheduleSyncModalData, setScheduleSyncModalData] = (0, import_react.useState)(null);
-	const [editingChapterModalData, setEditingChapterModalData] = (0, import_react.useState)(null);
-	const [dispatchModalConfig, setDispatchModalConfig] = (0, import_react.useState)({
-		isOpen: false,
-		title: "Push Report & Dispatch",
-		defaultFormat: "pdf",
-		defaultRecipientType: "principal",
-		reportCategory: "master-audit"
-	});
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_institutions_list", JSON.stringify(institutions));
-		localStorage.setItem("edutrack_active_institution_id", activeInstitutionId);
-	}, [institutions, activeInstitutionId]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_classes_list", JSON.stringify(classes));
-		setMetricsKey(Date.now());
-	}, [classes]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_subjects_list", JSON.stringify(subjects));
-		setMetricsKey(Date.now());
-	}, [subjects]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_students", JSON.stringify(students));
-		setMetricsKey(Date.now());
-	}, [students]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_teachers", JSON.stringify(teachers));
-		setMetricsKey(Date.now());
-	}, [teachers]);
-	(0, import_react.useEffect)(() => {
-		try {
-			localStorage.setItem("edutrack_faculty_attendance_logs", JSON.stringify(facultyAttendanceLogs));
-		} catch {}
-		setMetricsKey(Date.now());
-	}, [facultyAttendanceLogs]);
-	(0, import_react.useEffect)(() => {
-		try {
-			localStorage.setItem("edutrack_student_attendance_history", JSON.stringify(studentAttendanceHistory));
-		} catch {}
-		setMetricsKey(Date.now());
-	}, [studentAttendanceHistory]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_syllabus", JSON.stringify(syllabus));
-		setMetricsKey(Date.now());
-	}, [syllabus]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_fee_structures", JSON.stringify(feeStructures));
-		setMetricsKey(Date.now());
-	}, [feeStructures]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_student_fees", JSON.stringify(studentFees));
-		setMetricsKey(Date.now());
-	}, [studentFees]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_fee_transactions", JSON.stringify(feeTransactions));
-		setMetricsKey(Date.now());
-	}, [feeTransactions]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_leave_applications", JSON.stringify(leaveApplications));
-		setMetricsKey(Date.now());
-	}, [leaveApplications]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_calendar_events_2026", JSON.stringify(calendarEvents));
-		setMetricsKey(Date.now());
-	}, [calendarEvents]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_notices_list", JSON.stringify(notices));
-		setMetricsKey(Date.now());
-	}, [notices]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_broadcast_groups", JSON.stringify(broadcastGroups));
-		setMetricsKey(Date.now());
-	}, [broadcastGroups]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_custom_exams", JSON.stringify(customExams));
-		setMetricsKey(Date.now());
-	}, [customExams]);
-	(0, import_react.useEffect)(() => {
-		localStorage.setItem("edutrack_exam_subjects", JSON.stringify(examSubjects));
-		setMetricsKey(Date.now());
-	}, [examSubjects]);
-	const showToast = (message, type = "success") => {
-		const id = Date.now().toString();
-		setToast({
-			id,
-			message,
-			type
-		});
-	};
-	(0, import_react.useEffect)(() => {
-		if (toast) {
-			const timer = setTimeout(() => {
-				setToast(null);
-			}, 3e3);
-			return () => clearTimeout(timer);
-		}
-	}, [toast]);
-	const addInstitution = (newInst) => {
-		if (!assertCan("canManageBranding", "add institutions")) return;
-		setInstitutions((prev) => [newInst, ...prev]);
-		setActiveInstitutionId(newInst.id);
-		setAcademicSession(newInst.academicSession);
-		showToast(`School / College "${newInst.name}" added and activated!`);
-	};
-	const updateInstitution = (id, updates) => {
-		if (!assertCan("canManageBranding", "update institution branding")) return;
-		setInstitutions((prev) => prev.map((inst) => inst.id === id ? {
-			...inst,
-			...updates
-		} : inst));
-		showToast("Institution profile and branding updated successfully!");
-	};
-	const deleteInstitution = (id) => {
-		if (!assertCan("canManageBranding", "remove institutions")) return;
-		if (institutions.length <= 1) {
-			showToast("Cannot remove the only remaining institution profile", "warning");
-			return;
-		}
-		const remaining = institutions.filter((inst) => inst.id !== id);
-		setInstitutions(remaining);
-		if (activeInstitutionId === id) {
-			setActiveInstitutionId(remaining[0].id);
-			setAcademicSession(remaining[0].academicSession);
-		}
-		showToast("Institution removed from database");
-	};
-	const switchInstitution = (id) => {
-		const target = institutions.find((inst) => inst.id === id);
-		if (target) {
-			setActiveInstitutionId(target.id);
-			setAcademicSession(target.academicSession);
-			showToast(`Switched active school to ${target.shortName}`);
-		}
-	};
-	const applyClientPreset = (presetId) => {
-		const preset = CLIENT_PRESETS.find((p) => p.id === presetId);
-		if (preset) {
-			if (!institutions.find((i) => i.id === preset.id)) setInstitutions((prev) => [preset, ...prev]);
-			setActiveInstitutionId(preset.id);
-			setAcademicSession(preset.academicSession);
-			showToast(`Applied preset: ${preset.shortName}`);
-		}
-	};
-	const addClass = (newCls) => {
-		if (!assertCan("canManageStudents", "add classes")) return;
-		setClasses((prev) => [newCls, ...prev]);
-		setSelectedClass(newCls.name);
-		showToast(`Added new class: ${newCls.name} (${newCls.category})`);
-	};
-	const updateClass = (id, updates) => {
-		if (!assertCan("canManageStudents", "update classes")) return;
-		setClasses((prev) => prev.map((c) => c.id === id ? {
-			...c,
-			...updates
-		} : c));
-		showToast("Class details updated");
-	};
-	const deleteClass = (id) => {
-		if (!assertCan("canManageStudents", "delete classes")) return;
-		setClasses((prev) => prev.filter((c) => c.id !== id));
-		showToast("Class removed from academic list");
-	};
-	const addSubject = (newSubj) => {
-		if (!assertCan("canManageSyllabus", "add subjects")) return;
-		setSubjects((prev) => [newSubj, ...prev]);
-		setSelectedSubject(newSubj.name);
-		showToast(`Added subject "${newSubj.name}" (${newSubj.code})`);
-	};
-	const updateSubject = (id, updates) => {
-		if (!assertCan("canManageSyllabus", "update subjects")) return;
-		setSubjects((prev) => prev.map((s) => s.id === id ? {
-			...s,
-			...updates
-		} : s));
-		showToast("Subject configuration saved");
-	};
-	const deleteSubject = (id) => {
-		if (!assertCan("canManageSyllabus", "delete subjects")) return;
-		setSubjects((prev) => prev.filter((s) => s.id !== id));
-		showToast("Subject removed from curriculum list");
-	};
-	const getSubjectsForClass = (classNameOrLevel) => {
-		if (!classNameOrLevel) return subjects.slice(0, 6);
-		const normalized = classNameOrLevel.toLowerCase().trim();
-		const classObj = classes.find((c) => c.name.toLowerCase() === normalized || c.id.toLowerCase() === normalized || normalized.startsWith(c.name.toLowerCase()));
-		const matches = subjects.filter((subj) => {
-			if (subj.specificClassName) {
-				const spec = subj.specificClassName.toLowerCase().trim();
-				if (spec === "all sections" || spec === "all classes" || spec === normalized) return true;
-				if (classObj && spec === classObj.name.toLowerCase().trim()) return true;
-				if (normalized.includes(spec) || spec.includes(normalized)) return true;
-			}
-			if (classObj && subj.classCategory === classObj.category) return true;
-			if ((normalized.includes("kg") || normalized.includes("nursery") || normalized.includes("kindergarten")) && subj.classCategory === "Pre-Primary / Kindergarten") return true;
-			if (/\b(class\s*[1-5]|grade\s*[1-5]|primary)\b/i.test(normalized) && subj.classCategory === "Primary (1-5)") return true;
-			if (/\b(class\s*[6-8]|grade\s*[6-8]|middle)\b/i.test(normalized) && subj.classCategory === "Middle School (6-8)") return true;
-			if (/\b(class\s*(9|10)|grade\s*(9|10)|secondary|matric)\b/i.test(normalized) && subj.classCategory === "Secondary (9-10)") return true;
-			if (/\b(class\s*(11|12)|grade\s*(11|12)|higher secondary|junior college)\b/i.test(normalized) && subj.classCategory === "Higher Secondary (11-12)") return true;
-			if ((normalized.includes("b.tech") || normalized.includes("btech") || normalized.includes("b.sc") || normalized.includes("bsc") || normalized.includes("bca") || normalized.includes("b.com") || normalized.includes("b.a") || normalized.includes("undergraduate") || normalized.includes("ug")) && subj.classCategory === "Undergraduate (UG)") return true;
-			if ((normalized.includes("m.tech") || normalized.includes("mtech") || normalized.includes("m.sc") || normalized.includes("msc") || normalized.includes("mba") || normalized.includes("mca") || normalized.includes("postgraduate") || normalized.includes("pg")) && subj.classCategory === "Postgraduate (PG)") return true;
-			if ((normalized.includes("ph.d") || normalized.includes("phd") || normalized.includes("doctorate") || normalized.includes("research")) && subj.classCategory === "Doctorate (Ph.D)") return true;
-			return false;
-		});
-		if (matches.length > 0) return matches;
-		return subjects.slice(0, 5);
-	};
-	const recordFacultyAttendance = (teacherId, status, note, isAuthorized, principalName, dateStr, inTime, outTime) => {
-		if (!assertCan("canManageFaculty", "record faculty attendance")) return;
-		const targetDate = dateStr || getLocalTodayDateStr();
-		const teacher = teachers.find((t) => t.id === teacherId);
-		const teacherName = teacher ? teacher.name : "Faculty Member";
-		const authName = principalName || `${institution.principalName} (${institution.principalDesignation})`;
-		const resolvedIn = inTime || (status === "P" || status === "HD" || status === "OD" ? teacher?.biometricCheckIn || "08:00 AM" : void 0);
-		const resolvedOut = outTime || (status === "P" || status === "OD" ? teacher?.scheduledOut || "02:30 PM" : status === "HD" ? "12:30 PM" : void 0);
-		const newLog = {
-			id: `flog-${Date.now()}-${Math.floor(Math.random() * 1e3)}`,
-			teacherId,
-			teacherName,
-			date: targetDate,
-			status,
-			inTime: resolvedIn,
-			outTime: resolvedOut,
-			authorizedByPrincipal: isAuthorized,
-			principalName: authName,
-			principalNote: note || (isAuthorized ? `Authorized by ${authName}` : "Attendance recorded"),
-			timestamp: (/* @__PURE__ */ new Date()).toLocaleString()
-		};
-		setFacultyAttendanceLogs((prev) => [newLog, ...prev]);
-		setTeachers((prev) => prev.map((t) => {
-			if (t.id === teacherId) {
-				const statusText = status === "P" ? "In Campus" : status === "OD" ? "On Duty (Exam)" : status === "L" ? "On Leave" : status === "HD" ? "In Campus" : "On Leave";
-				return {
-					...t,
-					status: targetDate === getLocalTodayDateStr() ? statusText : t.status,
-					biometricCheckIn: resolvedIn || t.biometricCheckIn,
-					scheduledOut: resolvedOut || t.scheduledOut,
-					monthlyAttendanceHistory: {
-						...t.monthlyAttendanceHistory || {},
-						[targetDate]: {
-							status,
-							note: note || (isAuthorized ? `Authorized by ${authName}` : "Attendance log"),
-							authorized: isAuthorized,
-							authorizedBy: authName,
-							timestamp: (/* @__PURE__ */ new Date()).toLocaleString()
-						}
-					}
-				};
-			}
-			return t;
-		}));
-		showToast(`Faculty attendance saved for ${teacherName} (${status}) on ${targetDate}`);
-	};
-	const saveAllData = () => {
-		if (!assertCan("canEditData", "save or modify school records")) return;
-		try {
-			localStorage.setItem("edutrack_institutions_list", JSON.stringify(institutions));
-			localStorage.setItem("edutrack_active_institution_id", activeInstitutionId);
-			localStorage.setItem("edutrack_classes_list", JSON.stringify(classes));
-			localStorage.setItem("edutrack_subjects_list", JSON.stringify(subjects));
-			localStorage.setItem("edutrack_students", JSON.stringify(students));
-			localStorage.setItem("edutrack_teachers", JSON.stringify(teachers));
-			localStorage.setItem("edutrack_faculty_attendance_logs", JSON.stringify(facultyAttendanceLogs));
-			localStorage.setItem("edutrack_student_attendance_history", JSON.stringify(studentAttendanceHistory));
-			localStorage.setItem("edutrack_syllabus", JSON.stringify(syllabus));
-			localStorage.setItem("edutrack_fee_structures", JSON.stringify(feeStructures));
-			localStorage.setItem("edutrack_student_fees", JSON.stringify(studentFees));
-			localStorage.setItem("edutrack_fee_transactions", JSON.stringify(feeTransactions));
-			localStorage.setItem("edutrack_leave_applications", JSON.stringify(leaveApplications));
-			localStorage.setItem("edutrack_calendar_events_2026", JSON.stringify(calendarEvents));
-			localStorage.setItem("edutrack_notices_list", JSON.stringify(notices));
-			localStorage.setItem("edutrack_broadcast_groups", JSON.stringify(broadcastGroups));
-			localStorage.setItem("edutrack_custom_exams", JSON.stringify(customExams));
-			localStorage.setItem("edutrack_exam_subjects", JSON.stringify(examSubjects));
-			const nowLabel = (/* @__PURE__ */ new Date()).toLocaleString();
-			localStorage.setItem("edutrack_last_saved_at", nowLabel);
-			setLastSavedAt(nowLabel);
-			showToast("All student, faculty & attendance data saved successfully!");
-		} catch {
-			showToast("Storage limit reached. Please download a JSON backup and reduce photo sizes.", "warning");
-		}
-	};
-	const exportFullDataBackup = () => {
-		try {
-			const payload = {
-				appName: "Versions AI EduTrack Pro",
-				exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
-				academicYear: activeAcademicYear,
-				institution,
-				classes,
-				subjects,
-				students,
-				teachers,
-				studentAttendanceHistory,
-				facultyAttendanceLogs,
-				syllabus,
-				feeStructures,
-				studentFees,
-				feeTransactions,
-				leaveApplications,
-				calendarEvents,
-				notices,
-				broadcastGroups,
-				customExams,
-				examSubjects,
-				staffShifts
-			};
-			const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-			const url = URL.createObjectURL(blob);
-			const a = document.createElement("a");
-			const stamp = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
-			a.href = url;
-			a.download = `VersionsAI_EduTrack_Backup_${stamp}.json`;
-			document.body.appendChild(a);
-			a.click();
-			document.body.removeChild(a);
-			URL.revokeObjectURL(url);
-			showToast(`Full data backup downloaded (${stamp})`);
-		} catch {
-			showToast("Unable to export JSON backup.", "warning");
-		}
-	};
-	const calculateFacultySalary = (teacher, totalWorkingDays = 26, monthYear = "October 2024") => {
-		const baseSalary = teacher.baseSalary || 6e4;
-		const perDayRate = parseFloat((baseSalary / totalWorkingDays).toFixed(2));
-		const history = teacher.monthlyAttendanceHistory || {};
-		let presentDays = 0;
-		let onDutyDays = 0;
-		let halfDays = 0;
-		let paidLeavesCount = 0;
-		let unpaidAbsences = 0;
-		const values = Object.values(history);
-		if (values.length > 0) values.forEach((rec) => {
-			if (rec.status === "P") presentDays++;
-			else if (rec.status === "OD") onDutyDays++;
-			else if (rec.status === "HD") halfDays++;
-			else if (rec.status === "L") {
-				if (rec.authorized) paidLeavesCount++;
-				else unpaidAbsences++;
-			} else if (rec.status === "A") unpaidAbsences++;
-		});
-		else {
-			presentDays = totalWorkingDays - 2;
-			onDutyDays = 1;
-			paidLeavesCount = 1;
-			halfDays = 0;
-			unpaidAbsences = 0;
-		}
-		const lopDays = unpaidAbsences + halfDays * .5;
-		const lopDeduction = parseFloat((lopDays * perDayRate).toFixed(2));
-		const dutyAllowance = onDutyDays * 800;
-		const grossPayable = baseSalary + dutyAllowance;
-		const netPayableSalary = Math.max(0, Math.round(grossPayable - lopDeduction));
-		return {
-			teacherId: teacher.id,
-			teacherName: teacher.name,
-			designation: teacher.designation,
-			subject: teacher.subject,
-			monthYear,
-			baseMonthlySalary: baseSalary,
-			totalWorkingDays,
-			presentDays,
-			onDutyDays,
-			halfDays,
-			paidLeavesCount,
-			unpaidAbsences,
-			perDayRate,
-			grossPayable,
-			lopDeduction,
-			dutyAllowance,
-			netPayableSalary,
-			isAuthorizedByPrincipal: true,
-			principalApprovalDate: (/* @__PURE__ */ new Date()).toLocaleDateString()
-		};
-	};
-	const openDispatchModal = (config) => {
-		setDispatchModalConfig({
-			isOpen: true,
-			title: config.title || "Push & Dispatch Report",
-			defaultFormat: config.defaultFormat || "pdf",
-			defaultRecipientType: config.defaultRecipientType || "principal",
-			targetStudent: config.targetStudent,
-			targetClass: config.targetClass || selectedClass,
-			reportCategory: config.reportCategory || "master-audit"
-		});
-	};
-	const closeDispatchModal = () => {
-		setDispatchModalConfig((prev) => ({
-			...prev,
-			isOpen: false
-		}));
-	};
-	const setAttendanceDate = (dateStr) => {
-		if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) setSelectedAttendanceDate(dateStr);
-	};
-	const resetAttendanceToToday = () => {
-		const latest = getLocalTodayDateStr();
-		setTodayDateStr(latest);
-		setSelectedAttendanceDate(latest);
-		showToast(`Synced to today (${formatAttendanceDateLabel(latest, latest)})`);
-	};
-	const shiftDate = (dir) => {
-		const nextDate = shiftIsoDate(selectedAttendanceDate, dir);
-		setSelectedAttendanceDate(nextDate);
-		showToast(`Viewing attendance for ${formatAttendanceDateLabel(nextDate, todayDateStr)}`);
-	};
-	const updateStudentAttendance = (studentId, status) => {
-		if (!assertCan("canManageAttendance", "modify attendance records")) return;
-		const targetDate = selectedAttendanceDate;
-		const isToday = targetDate === todayDateStr;
-		const existingForDate = studentAttendanceHistory[targetDate]?.[studentId];
-		setStudents((prev) => prev.map((s) => {
-			if (s.id === studentId) {
-				const prevStatus = existingForDate ?? (isToday ? s.todayStatus : void 0);
-				if (prevStatus === void 0 && !isToday) return s;
-				const wasPresent = prevStatus === "P" || prevStatus === "HD";
-				const newPresentCount = status === "P" || status === "HD" ? wasPresent ? s.totalPresent : s.totalPresent + 1 : wasPresent ? Math.max(0, s.totalPresent - 1) : s.totalPresent;
-				const newPct = parseFloat((newPresentCount / Math.max(1, s.totalWorkingDays) * 100).toFixed(1));
-				return {
-					...s,
-					todayStatus: isToday ? status : s.todayStatus,
-					totalPresent: newPresentCount,
-					attendancePct: newPct
-				};
-			}
-			return s;
-		}));
-		setStudentAttendanceHistory((prev) => ({
-			...prev,
-			[targetDate]: {
-				...prev[targetDate] || {},
-				[studentId]: status
-			}
-		}));
-		showToast(`Attendance marked as ${status} for ${targetDate}`);
-	};
-	const markAllPresent = () => {
-		if (!assertCan("canManageAttendance", "mark attendance")) return;
-		const targetDate = selectedAttendanceDate;
-		const isToday = targetDate === todayDateStr;
-		const updatedForDate = {};
-		const existingDayMap = studentAttendanceHistory[targetDate] || {};
-		setStudents((prev) => prev.map((s) => {
-			if (s.classSec === selectedClass || s.gradeLevel === selectedClass.replace("Class ", "") || selectedClass === "ALL") {
-				updatedForDate[s.id] = "P";
-				const prevStatus = existingDayMap[s.id] ?? (isToday ? s.todayStatus : void 0);
-				if (prevStatus === void 0 && !isToday) return s;
-				const nextPresent = !(prevStatus === "P" || prevStatus === "HD") ? s.totalPresent + 1 : s.totalPresent;
-				return {
-					...s,
-					todayStatus: isToday ? "P" : s.todayStatus,
-					totalPresent: nextPresent,
-					attendancePct: parseFloat((nextPresent / Math.max(1, s.totalWorkingDays) * 100).toFixed(1))
-				};
-			}
-			return s;
-		}));
-		setStudentAttendanceHistory((prev) => ({
-			...prev,
-			[targetDate]: {
-				...prev[targetDate] || {},
-				...updatedForDate
-			}
-		}));
-		showToast(`Marked all ${selectedClass} students as Present for ${targetDate}`);
-	};
-	const addStudent = (studentData) => {
-		if (!assertCan("canManageStudents", "add students")) return;
-		const newStudent = {
-			id: `std-${Date.now()}`,
-			...studentData
-		};
-		setStudents((prev) => [newStudent, ...prev]);
-	};
-	const updateStudent = (id, updates) => {
-		if (!assertCan("canManageStudents", "edit student information")) return;
-		setStudents((prev) => prev.map((s) => s.id === id ? {
-			...s,
-			...updates
-		} : s));
-	};
-	const deleteStudent = (id) => {
-		if (!assertCan("canManageStudents", "delete students")) return;
-		setStudents((prev) => prev.filter((s) => s.id !== id));
-	};
-	const updateStudentMark = (studentId, subject, score) => {
-		if (!assertCan("canManageMarks", "edit marks")) return;
-		const clampedScore = Math.max(0, Math.min(50, score));
-		setStudents((prev) => prev.map((s) => {
-			if (s.id === studentId) return {
-				...s,
-				marks: {
-					...s.marks,
-					ut2: {
-						...s.marks.ut2,
-						[subject]: clampedScore
-					}
-				}
-			};
-			return s;
-		}));
-	};
-	const saveAllMarks = () => {
-		if (!assertCan("canManageMarks", "save marks")) return;
-		showToast("All marks updated, recalculated & saved in database!");
-	};
-	const addTeacher = (teacherData) => {
-		if (!assertCan("canManageFaculty", "add faculty records")) return;
-		const newTeacher = {
-			id: `tch-${Date.now()}`,
-			...teacherData,
-			baseSalary: teacherData.baseSalary || 6e4
-		};
-		setTeachers((prev) => [newTeacher, ...prev]);
-	};
-	const updateTeacher = (id, updates) => {
-		if (!assertCan("canManageFaculty", "edit faculty records")) return;
-		setTeachers((prev) => prev.map((t) => t.id === id ? {
-			...t,
-			...updates
-		} : t));
-	};
-	const deleteTeacher = (id) => {
-		if (!assertCan("canManageFaculty", "delete faculty records")) return;
-		setTeachers((prev) => prev.filter((t) => t.id !== id));
-	};
-	const updateTeacherStatus = (id, status) => {
-		if (!assertCan("canManageFaculty", "update faculty status")) return;
-		setTeachers((prev) => prev.map((t) => t.id === id ? {
-			...t,
-			status
-		} : t));
-		showToast(`Teacher status updated: ${status}`);
-	};
-	const updateChapter = (chapterId, updates, notify = false) => {
-		if (!assertCan("canManageSyllabus", "update syllabus chapters")) return;
-		setSyllabus((prev) => {
-			const updatedChapters = prev.chapters.map((c) => c.id === chapterId ? {
-				...c,
-				...updates
-			} : c);
-			const completedCount = updatedChapters.filter((c) => c.status === "Completed").length;
-			const completionPct = parseFloat((completedCount / updatedChapters.length * 100).toFixed(1));
-			return {
-				...prev,
-				chapters: updatedChapters,
-				completedChapters: completedCount,
-				overallCompletion: completionPct,
-				statusText: completionPct >= prev.targetMidTerm ? "On Track" : "Behind Schedule"
-			};
-		});
-		if (notify) showToast("Progress saved & notification dispatched to parents & students!");
-		else showToast("Chapter details updated successfully");
-	};
-	const addChapter = (chapterData) => {
-		if (!assertCan("canManageSyllabus", "add syllabus chapters")) return;
-		const newId = `chap-${Date.now()}`;
-		setSyllabus((prev) => {
-			const newChapters = [...prev.chapters, {
-				...chapterData,
-				id: newId
-			}];
-			const completedCount = newChapters.filter((c) => c.status === "Completed").length;
-			const completionPct = parseFloat((completedCount / newChapters.length * 100).toFixed(1));
-			return {
-				...prev,
-				totalChapters: newChapters.length,
-				chapters: newChapters,
-				completedChapters: completedCount,
-				overallCompletion: completionPct
-			};
-		});
-		showToast(`New unit "${chapterData.name}" added to curriculum.`);
-	};
-	const deleteChapter = (chapterId) => {
-		if (!assertCan("canManageSyllabus", "delete syllabus chapters")) return;
-		setSyllabus((prev) => {
-			const newChapters = prev.chapters.filter((c) => c.id !== chapterId);
-			const completedCount = newChapters.filter((c) => c.status === "Completed").length;
-			const completionPct = newChapters.length > 0 ? parseFloat((completedCount / newChapters.length * 100).toFixed(1)) : 0;
-			return {
-				...prev,
-				totalChapters: newChapters.length,
-				chapters: newChapters,
-				completedChapters: completedCount,
-				overallCompletion: completionPct
-			};
-		});
-		showToast("Chapter removed from syllabus");
-	};
-	const sendTeacherReminder = (teacherName, subject, classSec) => {
-		if (!assertCan("canSendMessages", "send reminders")) return;
-		showToast(`Urgent reminder successfully dispatched to ${teacherName} (${classSec} ${subject})`);
-	};
-	const triggerManualSync = async () => {
-		if (!assertCan("canSyncSheets", "sync Google Sheets")) return;
-		setIsSyncing(true);
-		await new Promise((r) => setTimeout(r, 1200));
-		setIsSyncing(false);
-		const timeStr = (/* @__PURE__ */ new Date()).toLocaleTimeString([], {
-			hour: "2-digit",
-			minute: "2-digit"
-		});
-		setLastSyncTime(`Today at ${timeStr}`);
-		showToast("All Master Google Sheets successfully synced!");
-	};
-	const importRecords = async () => {
-		if (!assertCan("canSyncSheets", "import records")) return;
-		setIsImporting(true);
-		setImportProgress(0);
-		for (let p = 25; p <= 100; p += 25) {
-			await new Promise((r) => setTimeout(r, 220));
-			setImportProgress(p);
-		}
-		setIsImporting(false);
-		showToast(`${students.length} Student records successfully validated and imported!`);
-	};
-	const exportAllTabs = async () => {
-		if (!assertCan("canSyncSheets", "export records to Google Sheets")) return;
-		setIsExporting(true);
-		await new Promise((r) => setTimeout(r, 1400));
-		setIsExporting(false);
-		showToast("Students, Attendance, Marks, Faculty & Syllabus exported to Google Drive & Sheets!");
-	};
-	const fireMockWebhook = () => {
-		if (!assertCan("canSyncSheets", "trigger sync webhooks")) return;
-		const newLog = {
-			id: `wh-${Date.now()}`,
-			timestamp: "Just now",
-			event: "onEdit:Students_Roster",
-			source: "Google Apps Script Sandbox Ping",
-			status: "200 OK",
-			responseTimeMs: Math.floor(Math.random() * 30) + 15,
-			payloadSummary: "Handshake payload parsed successfully. 200 OK."
-		};
-		setWebhookLogs((prev) => [newLog, ...prev]);
-		showToast("Sandbox Mock Webhook ping received! 200 OK");
-	};
-	const addFeeStructure = (structure) => {
-		if (!assertCan("canManageFees", "add fee structures")) return;
-		setFeeStructures((prev) => [structure, ...prev]);
-		showToast(`Fee structure for ${structure.className} configured!`);
-	};
-	const updateFeeStructure = (id, updates) => {
-		if (!assertCan("canManageFees", "update fee structures")) return;
-		setFeeStructures((prev) => prev.map((f) => f.id === id ? {
-			...f,
-			...updates
-		} : f));
-		showToast("Fee structure updated successfully");
-	};
-	const getFeeForStudent = (studentId, studentClass) => {
-		const existing = studentFees.find((f) => f.studentId === studentId);
-		if (existing) return existing;
-		const matchedStruct = feeStructures.find((fs) => fs.className === studentClass || fs.category === "Secondary (9-10)") || feeStructures[3] || feeStructures[0];
-		const totalBilled = matchedStruct ? matchedStruct.totalAnnualFee : 55e3;
-		return {
-			studentId,
-			totalBilled,
-			totalPaid: 0,
-			balanceDue: totalBilled,
-			status: "Overdue"
-		};
-	};
-	const recordFeePayment = (payment) => {
-		if (!assertCan("canManageFees", "modify fee records or record payments")) return {
-			id: "blocked",
-			receiptNo: "BLOCKED",
-			...payment
-		};
-		const receiptNo = `REC-${(/* @__PURE__ */ new Date()).getFullYear()}-${Math.floor(1e3 + Math.random() * 9e3)}`;
-		const newTx = {
-			id: `tx-${Date.now()}`,
-			receiptNo,
-			...payment
-		};
-		setFeeTransactions((prev) => [newTx, ...prev]);
-		setStudentFees((prev) => {
-			const existing = prev.find((f) => f.studentId === payment.studentId);
-			const studentObj = students.find((s) => s.id === payment.studentId);
-			const current = existing || getFeeForStudent(payment.studentId, studentObj?.classSec);
-			const newPaid = current.totalPaid + payment.amount;
-			const newBalance = Math.max(0, current.totalBilled - newPaid);
-			const newStatus = newBalance === 0 ? "Paid" : newPaid > 0 ? "Partial" : "Overdue";
-			const updatedRecord = {
-				...current,
-				totalPaid: newPaid,
-				balanceDue: newBalance,
-				status: newStatus,
-				lastPaymentDate: payment.date,
-				lastPaymentMode: payment.paymentMode
-			};
-			if (existing) return prev.map((f) => f.studentId === payment.studentId ? updatedRecord : f);
-			else return [updatedRecord, ...prev];
-		});
-		setSelectedReceiptTx(newTx);
-		showToast(`Payment of ₹${payment.amount.toLocaleString()} received! Receipt #${receiptNo} generated.`);
-		return newTx;
-	};
-	const submitLeaveApplication = (appData) => {
-		const newApp = {
-			id: `leave-${Date.now()}`,
-			status: "Pending",
-			requestedAt: (/* @__PURE__ */ new Date()).toLocaleDateString() + " " + (/* @__PURE__ */ new Date()).toLocaleTimeString([], {
-				hour: "2-digit",
-				minute: "2-digit"
-			}),
-			...appData
-		};
-		setLeaveApplications((prev) => [newApp, ...prev]);
-		showToast(`Leave application submitted for ${newApp.teacherName} (${newApp.leaveType})`);
-	};
-	const reviewLeaveApplication = (id, decision, remarks) => {
-		const app = leaveApplications.find((a) => a.id === id);
-		if (!app) return;
-		setLeaveApplications((prev) => prev.map((a) => a.id === id ? {
-			...a,
-			status: decision,
-			principalRemarks: remarks,
-			reviewedBy: `${institution.principalName} (${institution.principalDesignation})`,
-			reviewedAt: (/* @__PURE__ */ new Date()).toLocaleDateString() + " " + (/* @__PURE__ */ new Date()).toLocaleTimeString([], {
-				hour: "2-digit",
-				minute: "2-digit"
-			})
-		} : a));
-		if (decision === "Approved") {
-			const isCL = app.leaveType.includes("CL");
-			const isSL = app.leaveType.includes("SL");
-			const isEL = app.leaveType.includes("EL");
-			const isOD = app.leaveType.includes("OD");
-			setTeachers((prev) => prev.map((t) => {
-				if (t.id === app.teacherId) {
-					const currentBal = t.leaveBalance || {
-						cl: 8,
-						sl: 6,
-						el: 10
-					};
-					return {
-						...t,
-						status: isOD ? "On Duty (Exam)" : "On Leave",
-						leaveBalance: {
-							...currentBal,
-							cl: isCL ? Math.max(0, currentBal.cl - app.daysCount) : currentBal.cl,
-							sl: isSL ? Math.max(0, currentBal.sl - app.daysCount) : currentBal.sl,
-							el: isEL ? Math.max(0, currentBal.el - app.daysCount) : currentBal.el
-						}
-					};
-				}
-				return t;
-			}));
-			recordFacultyAttendance(app.teacherId, isOD ? "OD" : "L", `Sanctioned Leave: ${app.leaveType} (${remarks || app.reason})`, true, `${institution.principalName} (${institution.principalDesignation})`);
-			showToast(`Leave request for ${app.teacherName} APPROVED by Principal`);
-		} else showToast(`Leave request for ${app.teacherName} REJECTED with notes`);
-	};
-	const importMasterCurriculum = () => {
-		setClasses(INITIAL_CLASSES);
-		setSubjects(INITIAL_SUBJECTS);
-		setFeeStructures(INITIAL_FEE_STRUCTURES);
-		localStorage.setItem("edutrack_classes_list", JSON.stringify(INITIAL_CLASSES));
-		localStorage.setItem("edutrack_subjects_list", JSON.stringify(INITIAL_SUBJECTS));
-		localStorage.setItem("edutrack_fee_structures", JSON.stringify(INITIAL_FEE_STRUCTURES));
-		showToast("Master KG-to-PhD Academic Classes, Subjects & Fee Structures imported!");
-	};
-	const addCalendarEvent = (event) => {
-		if (!assertCan("canManageCalendar", "add calendar events")) return;
-		const newEvent = {
-			...event,
-			id: "id" in event && event.id ? event.id : `ev-${Date.now()}`
-		};
-		setCalendarEvents((prev) => [...prev, newEvent]);
-		showToast(`Added event: ${newEvent.title}`);
-	};
-	const deleteCalendarEvent = (id) => {
-		if (!assertCan("canManageCalendar", "delete calendar events")) return;
-		setCalendarEvents((prev) => prev.filter((e) => e.id !== id));
-		showToast("Event removed from calendar");
-	};
-	const updateCalendarEvent = (id, updates) => {
-		if (!assertCan("canManageCalendar", "update calendar events")) return;
-		setCalendarEvents((prev) => prev.map((e) => e.id === id ? {
-			...e,
-			...updates
-		} : e));
-		showToast("Calendar event updated");
-	};
-	const addNotice = (notice) => {
-		if (!assertCan("canManageNotices", "publish notices")) return;
-		const newNotice = {
-			...notice,
-			id: `ntc-${Date.now()}`,
-			publishedAt: (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
-			broadcastSent: false
-		};
-		setNotices((prev) => [newNotice, ...prev]);
-		showToast(`Notice published: ${newNotice.title}`);
-	};
-	const deleteNotice = (id) => {
-		if (!assertCan("canManageNotices", "delete notices")) return;
-		setNotices((prev) => prev.filter((n) => n.id !== id));
-		showToast("Notice removed");
-	};
-	const updateNotice = (id, updates) => {
-		if (!assertCan("canManageNotices", "edit notices")) return;
-		setNotices((prev) => prev.map((n) => n.id === id ? {
-			...n,
-			...updates
-		} : n));
-		showToast("Notice updated");
-	};
-	const broadcastNoticeToAllParents = async (noticeId, _customMessage) => {
-		if (!assertCan("canSendMessages", "send announcements or broadcasts")) return {
-			success: false,
-			count: 0
-		};
-		setIsBroadcastingNotice(true);
-		showToast("Initializing WhatsApp & SMS Broadcast to All Parents...", "info");
-		await new Promise((r) => setTimeout(r, 1e3));
-		const parentCount = students.length;
-		setNotices((prev) => prev.map((n) => n.id === noticeId ? {
-			...n,
-			broadcastSent: true,
-			broadcastRecipientsCount: parentCount
-		} : n));
-		setIsBroadcastingNotice(false);
-		showToast(`Dispatched message to ${parentCount} parents in 1-click!`, "success");
-		return {
-			success: true,
-			count: parentCount
-		};
-	};
-	const addBroadcastGroup = (groupData) => {
-		const newGroup = {
-			...groupData,
-			id: groupData.id || `grp-${Date.now()}`,
-			createdAt: groupData.createdAt || (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
-			academicYear: groupData.academicYear || activeAcademicYear
-		};
-		setBroadcastGroups((prev) => [newGroup, ...prev]);
-		showToast(`Broadcast Group "${newGroup.name}" created successfully!`, "success");
-	};
-	const updateBroadcastGroup = (id, updates) => {
-		setBroadcastGroups((prev) => prev.map((g) => g.id === id ? {
-			...g,
-			...updates
-		} : g));
-		showToast("Broadcast Group updated", "success");
-	};
-	const deleteBroadcastGroup = (id) => {
-		setBroadcastGroups((prev) => prev.filter((g) => g.id !== id));
-		showToast("Broadcast Group deleted", "info");
-	};
-	const sendGroupBroadcast = async (groupId, title, body, channels = {
-		whatsapp: true,
-		sms: true,
-		push: true
-	}) => {
-		const group = broadcastGroups.find((g) => g.id === groupId);
-		if (!group) {
-			showToast("Group not found", "error");
-			return {
-				success: false,
-				count: 0
-			};
-		}
-		const memberCount = group.memberStudentIds.length;
-		await new Promise((r) => setTimeout(r, 600));
-		addNotice({
-			title,
-			content: body,
-			category: "General",
-			targetAudience: `Group: ${group.name}`,
-			targetGroupId: group.id,
-			targetGroupName: group.name,
-			targetClass: group.targetClass,
-			priority: "High",
-			publishedBy: `${institution.principalName} (Group Dispatcher)`,
-			isPinned: true,
-			broadcastSent: true,
-			broadcastRecipientsCount: memberCount,
-			academicYear: activeAcademicYear
-		});
-		const channelNames = [];
-		if (channels.whatsapp) channelNames.push("WhatsApp");
-		if (channels.sms) channelNames.push("SMS");
-		if (channels.push) channelNames.push("Portal Push");
-		showToast(`⚡ Group Broadcast delivered to ${memberCount} members in ${group.name} via ${channelNames.join(" + ")}!`, "success");
-		return {
-			success: true,
-			count: memberCount
-		};
-	};
-	const addCustomExam = (exam) => {
-		setCustomExams((prev) => [...prev, exam]);
-		showToast(`Added examination: ${exam.name} (${exam.code})`);
-	};
-	const deleteCustomExam = (id) => {
-		setCustomExams((prev) => prev.filter((e) => e.id !== id));
-		showToast("Exam removed");
-	};
-	const addExamSubject = (subjectName) => {
-		if (!examSubjects.includes(subjectName)) {
-			setExamSubjects((prev) => [...prev, subjectName]);
-			showToast(`Added subject "${subjectName}" to Examination`);
-		}
-	};
-	const updateStudentCustomMark = (studentId, examCode, subjectKey, score) => {
-		const normalizedExam = examCode.toLowerCase().replace(/[^a-z0-9]/g, "");
-		const normalizedSub = subjectKey.toLowerCase().replace(/[^a-z0-9]/g, "");
-		setStudents((prev) => prev.map((s) => {
-			if (s.id !== studentId) return s;
-			const currentExamMarks = s.marks[normalizedExam] || s.marks[examCode] || {};
-			return {
-				...s,
-				marks: {
-					...s.marks,
-					[normalizedExam]: {
-						...currentExamMarks,
-						[normalizedSub]: score
-					}
-				}
-			};
-		}));
-		showToast(`Updated ${subjectKey} score to ${score}`, "success");
-	};
-	const openFeeReminderModal = (classSec, targetRole) => {
-		if (classSec) setFeeReminderClass(classSec);
-		if (targetRole) setFeeReminderTargetRole(targetRole);
-		setIsFeeReminderModalOpen(true);
-	};
-	const sendClassFeeReminders = async (classSec, targetRole) => {
-		const count = (classSec === "ALL" ? students.filter((s) => getFeeForStudent(s.id, s.classSec).balanceDue > 0) : students.filter((s) => (s.classSec === classSec || s.gradeLevel === classSec.replace("Class ", "")) && getFeeForStudent(s.id, s.classSec).balanceDue > 0)).length;
-		showToast(`Dispatched ${targetRole} fee reminders for ${count} students in ${classSec}!`, "success");
-		return { count };
-	};
-	const addAcademicSession = (session) => {
-		setAcademicSessions((prev) => {
-			const updated = [session, ...prev];
-			localStorage.setItem("edumanager_academic_sessions", JSON.stringify(updated));
-			return updated;
-		});
-		showToast(`Academic session "${session.name}" created!`, "success");
-	};
-	const updateAcademicSession = (id, updates) => {
-		setAcademicSessions((prev) => {
-			const updated = prev.map((s) => s.id === id ? {
-				...s,
-				...updates
-			} : s);
-			localStorage.setItem("edumanager_academic_sessions", JSON.stringify(updated));
-			return updated;
-		});
-		showToast("Academic session updated successfully", "success");
-	};
-	const deleteAcademicSession = (id) => {
-		setAcademicSessions((prev) => {
-			const updated = prev.filter((s) => s.id !== id);
-			localStorage.setItem("edumanager_academic_sessions", JSON.stringify(updated));
-			return updated;
-		});
-		showToast("Academic session removed", "info");
-	};
-	const startLiveClass = (sessionData) => {
-		const newSession = {
-			...sessionData,
-			id: `live-${Date.now()}`,
-			status: "live",
-			attendeeStudentIds: []
-		};
-		setLiveSessions((prev) => [newSession, ...prev]);
-		setActiveLiveSession(newSession);
-		showToast(`Live Classroom started for ${newSession.className} - ${newSession.subject}!`, "success");
-		return newSession;
-	};
-	const endLiveClass = (sessionId) => {
-		setLiveSessions((prev) => prev.map((s) => s.id === sessionId ? {
-			...s,
-			status: "ended"
-		} : s));
-		const session = liveSessions.find((s) => s.id === sessionId) || activeLiveSession;
-		if (session) {
-			const newRec = {
-				id: `rec-${Date.now()}`,
-				sessionId: session.id,
-				title: session.title,
-				className: session.className,
-				subject: session.subject,
-				teacherName: session.teacherName,
-				date: (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
-				duration: "45 mins",
-				videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
-				thumbnailUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80",
-				chapterTopic: session.chapterTopic || "Live Lecture Session",
-				sizeMb: 140,
-				academicYear: activeAcademicYear,
-				downloadsCount: 1
-			};
-			setLiveRecordings((prev) => [newRec, ...prev]);
-			showToast(`Class ended. Auto-recording saved to ${session.className} Video Library!`, "success");
-		}
-		setActiveLiveSession(null);
-	};
-	const joinLiveClassWithAutoAttendance = (sessionId, studentId) => {
-		setLiveSessions((prev) => prev.map((s) => {
-			if (s.id === sessionId && !s.attendeeStudentIds.includes(studentId)) return {
-				...s,
-				attendeeStudentIds: [...s.attendeeStudentIds, studentId]
-			};
-			return s;
-		}));
-		updateStudentAttendance(studentId, "P");
-		const std = students.find((s) => s.id === studentId);
-		showToast(`⚡ Live Attendance: ${std?.name || "Student"} auto-marked PRESENT on join!`, "success");
-	};
-	const deleteLiveRecording = (recordingId) => {
-		setLiveRecordings((prev) => prev.filter((r) => r.id !== recordingId));
-		showToast("Class recording deleted", "info");
-	};
-	const addStaffShift = (shift) => {
-		setStaffShifts((prev) => [...prev, shift]);
-		showToast(`Staff shift assigned to ${shift.teacherName}`, "success");
-	};
-	const updateStaffShift = (id, updates) => {
-		setStaffShifts((prev) => prev.map((s) => s.id === id ? {
-			...s,
-			...updates
-		} : s));
-		showToast("Staff shift updated", "success");
-	};
-	const deleteStaffShift = (id) => {
-		setStaffShifts((prev) => prev.filter((s) => s.id !== id));
-		showToast("Staff shift removed", "info");
-	};
-	const recordFacultyCheckInOut = (teacherId, inTime, outTime, shiftName) => {
-		const today = getLocalTodayDateStr();
-		const teacher = teachers.find((t) => t.id === teacherId);
-		const existingIndex = facultyAttendanceLogs.findIndex((l) => l.teacherId === teacherId && l.date === today);
-		const logEntry = {
-			id: `att-${teacherId}-${today}`,
-			teacherId,
-			teacherName: teacher?.name || "Faculty Member",
-			date: today,
-			status: "P",
-			inTime,
-			outTime: outTime || "04:00 PM",
-			workingHours: "7.5 hrs",
-			shiftName: shiftName || "Regular Day Shift",
-			academicYear: activeAcademicYear,
-			authorizedByPrincipal: true,
-			principalName: institution.principalName,
-			timestamp: (/* @__PURE__ */ new Date()).toLocaleTimeString()
-		};
-		setFacultyAttendanceLogs((prev) => {
-			if (existingIndex >= 0) {
-				const copy = [...prev];
-				copy[existingIndex] = {
-					...copy[existingIndex],
-					...logEntry
-				};
-				return copy;
-			}
-			return [logEntry, ...prev];
-		});
-		showToast(`Faculty check-in: ${teacher?.name} (In: ${inTime}, Out: ${outTime || "04:00 PM"})`, "success");
-	};
-	const removeStudentFromExam = (studentId, examCode) => {
-		setStudents((prev) => prev.map((s) => {
-			if (s.id === studentId) {
-				const excluded = s.excludedFromExams || [];
-				if (!excluded.includes(examCode)) return {
-					...s,
-					excludedFromExams: [...excluded, examCode]
-				};
-			}
-			return s;
-		}));
-		setCustomExams((prev) => prev.map((e) => {
-			if (e.code === examCode || e.name === examCode) {
-				const list = e.excludedStudentIds || [];
-				if (!list.includes(studentId)) return {
-					...e,
-					excludedStudentIds: [...list, studentId]
-				};
-			}
-			return e;
-		}));
-		showToast(`Student removed from ${examCode} examination`, "warning");
-	};
-	const restoreStudentToExam = (studentId, examCode) => {
-		setStudents((prev) => prev.map((s) => {
-			if (s.id === studentId) return {
-				...s,
-				excludedFromExams: (s.excludedFromExams || []).filter((c) => c !== examCode)
-			};
-			return s;
-		}));
-		setCustomExams((prev) => prev.map((e) => {
-			if (e.code === examCode || e.name === examCode) return {
-				...e,
-				excludedStudentIds: (e.excludedStudentIds || []).filter((id) => id !== studentId)
-			};
-			return e;
-		}));
-		showToast(`Student reinstated into ${examCode} examination`, "success");
-	};
-	const sendClassWiseMultiChannelMessage = async (classSec, targetType, title, body) => {
-		const count = students.filter((s) => classSec === "ALL" || s.classSec === classSec || s.gradeLevel === classSec).length;
-		await new Promise((r) => setTimeout(r, 600));
-		addNotice({
-			title,
-			content: body,
-			category: "General",
-			targetAudience: targetType === "parents" ? `Parents - ${classSec}` : targetType === "students" ? "All Students" : "Class-Specific",
-			targetClass: classSec,
-			priority: "High",
-			publishedBy: `${institution.principalName} (Principal Office)`,
-			isPinned: true,
-			broadcastSent: true,
-			broadcastRecipientsCount: count,
-			academicYear: activeAcademicYear
-		});
-		showToast(`⚡ 1-Click Sent: WhatsApp + SMS + Push delivered to ${count} ${targetType} of ${classSec}!`, "success");
-		return {
-			recipientsCount: count,
-			channels: [
-				"WhatsApp Official API",
-				"SMS Gateway",
-				"App Notification"
-			]
-		};
-	};
-	const transferAllDataToGoogleSheets = async () => {
-		if (!assertCan("canSyncSheets", "sync data to Google Sheets")) return;
-		setIsTransferringAllToSheets(true);
-		showToast("Connecting Google Drive & Packaging 8 Worksheets...", "info");
-		await new Promise((r) => setTimeout(r, 1200));
-		const { generateExcelDocument } = await __vitePreload(async () => {
-			const { generateExcelDocument } = await Promise.resolve().then(() => exportUtils_exports);
-			return { generateExcelDocument };
-		}, void 0);
-		generateExcelDocument({
-			institution,
-			students,
-			teachers,
-			syllabus,
-			category: "master-audit",
-			classes,
-			subjects,
-			feeStructures,
-			feeTransactions,
-			leaveApplications,
-			facultyAttendanceLogs
-		});
-		setIsTransferringAllToSheets(false);
-		showToast("Transferred All Data to Google Sheets! (8 Worksheets Synced, Status 200 OK)", "success");
-	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AppContext.Provider, {
-		value: {
-			activeTab,
-			setActiveTab,
-			isDrawerOpen,
-			setIsDrawerOpen,
-			userRole,
-			setUserRole,
-			isAuthenticated,
-			loggedInUser,
-			authToken,
-			permissions,
-			isReadOnly,
-			hasAdminAccess,
-			isSuperAdminSession,
-			portalSection,
-			setPortalSection,
-			login,
-			logout,
-			academicSession,
-			setAcademicSession,
-			academicSessions,
-			activeAcademicYear,
-			setActiveAcademicYear,
-			addAcademicSession,
-			updateAcademicSession,
-			deleteAcademicSession,
-			isAcademicSessionModalOpen,
-			setIsAcademicSessionModalOpen,
-			liveSessions,
-			liveRecordings,
-			activeLiveSession,
-			setActiveLiveSession,
-			startLiveClass,
-			endLiveClass,
-			joinLiveClassWithAutoAttendance,
-			deleteLiveRecording,
-			isStartLiveClassModalOpen,
-			setIsStartLiveClassModalOpen,
-			staffShifts,
-			addStaffShift,
-			updateStaffShift,
-			deleteStaffShift,
-			recordFacultyCheckInOut,
-			removeStudentFromExam,
-			restoreStudentToExam,
-			sendClassWiseMultiChannelMessage,
-			institutions,
-			institution,
-			addInstitution,
-			updateInstitution,
-			deleteInstitution,
-			switchInstitution,
-			applyClientPreset,
-			classes,
-			addClass,
-			updateClass,
-			deleteClass,
-			selectedClass,
-			setSelectedClass,
-			isClassModalOpen,
-			setIsClassModalOpen,
-			subjects,
-			addSubject,
-			updateSubject,
-			deleteSubject,
-			getSubjectsForClass,
-			selectedSubject,
-			setSelectedSubject,
-			isSubjectModalOpen,
-			setIsSubjectModalOpen,
-			feeStructures,
-			addFeeStructure,
-			updateFeeStructure,
-			studentFees,
-			feeTransactions,
-			recordFeePayment,
-			getFeeForStudent,
-			selectedReceiptTx,
-			setSelectedReceiptTx,
-			leaveApplications,
-			submitLeaveApplication,
-			reviewLeaveApplication,
-			importMasterCurriculum,
-			calendarEvents,
-			addCalendarEvent,
-			deleteCalendarEvent,
-			updateCalendarEvent,
-			notices,
-			addNotice,
-			deleteNotice,
-			updateNotice,
-			broadcastNoticeToAllParents,
-			isBroadcastingNotice,
-			broadcastGroups,
-			addBroadcastGroup,
-			updateBroadcastGroup,
-			deleteBroadcastGroup,
-			sendGroupBroadcast,
-			customExams,
-			addCustomExam,
-			deleteCustomExam,
-			examSubjects,
-			addExamSubject,
-			updateStudentCustomMark,
-			isFeeReminderModalOpen,
-			setIsFeeReminderModalOpen,
-			feeReminderTargetRole,
-			setFeeReminderTargetRole,
-			feeReminderClass,
-			setFeeReminderClass,
-			openFeeReminderModal,
-			sendClassFeeReminders,
-			isTransferringAllToSheets,
-			transferAllDataToGoogleSheets,
-			students,
-			todayDateStr,
-			selectedAttendanceDate,
-			setAttendanceDate,
-			resetAttendanceToToday,
-			currentDateLabel,
-			shiftDate,
-			updateStudentAttendance,
-			markAllPresent,
-			filterDefaultersOnly,
-			setFilterDefaultersOnly,
-			addStudent,
-			updateStudent,
-			deleteStudent,
-			selectedExam,
-			setSelectedExam,
-			updateStudentMark,
-			saveAllMarks,
-			teachers,
-			updateTeacherStatus,
-			addTeacher,
-			updateTeacher,
-			deleteTeacher,
-			facultyAttendanceLogs,
-			studentAttendanceHistory,
-			lastSavedAt,
-			saveAllData,
-			exportFullDataBackup,
-			recordFacultyAttendance,
-			calculateFacultySalary,
-			selectedFacultyForSlip,
-			setSelectedFacultyForSlip,
-			syllabus,
-			updateChapter,
-			addChapter,
-			deleteChapter,
-			sendTeacherReminder,
-			isMasterSheetConnected,
-			setIsMasterSheetConnected,
-			isTwoWaySyncActive,
-			setIsTwoWaySyncActive,
-			lastSyncTime,
-			triggerManualSync,
-			isSyncing,
-			sheetUrl,
-			setSheetUrl,
-			importRecords,
-			isImporting,
-			importProgress,
-			exportAllTabs,
-			isExporting,
-			webhookLogs,
-			fireMockWebhook,
-			toast,
-			showToast,
-			activeStudentForReport: activeStudentForReport || students[0] || null,
-			setActiveStudentForReport,
-			scheduleSyncModalData,
-			setScheduleSyncModalData,
-			editingChapterModalData,
-			setEditingChapterModalData,
-			isApkModalOpen,
-			setIsApkModalOpen,
-			isLoginModalOpen,
-			setIsLoginModalOpen,
-			dispatchModalConfig,
-			openDispatchModal,
-			closeDispatchModal,
-			metricsKey,
-			themeMode,
-			setThemeMode
-		},
-		children
-	});
-};
-var useApp = () => {
-	const context = (0, import_react.useContext)(AppContext);
-	if (!context) throw new Error("useApp must be used within an AppProvider");
-	return context;
-};
-//#endregion
-//#region node_modules/lucide-react/dist/esm/shared/src/utils.js
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-var toCamelCase = (string) => string.replace(/^([A-Z])|[\s-_]+(\w)/g, (match, p1, p2) => p2 ? p2.toUpperCase() : p1.toLowerCase());
-var toPascalCase = (string) => {
-	const camelCase = toCamelCase(string);
-	return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
-};
-var mergeClasses = (...classes) => classes.filter((className, index, array) => {
-	return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
-}).join(" ").trim();
-var hasA11yProp = (props) => {
-	for (const prop in props) if (prop.startsWith("aria-") || prop === "role" || prop === "title") return true;
-};
-//#endregion
-//#region node_modules/lucide-react/dist/esm/defaultAttributes.js
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var defaultAttributes = {
-	xmlns: "http://www.w3.org/2000/svg",
-	width: 24,
-	height: 24,
-	viewBox: "0 0 24 24",
-	fill: "none",
-	stroke: "currentColor",
-	strokeWidth: 2,
-	strokeLinecap: "round",
-	strokeLinejoin: "round"
-};
-//#endregion
-//#region node_modules/lucide-react/dist/esm/Icon.js
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Icon = (0, import_react.forwardRef)(({ color = "currentColor", size = 24, strokeWidth = 2, absoluteStrokeWidth, className = "", children, iconNode, ...rest }, ref) => (0, import_react.createElement)("svg", {
-	ref,
-	...defaultAttributes,
-	width: size,
-	height: size,
-	stroke: color,
-	strokeWidth: absoluteStrokeWidth ? Number(strokeWidth) * 24 / Number(size) : strokeWidth,
-	className: mergeClasses("lucide", className),
-	...!children && !hasA11yProp(rest) && { "aria-hidden": "true" },
-	...rest
-}, [...iconNode.map(([tag, attrs]) => (0, import_react.createElement)(tag, attrs)), ...Array.isArray(children) ? children : [children]]));
-//#endregion
-//#region node_modules/lucide-react/dist/esm/createLucideIcon.js
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var createLucideIcon = (iconName, iconNode) => {
-	const Component = (0, import_react.forwardRef)(({ className, ...props }, ref) => (0, import_react.createElement)(Icon, {
-		ref,
-		iconNode,
-		className: mergeClasses(`lucide-${toKebabCase(toPascalCase(iconName))}`, `lucide-${iconName}`, className),
-		...props
-	}));
-	Component.displayName = toPascalCase(iconName);
-	return Component;
-};
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var ArrowRight = createLucideIcon("arrow-right", [["path", {
-	d: "M5 12h14",
-	key: "1ays0h"
-}], ["path", {
-	d: "m12 5 7 7-7 7",
-	key: "xquz4c"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Award = createLucideIcon("award", [["path", {
-	d: "m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526",
-	key: "1yiouv"
-}], ["circle", {
-	cx: "12",
-	cy: "8",
-	r: "6",
-	key: "1vp47v"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var BellRing = createLucideIcon("bell-ring", [
-	["path", {
-		d: "M10.268 21a2 2 0 0 0 3.464 0",
-		key: "vwvbt9"
-	}],
-	["path", {
-		d: "M22 8c0-2.3-.8-4.3-2-6",
-		key: "5bb3ad"
-	}],
-	["path", {
-		d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
-		key: "11g9vi"
-	}],
-	["path", {
-		d: "M4 2C2.8 3.7 2 5.7 2 8",
-		key: "tap9e0"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Bell = createLucideIcon("bell", [["path", {
-	d: "M10.268 21a2 2 0 0 0 3.464 0",
-	key: "vwvbt9"
-}], ["path", {
-	d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
-	key: "11g9vi"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var BookOpen = createLucideIcon("book-open", [["path", {
-	d: "M12 7v14",
-	key: "1akyts"
-}], ["path", {
-	d: "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
-	key: "ruj8y"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var BookmarkCheck = createLucideIcon("bookmark-check", [["path", {
-	d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z",
-	key: "169p4p"
-}], ["path", {
-	d: "m9 10 2 2 4-4",
-	key: "1gnqz4"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Building2 = createLucideIcon("building-2", [
-	["path", {
-		d: "M10 12h4",
-		key: "a56b0p"
-	}],
-	["path", {
-		d: "M10 8h4",
-		key: "1sr2af"
-	}],
-	["path", {
-		d: "M14 21v-3a2 2 0 0 0-4 0v3",
-		key: "1rgiei"
-	}],
-	["path", {
-		d: "M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2",
-		key: "secmi2"
-	}],
-	["path", {
-		d: "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16",
-		key: "16ra0t"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Building = createLucideIcon("building", [
-	["path", {
-		d: "M12 10h.01",
-		key: "1nrarc"
-	}],
-	["path", {
-		d: "M12 14h.01",
-		key: "1etili"
-	}],
-	["path", {
-		d: "M12 6h.01",
-		key: "1vi96p"
-	}],
-	["path", {
-		d: "M16 10h.01",
-		key: "1m94wz"
-	}],
-	["path", {
-		d: "M16 14h.01",
-		key: "1gbofw"
-	}],
-	["path", {
-		d: "M16 6h.01",
-		key: "1x0f13"
-	}],
-	["path", {
-		d: "M8 10h.01",
-		key: "19clt8"
-	}],
-	["path", {
-		d: "M8 14h.01",
-		key: "6423bh"
-	}],
-	["path", {
-		d: "M8 6h.01",
-		key: "1dz90k"
-	}],
-	["path", {
-		d: "M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3",
-		key: "cabbwy"
-	}],
-	["rect", {
-		x: "4",
-		y: "2",
-		width: "16",
-		height: "20",
-		rx: "2",
-		key: "1uxh74"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CalendarCheck = createLucideIcon("calendar-check", [
-	["path", {
-		d: "M8 2v4",
-		key: "1cmpym"
-	}],
-	["path", {
-		d: "M16 2v4",
-		key: "4m81vk"
-	}],
-	["rect", {
-		width: "18",
-		height: "18",
-		x: "3",
-		y: "4",
-		rx: "2",
-		key: "1hopcy"
-	}],
-	["path", {
-		d: "M3 10h18",
-		key: "8toen8"
-	}],
-	["path", {
-		d: "m9 16 2 2 4-4",
-		key: "19s6y9"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Calendar = createLucideIcon("calendar", [
-	["path", {
-		d: "M8 2v4",
-		key: "1cmpym"
-	}],
-	["path", {
-		d: "M16 2v4",
-		key: "4m81vk"
-	}],
-	["rect", {
-		width: "18",
-		height: "18",
-		x: "3",
-		y: "4",
-		rx: "2",
-		key: "1hopcy"
-	}],
-	["path", {
-		d: "M3 10h18",
-		key: "8toen8"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Camera = createLucideIcon("camera", [["path", {
-	d: "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",
-	key: "18u6gg"
-}], ["circle", {
-	cx: "12",
-	cy: "13",
-	r: "3",
-	key: "1vg3eu"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CheckCheck = createLucideIcon("check-check", [["path", {
-	d: "M18 6 7 17l-5-5",
-	key: "116fxf"
-}], ["path", {
-	d: "m22 10-7.5 7.5L13 16",
-	key: "ke71qq"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Check = createLucideIcon("check", [["path", {
-	d: "M20 6 9 17l-5-5",
-	key: "1gmf2c"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var ChevronDown = createLucideIcon("chevron-down", [["path", {
-	d: "m6 9 6 6 6-6",
-	key: "qrunsl"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var ChevronLeft = createLucideIcon("chevron-left", [["path", {
-	d: "m15 18-6-6 6-6",
-	key: "1wnfg3"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var ChevronRight = createLucideIcon("chevron-right", [["path", {
-	d: "m9 18 6-6-6-6",
-	key: "mthhwq"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var ChevronUp = createLucideIcon("chevron-up", [["path", {
-	d: "m18 15-6-6-6 6",
-	key: "153udz"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CircleAlert = createLucideIcon("circle-alert", [
-	["circle", {
-		cx: "12",
-		cy: "12",
-		r: "10",
-		key: "1mglay"
-	}],
-	["line", {
-		x1: "12",
-		x2: "12",
-		y1: "8",
-		y2: "12",
-		key: "1pkeuh"
-	}],
-	["line", {
-		x1: "12",
-		x2: "12.01",
-		y1: "16",
-		y2: "16",
-		key: "4dfq90"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CircleCheck = createLucideIcon("circle-check", [["circle", {
-	cx: "12",
-	cy: "12",
-	r: "10",
-	key: "1mglay"
-}], ["path", {
-	d: "m9 12 2 2 4-4",
-	key: "dzmm74"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CircleMinus = createLucideIcon("circle-minus", [["circle", {
-	cx: "12",
-	cy: "12",
-	r: "10",
-	key: "1mglay"
-}], ["path", {
-	d: "M8 12h8",
-	key: "1wcyev"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CirclePlus = createLucideIcon("circle-plus", [
-	["circle", {
-		cx: "12",
-		cy: "12",
-		r: "10",
-		key: "1mglay"
-	}],
-	["path", {
-		d: "M8 12h8",
-		key: "1wcyev"
-	}],
-	["path", {
-		d: "M12 8v8",
-		key: "napkw2"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CircleUserRound = createLucideIcon("circle-user-round", [
-	["path", {
-		d: "M18 20a6 6 0 0 0-12 0",
-		key: "1qehca"
-	}],
-	["circle", {
-		cx: "12",
-		cy: "10",
-		r: "4",
-		key: "1h16sb"
-	}],
-	["circle", {
-		cx: "12",
-		cy: "12",
-		r: "10",
-		key: "1mglay"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CircleX = createLucideIcon("circle-x", [
-	["circle", {
-		cx: "12",
-		cy: "12",
-		r: "10",
-		key: "1mglay"
-	}],
-	["path", {
-		d: "m15 9-6 6",
-		key: "1uzhvr"
-	}],
-	["path", {
-		d: "m9 9 6 6",
-		key: "z0biqf"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var ClipboardCheck = createLucideIcon("clipboard-check", [
-	["rect", {
-		width: "8",
-		height: "4",
-		x: "8",
-		y: "2",
-		rx: "1",
-		ry: "1",
-		key: "tgr4d6"
-	}],
-	["path", {
-		d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
-		key: "116196"
-	}],
-	["path", {
-		d: "m9 14 2 2 4-4",
-		key: "df797q"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var ClipboardList = createLucideIcon("clipboard-list", [
-	["rect", {
-		width: "8",
-		height: "4",
-		x: "8",
-		y: "2",
-		rx: "1",
-		ry: "1",
-		key: "tgr4d6"
-	}],
-	["path", {
-		d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
-		key: "116196"
-	}],
-	["path", {
-		d: "M12 11h4",
-		key: "1jrz19"
-	}],
-	["path", {
-		d: "M12 16h4",
-		key: "n85exb"
-	}],
-	["path", {
-		d: "M8 11h.01",
-		key: "1dfujw"
-	}],
-	["path", {
-		d: "M8 16h.01",
-		key: "18s6g9"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Clipboard = createLucideIcon("clipboard", [["rect", {
-	width: "8",
-	height: "4",
-	x: "8",
-	y: "2",
-	rx: "1",
-	ry: "1",
-	key: "tgr4d6"
-}], ["path", {
-	d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
-	key: "116196"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Clock = createLucideIcon("clock", [["path", {
-	d: "M12 6v6l4 2",
-	key: "mmk7yg"
-}], ["circle", {
-	cx: "12",
-	cy: "12",
-	r: "10",
-	key: "1mglay"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CloudCog = createLucideIcon("cloud-cog", [
-	["path", {
-		d: "m10.852 19.772-.383.924",
-		key: "r7sl7d"
-	}],
-	["path", {
-		d: "m13.148 14.228.383-.923",
-		key: "1d5zpm"
-	}],
-	["path", {
-		d: "M13.148 19.772a3 3 0 1 0-2.296-5.544l-.383-.923",
-		key: "1ydik7"
-	}],
-	["path", {
-		d: "m13.53 20.696-.382-.924a3 3 0 1 1-2.296-5.544",
-		key: "1m1vsf"
-	}],
-	["path", {
-		d: "m14.772 15.852.923-.383",
-		key: "660p6e"
-	}],
-	["path", {
-		d: "m14.772 18.148.923.383",
-		key: "hrcpis"
-	}],
-	["path", {
-		d: "M4.2 15.1a7 7 0 1 1 9.93-9.858A7 7 0 0 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.2",
-		key: "j2q98n"
-	}],
-	["path", {
-		d: "m9.228 15.852-.923-.383",
-		key: "1p9ong"
-	}],
-	["path", {
-		d: "m9.228 18.148-.923.383",
-		key: "6558rz"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CloudDownload = createLucideIcon("cloud-download", [
-	["path", {
-		d: "M12 13v8l-4-4",
-		key: "1f5nwf"
-	}],
-	["path", {
-		d: "m12 21 4-4",
-		key: "1lfcce"
-	}],
-	["path", {
-		d: "M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284",
-		key: "ui1hmy"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CloudUpload = createLucideIcon("cloud-upload", [
-	["path", {
-		d: "M12 13v8",
-		key: "1l5pq0"
-	}],
-	["path", {
-		d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242",
-		key: "1pljnt"
-	}],
-	["path", {
-		d: "m8 17 4-4 4 4",
-		key: "1quai1"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CodeXml = createLucideIcon("code-xml", [
-	["path", {
-		d: "m18 16 4-4-4-4",
-		key: "1inbqp"
-	}],
-	["path", {
-		d: "m6 8-4 4 4 4",
-		key: "15zrgr"
-	}],
-	["path", {
-		d: "m14.5 4-5 16",
-		key: "e7oirm"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Copy = createLucideIcon("copy", [["rect", {
-	width: "14",
-	height: "14",
-	x: "8",
-	y: "8",
-	rx: "2",
-	ry: "2",
-	key: "17jyea"
-}], ["path", {
-	d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
-	key: "zix9uf"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var CreditCard = createLucideIcon("credit-card", [["rect", {
-	width: "20",
-	height: "14",
-	x: "2",
-	y: "5",
-	rx: "2",
-	key: "ynyp8z"
-}], ["line", {
-	x1: "2",
-	x2: "22",
-	y1: "10",
-	y2: "10",
-	key: "1b3vmo"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Download = createLucideIcon("download", [
-	["path", {
-		d: "M12 15V3",
-		key: "m9g1x1"
-	}],
-	["path", {
-		d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
-		key: "ih7n3h"
-	}],
-	["path", {
-		d: "m7 10 5 5 5-5",
-		key: "brsn70"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var EyeOff = createLucideIcon("eye-off", [
-	["path", {
-		d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
-		key: "ct8e1f"
-	}],
-	["path", {
-		d: "M14.084 14.158a3 3 0 0 1-4.242-4.242",
-		key: "151rxh"
-	}],
-	["path", {
-		d: "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143",
-		key: "13bj9a"
-	}],
-	["path", {
-		d: "m2 2 20 20",
-		key: "1ooewy"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Eye = createLucideIcon("eye", [["path", {
-	d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
-	key: "1nclc0"
-}], ["circle", {
-	cx: "12",
-	cy: "12",
-	r: "3",
-	key: "1v7zrd"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var FileSpreadsheet = createLucideIcon("file-spreadsheet", [
-	["path", {
-		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
-		key: "1rqfz7"
-	}],
-	["path", {
-		d: "M14 2v4a2 2 0 0 0 2 2h4",
-		key: "tnqrlb"
-	}],
-	["path", {
-		d: "M8 13h2",
-		key: "yr2amv"
-	}],
-	["path", {
-		d: "M14 13h2",
-		key: "un5t4a"
-	}],
-	["path", {
-		d: "M8 17h2",
-		key: "2yhykz"
-	}],
-	["path", {
-		d: "M14 17h2",
-		key: "10kma7"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var FileText = createLucideIcon("file-text", [
-	["path", {
-		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
-		key: "1rqfz7"
-	}],
-	["path", {
-		d: "M14 2v4a2 2 0 0 0 2 2h4",
-		key: "tnqrlb"
-	}],
-	["path", {
-		d: "M10 9H8",
-		key: "b1mrlr"
-	}],
-	["path", {
-		d: "M16 13H8",
-		key: "t4e002"
-	}],
-	["path", {
-		d: "M16 17H8",
-		key: "z1uh3a"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Fingerprint = createLucideIcon("fingerprint", [
-	["path", {
-		d: "M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4",
-		key: "1nerag"
-	}],
-	["path", {
-		d: "M14 13.12c0 2.38 0 6.38-1 8.88",
-		key: "o46ks0"
-	}],
-	["path", {
-		d: "M17.29 21.02c.12-.6.43-2.3.5-3.02",
-		key: "ptglia"
-	}],
-	["path", {
-		d: "M2 12a10 10 0 0 1 18-6",
-		key: "ydlgp0"
-	}],
-	["path", {
-		d: "M2 16h.01",
-		key: "1gqxmh"
-	}],
-	["path", {
-		d: "M21.8 16c.2-2 .131-5.354 0-6",
-		key: "drycrb"
-	}],
-	["path", {
-		d: "M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2",
-		key: "1tidbn"
-	}],
-	["path", {
-		d: "M8.65 22c.21-.66.45-1.32.57-2",
-		key: "13wd9y"
-	}],
-	["path", {
-		d: "M9 6.8a6 6 0 0 1 9 5.2v2",
-		key: "1fr1j5"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var FolderPlus = createLucideIcon("folder-plus", [
-	["path", {
-		d: "M12 10v6",
-		key: "1bos4e"
-	}],
-	["path", {
-		d: "M9 13h6",
-		key: "1uhe8q"
-	}],
-	["path", {
-		d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
-		key: "1kt360"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var FolderUp = createLucideIcon("folder-up", [
-	["path", {
-		d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
-		key: "1kt360"
-	}],
-	["path", {
-		d: "M12 10v6",
-		key: "1bos4e"
-	}],
-	["path", {
-		d: "m9 13 3-3 3 3",
-		key: "1pxg3c"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var GraduationCap = createLucideIcon("graduation-cap", [
-	["path", {
-		d: "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z",
-		key: "j76jl0"
-	}],
-	["path", {
-		d: "M22 10v6",
-		key: "1lu8f3"
-	}],
-	["path", {
-		d: "M6 12.5V16a6 3 0 0 0 12 0v-3.5",
-		key: "1r8lef"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Hourglass = createLucideIcon("hourglass", [
-	["path", {
-		d: "M5 22h14",
-		key: "ehvnwv"
-	}],
-	["path", {
-		d: "M5 2h14",
-		key: "pdyrp9"
-	}],
-	["path", {
-		d: "M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22",
-		key: "1d314k"
-	}],
-	["path", {
-		d: "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2",
-		key: "1vvvr6"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Image = createLucideIcon("image", [
-	["rect", {
-		width: "18",
-		height: "18",
-		x: "3",
-		y: "3",
-		rx: "2",
-		ry: "2",
-		key: "1m3agn"
-	}],
-	["circle", {
-		cx: "9",
-		cy: "9",
-		r: "2",
-		key: "af1f0g"
-	}],
-	["path", {
-		d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",
-		key: "1xmnt7"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var KeyRound = createLucideIcon("key-round", [["path", {
-	d: "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
-	key: "1s6t7t"
-}], ["circle", {
-	cx: "16.5",
-	cy: "7.5",
-	r: ".5",
-	fill: "currentColor",
-	key: "w0ekpg"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Layers = createLucideIcon("layers", [
-	["path", {
-		d: "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
-		key: "zw3jo"
-	}],
-	["path", {
-		d: "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
-		key: "1wduqc"
-	}],
-	["path", {
-		d: "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
-		key: "kqbvx6"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var LayoutDashboard = createLucideIcon("layout-dashboard", [
-	["rect", {
-		width: "7",
-		height: "9",
-		x: "3",
-		y: "3",
-		rx: "1",
-		key: "10lvy0"
-	}],
-	["rect", {
-		width: "7",
-		height: "5",
-		x: "14",
-		y: "3",
-		rx: "1",
-		key: "16une8"
-	}],
-	["rect", {
-		width: "7",
-		height: "9",
-		x: "14",
-		y: "12",
-		rx: "1",
-		key: "1hutg5"
-	}],
-	["rect", {
-		width: "7",
-		height: "5",
-		x: "3",
-		y: "16",
-		rx: "1",
-		key: "ldoo1y"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Link2 = createLucideIcon("link-2", [
-	["path", {
-		d: "M9 17H7A5 5 0 0 1 7 7h2",
-		key: "8i5ue5"
-	}],
-	["path", {
-		d: "M15 7h2a5 5 0 1 1 0 10h-2",
-		key: "1b9ql8"
-	}],
-	["line", {
-		x1: "8",
-		x2: "16",
-		y1: "12",
-		y2: "12",
-		key: "1jonct"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var LoaderCircle = createLucideIcon("loader-circle", [["path", {
-	d: "M21 12a9 9 0 1 1-6.219-8.56",
-	key: "13zald"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Lock = createLucideIcon("lock", [["rect", {
-	width: "18",
-	height: "11",
-	x: "3",
-	y: "11",
-	rx: "2",
-	ry: "2",
-	key: "1w4ew1"
-}], ["path", {
-	d: "M7 11V7a5 5 0 0 1 10 0v4",
-	key: "fwvmzm"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var LogIn = createLucideIcon("log-in", [
-	["path", {
-		d: "m10 17 5-5-5-5",
-		key: "1bsop3"
-	}],
-	["path", {
-		d: "M15 12H3",
-		key: "6jk70r"
-	}],
-	["path", {
-		d: "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4",
-		key: "u53s6r"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var LogOut = createLucideIcon("log-out", [
-	["path", {
-		d: "m16 17 5-5-5-5",
-		key: "1bji2h"
-	}],
-	["path", {
-		d: "M21 12H9",
-		key: "dn1m92"
-	}],
-	["path", {
-		d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4",
-		key: "1uf3rs"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Mail = createLucideIcon("mail", [["path", {
-	d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7",
-	key: "132q7q"
-}], ["rect", {
-	x: "2",
-	y: "4",
-	width: "20",
-	height: "16",
-	rx: "2",
-	key: "izxlao"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Menu = createLucideIcon("menu", [
-	["path", {
-		d: "M4 5h16",
-		key: "1tepv9"
-	}],
-	["path", {
-		d: "M4 12h16",
-		key: "1lakjw"
-	}],
-	["path", {
-		d: "M4 19h16",
-		key: "1djgab"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var MessageCircle = createLucideIcon("message-circle", [["path", {
-	d: "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
-	key: "1sd12s"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var MessageSquare = createLucideIcon("message-square", [["path", {
-	d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
-	key: "18887p"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Palette = createLucideIcon("palette", [
-	["path", {
-		d: "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z",
-		key: "e79jfc"
-	}],
-	["circle", {
-		cx: "13.5",
-		cy: "6.5",
-		r: ".5",
-		fill: "currentColor",
-		key: "1okk4w"
-	}],
-	["circle", {
-		cx: "17.5",
-		cy: "10.5",
-		r: ".5",
-		fill: "currentColor",
-		key: "f64h9f"
-	}],
-	["circle", {
-		cx: "6.5",
-		cy: "12.5",
-		r: ".5",
-		fill: "currentColor",
-		key: "qy21gx"
-	}],
-	["circle", {
-		cx: "8.5",
-		cy: "7.5",
-		r: ".5",
-		fill: "currentColor",
-		key: "fotxhn"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var PenLine = createLucideIcon("pen-line", [["path", {
-	d: "M13 21h8",
-	key: "1jsn5i"
-}], ["path", {
-	d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
-	key: "1a8usu"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Pen = createLucideIcon("pen", [["path", {
-	d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
-	key: "1a8usu"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Phone = createLucideIcon("phone", [["path", {
-	d: "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",
-	key: "9njp5v"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Pin = createLucideIcon("pin", [["path", {
-	d: "M12 17v5",
-	key: "bb1du9"
-}], ["path", {
-	d: "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
-	key: "1nkz8b"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Plus = createLucideIcon("plus", [["path", {
-	d: "M5 12h14",
-	key: "1ays0h"
-}], ["path", {
-	d: "M12 5v14",
-	key: "s699le"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Printer = createLucideIcon("printer", [
-	["path", {
-		d: "M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2",
-		key: "143wyd"
-	}],
-	["path", {
-		d: "M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6",
-		key: "1itne7"
-	}],
-	["rect", {
-		x: "6",
-		y: "14",
-		width: "12",
-		height: "8",
-		rx: "1",
-		key: "1ue0tg"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var QrCode = createLucideIcon("qr-code", [
-	["rect", {
-		width: "5",
-		height: "5",
-		x: "3",
-		y: "3",
-		rx: "1",
-		key: "1tu5fj"
-	}],
-	["rect", {
-		width: "5",
-		height: "5",
-		x: "16",
-		y: "3",
-		rx: "1",
-		key: "1v8r4q"
-	}],
-	["rect", {
-		width: "5",
-		height: "5",
-		x: "3",
-		y: "16",
-		rx: "1",
-		key: "1x03jg"
-	}],
-	["path", {
-		d: "M21 16h-3a2 2 0 0 0-2 2v3",
-		key: "177gqh"
-	}],
-	["path", {
-		d: "M21 21v.01",
-		key: "ents32"
-	}],
-	["path", {
-		d: "M12 7v3a2 2 0 0 1-2 2H7",
-		key: "8crl2c"
-	}],
-	["path", {
-		d: "M3 12h.01",
-		key: "nlz23k"
-	}],
-	["path", {
-		d: "M12 3h.01",
-		key: "n36tog"
-	}],
-	["path", {
-		d: "M12 16v.01",
-		key: "133mhm"
-	}],
-	["path", {
-		d: "M16 12h1",
-		key: "1slzba"
-	}],
-	["path", {
-		d: "M21 12v.01",
-		key: "1lwtk9"
-	}],
-	["path", {
-		d: "M12 21v-1",
-		key: "1880an"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Radio = createLucideIcon("radio", [
-	["path", {
-		d: "M16.247 7.761a6 6 0 0 1 0 8.478",
-		key: "1fwjs5"
-	}],
-	["path", {
-		d: "M19.075 4.933a10 10 0 0 1 0 14.134",
-		key: "ehdyv1"
-	}],
-	["path", {
-		d: "M4.925 19.067a10 10 0 0 1 0-14.134",
-		key: "1q22gi"
-	}],
-	["path", {
-		d: "M7.753 16.239a6 6 0 0 1 0-8.478",
-		key: "r2q7qm"
-	}],
-	["circle", {
-		cx: "12",
-		cy: "12",
-		r: "2",
-		key: "1c9p78"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Receipt = createLucideIcon("receipt", [
-	["path", {
-		d: "M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z",
-		key: "q3az6g"
-	}],
-	["path", {
-		d: "M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8",
-		key: "1h4pet"
-	}],
-	["path", {
-		d: "M12 17.5v-11",
-		key: "1jc1ny"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var RefreshCw = createLucideIcon("refresh-cw", [
-	["path", {
-		d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8",
-		key: "v9h5vc"
-	}],
-	["path", {
-		d: "M21 3v5h-5",
-		key: "1q7to0"
-	}],
-	["path", {
-		d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16",
-		key: "3uifl3"
-	}],
-	["path", {
-		d: "M8 16H3v5",
-		key: "1cv678"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var RotateCcw = createLucideIcon("rotate-ccw", [["path", {
-	d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
-	key: "1357e3"
-}], ["path", {
-	d: "M3 3v5h5",
-	key: "1xhq8a"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Save = createLucideIcon("save", [
-	["path", {
-		d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
-		key: "1c8476"
-	}],
-	["path", {
-		d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",
-		key: "1ydtos"
-	}],
-	["path", {
-		d: "M7 3v4a1 1 0 0 0 1 1h7",
-		key: "t51u73"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var School = createLucideIcon("school", [
-	["path", {
-		d: "M14 21v-3a2 2 0 0 0-4 0v3",
-		key: "1rgiei"
-	}],
-	["path", {
-		d: "M18 5v16",
-		key: "1ethyx"
-	}],
-	["path", {
-		d: "m4 6 7.106-3.79a2 2 0 0 1 1.788 0L20 6",
-		key: "zywc2d"
-	}],
-	["path", {
-		d: "m6 11-3.52 2.147a1 1 0 0 0-.48.854V19a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a1 1 0 0 0-.48-.853L18 11",
-		key: "1d4ql0"
-	}],
-	["path", {
-		d: "M6 5v16",
-		key: "1sn0nx"
-	}],
-	["circle", {
-		cx: "12",
-		cy: "9",
-		r: "2",
-		key: "1092wv"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Search = createLucideIcon("search", [["path", {
-	d: "m21 21-4.34-4.34",
-	key: "14j7rj"
-}], ["circle", {
-	cx: "11",
-	cy: "11",
-	r: "8",
-	key: "4ej97u"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Send = createLucideIcon("send", [["path", {
-	d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z",
-	key: "1ffxy3"
-}], ["path", {
-	d: "m21.854 2.147-10.94 10.939",
-	key: "12cjpa"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Settings = createLucideIcon("settings", [["path", {
-	d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915",
-	key: "1i5ecw"
-}], ["circle", {
-	cx: "12",
-	cy: "12",
-	r: "3",
-	key: "1v7zrd"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var ShieldAlert = createLucideIcon("shield-alert", [
-	["path", {
-		d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
-		key: "oel41y"
-	}],
-	["path", {
-		d: "M12 8v4",
-		key: "1got3b"
-	}],
-	["path", {
-		d: "M12 16h.01",
-		key: "1drbdi"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var ShieldCheck = createLucideIcon("shield-check", [["path", {
-	d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
-	key: "oel41y"
-}], ["path", {
-	d: "m9 12 2 2 4-4",
-	key: "dzmm74"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var SlidersVertical = createLucideIcon("sliders-vertical", [
-	["path", {
-		d: "M10 8h4",
-		key: "1sr2af"
-	}],
-	["path", {
-		d: "M12 21v-9",
-		key: "17s77i"
-	}],
-	["path", {
-		d: "M12 8V3",
-		key: "13r4qs"
-	}],
-	["path", {
-		d: "M17 16h4",
-		key: "h1uq16"
-	}],
-	["path", {
-		d: "M19 12V3",
-		key: "o1uvq1"
-	}],
-	["path", {
-		d: "M19 21v-5",
-		key: "qua636"
-	}],
-	["path", {
-		d: "M3 14h4",
-		key: "bcjad9"
-	}],
-	["path", {
-		d: "M5 10V3",
-		key: "cb8scm"
-	}],
-	["path", {
-		d: "M5 21v-7",
-		key: "1w1uti"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var SlidersHorizontal = createLucideIcon("sliders-horizontal", [
-	["path", {
-		d: "M10 5H3",
-		key: "1qgfaw"
-	}],
-	["path", {
-		d: "M12 19H3",
-		key: "yhmn1j"
-	}],
-	["path", {
-		d: "M14 3v4",
-		key: "1sua03"
-	}],
-	["path", {
-		d: "M16 17v4",
-		key: "1q0r14"
-	}],
-	["path", {
-		d: "M21 12h-9",
-		key: "1o4lsq"
-	}],
-	["path", {
-		d: "M21 19h-5",
-		key: "1rlt1p"
-	}],
-	["path", {
-		d: "M21 5h-7",
-		key: "1oszz2"
-	}],
-	["path", {
-		d: "M8 10v4",
-		key: "tgpxqk"
-	}],
-	["path", {
-		d: "M8 12H3",
-		key: "a7s4jb"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Smartphone = createLucideIcon("smartphone", [["rect", {
-	width: "14",
-	height: "20",
-	x: "5",
-	y: "2",
-	rx: "2",
-	ry: "2",
-	key: "1yt0o3"
-}], ["path", {
-	d: "M12 18h.01",
-	key: "mhygvu"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Sparkles = createLucideIcon("sparkles", [
-	["path", {
-		d: "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z",
-		key: "1s2grr"
-	}],
-	["path", {
-		d: "M20 2v4",
-		key: "1rf3ol"
-	}],
-	["path", {
-		d: "M22 4h-4",
-		key: "gwowj6"
-	}],
-	["circle", {
-		cx: "4",
-		cy: "20",
-		r: "2",
-		key: "6kqj1y"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Table$1 = createLucideIcon("table", [
-	["path", {
-		d: "M12 3v18",
-		key: "108xh3"
-	}],
-	["rect", {
-		width: "18",
-		height: "18",
-		x: "3",
-		y: "3",
-		rx: "2",
-		key: "afitv7"
-	}],
-	["path", {
-		d: "M3 9h18",
-		key: "1pudct"
-	}],
-	["path", {
-		d: "M3 15h18",
-		key: "5xshup"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Terminal = createLucideIcon("terminal", [["path", {
-	d: "M12 19h8",
-	key: "baeox8"
-}], ["path", {
-	d: "m4 17 6-6-6-6",
-	key: "1yngyt"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Trash2 = createLucideIcon("trash-2", [
-	["path", {
-		d: "M10 11v6",
-		key: "nco0om"
-	}],
-	["path", {
-		d: "M14 11v6",
-		key: "outv1u"
-	}],
-	["path", {
-		d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
-		key: "miytrc"
-	}],
-	["path", {
-		d: "M3 6h18",
-		key: "d0wm0j"
-	}],
-	["path", {
-		d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
-		key: "e791ji"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var TrendingUp = createLucideIcon("trending-up", [["path", {
-	d: "M16 7h6v6",
-	key: "box55l"
-}], ["path", {
-	d: "m22 7-8.5 8.5-5-5L2 17",
-	key: "1t1m79"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var TriangleAlert = createLucideIcon("triangle-alert", [
-	["path", {
-		d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
-		key: "wmoenq"
-	}],
-	["path", {
-		d: "M12 9v4",
-		key: "juzpu7"
-	}],
-	["path", {
-		d: "M12 17h.01",
-		key: "p32p05"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Trophy = createLucideIcon("trophy", [
-	["path", {
-		d: "M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978",
-		key: "1n3hpd"
-	}],
-	["path", {
-		d: "M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978",
-		key: "rfe1zi"
-	}],
-	["path", {
-		d: "M18 9h1.5a1 1 0 0 0 0-5H18",
-		key: "7xy6bh"
-	}],
-	["path", {
-		d: "M4 22h16",
-		key: "57wxv0"
-	}],
-	["path", {
-		d: "M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z",
-		key: "1mhfuq"
-	}],
-	["path", {
-		d: "M6 9H4.5a1 1 0 0 1 0-5H6",
-		key: "tex48p"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Upload = createLucideIcon("upload", [
-	["path", {
-		d: "M12 3v12",
-		key: "1x0j5s"
-	}],
-	["path", {
-		d: "m17 8-5-5-5 5",
-		key: "7q97r8"
-	}],
-	["path", {
-		d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
-		key: "ih7n3h"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var UserCheck = createLucideIcon("user-check", [
-	["path", {
-		d: "m16 11 2 2 4-4",
-		key: "9rsbq5"
-	}],
-	["path", {
-		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
-		key: "1yyitq"
-	}],
-	["circle", {
-		cx: "9",
-		cy: "7",
-		r: "4",
-		key: "nufk8"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var UserCog = createLucideIcon("user-cog", [
-	["path", {
-		d: "M10 15H6a4 4 0 0 0-4 4v2",
-		key: "1nfge6"
-	}],
-	["path", {
-		d: "m14.305 16.53.923-.382",
-		key: "1itpsq"
-	}],
-	["path", {
-		d: "m15.228 13.852-.923-.383",
-		key: "eplpkm"
-	}],
-	["path", {
-		d: "m16.852 12.228-.383-.923",
-		key: "13v3q0"
-	}],
-	["path", {
-		d: "m16.852 17.772-.383.924",
-		key: "1i8mnm"
-	}],
-	["path", {
-		d: "m19.148 12.228.383-.923",
-		key: "1q8j1v"
-	}],
-	["path", {
-		d: "m19.53 18.696-.382-.924",
-		key: "vk1qj3"
-	}],
-	["path", {
-		d: "m20.772 13.852.924-.383",
-		key: "n880s0"
-	}],
-	["path", {
-		d: "m20.772 16.148.924.383",
-		key: "1g6xey"
-	}],
-	["circle", {
-		cx: "18",
-		cy: "15",
-		r: "3",
-		key: "gjjjvw"
-	}],
-	["circle", {
-		cx: "9",
-		cy: "7",
-		r: "4",
-		key: "nufk8"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var UserPlus = createLucideIcon("user-plus", [
-	["path", {
-		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
-		key: "1yyitq"
-	}],
-	["circle", {
-		cx: "9",
-		cy: "7",
-		r: "4",
-		key: "nufk8"
-	}],
-	["line", {
-		x1: "19",
-		x2: "19",
-		y1: "8",
-		y2: "14",
-		key: "1bvyxn"
-	}],
-	["line", {
-		x1: "22",
-		x2: "16",
-		y1: "11",
-		y2: "11",
-		key: "1shjgl"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var UserMinus = createLucideIcon("user-minus", [
-	["path", {
-		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
-		key: "1yyitq"
-	}],
-	["circle", {
-		cx: "9",
-		cy: "7",
-		r: "4",
-		key: "nufk8"
-	}],
-	["line", {
-		x1: "22",
-		x2: "16",
-		y1: "11",
-		y2: "11",
-		key: "1shjgl"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var User = createLucideIcon("user", [["path", {
-	d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
-	key: "975kel"
-}], ["circle", {
-	cx: "12",
-	cy: "7",
-	r: "4",
-	key: "17ys0d"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Users = createLucideIcon("users", [
-	["path", {
-		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
-		key: "1yyitq"
-	}],
-	["path", {
-		d: "M16 3.128a4 4 0 0 1 0 7.744",
-		key: "16gr8j"
-	}],
-	["path", {
-		d: "M22 21v-2a4 4 0 0 0-3-3.87",
-		key: "kshegd"
-	}],
-	["circle", {
-		cx: "9",
-		cy: "7",
-		r: "4",
-		key: "nufk8"
-	}]
-]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Wallet = createLucideIcon("wallet", [["path", {
-	d: "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1",
-	key: "18etb6"
-}], ["path", {
-	d: "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4",
-	key: "xoc0q4"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var X$1 = createLucideIcon("x", [["path", {
-	d: "M18 6 6 18",
-	key: "1bl5f8"
-}], ["path", {
-	d: "m6 6 12 12",
-	key: "d8bk6v"
-}]]);
-/**
-* @license lucide-react v0.546.0 - ISC
-*
-* This source code is licensed under the ISC license.
-* See the LICENSE file in the root directory of this source tree.
-*/
-var Zap = createLucideIcon("zap", [["path", {
-	d: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
-	key: "1xq2db"
-}]]);
-//#endregion
-//#region src/components/Header.tsx
-var Header = () => {
-	const { isDrawerOpen, setIsDrawerOpen, userRole, setUserRole, showToast, institution, openDispatchModal, setActiveTab, academicSessions, activeAcademicYear, setActiveAcademicYear, setIsAcademicSessionModalOpen, setIsLoginModalOpen, hasAdminAccess, isSuperAdminSession, isReadOnly, permissions, notices, setPortalSection, logout } = useApp();
-	const [showRoleDropdown, setShowRoleDropdown] = (0, import_react.useState)(false);
-	const [showYearDropdown, setShowYearDropdown] = (0, import_react.useState)(false);
-	const [showNotifications, setShowNotifications] = (0, import_react.useState)(false);
-	const controlsRef = (0, import_react.useRef)(null);
-	const strictViewOnly = isReadOnly || isViewOnlyRole(userRole);
-	(0, import_react.useEffect)(() => {
-		const handleClickOutside = (event) => {
-			if (controlsRef.current && !controlsRef.current.contains(event.target)) {
-				setShowRoleDropdown(false);
-				setShowYearDropdown(false);
-				setShowNotifications(false);
-			}
-		};
-		document.addEventListener("mousedown", handleClickOutside);
-		return () => document.removeEventListener("mousedown", handleClickOutside);
-	}, []);
-	const rolesList = [
-		{
-			role: "Super Admin",
-			label: "Super Admin",
-			desc: "Full institutional control",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SlidersHorizontal, { className: "w-3.5 h-3.5 text-[#004ac6]" })
-		},
-		{
-			role: "Principal",
-			label: "Principal",
-			desc: "Institutional oversight",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Building2, { className: "w-3.5 h-3.5 text-[#1e3a8a]" })
-		},
-		{
-			role: "Teacher / Faculty",
-			label: "Teacher / Faculty",
-			desc: "Attendance, marks & syllabus",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-3.5 h-3.5 text-[#007d55]" })
-		},
-		{
-			role: "Student",
-			label: "Student Portal",
-			desc: "Strict read-only view",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-3.5 h-3.5 text-[#b78103]" })
-		},
-		{
-			role: "Parent",
-			label: "Parent Portal",
-			desc: "Strict read-only view",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, { className: "w-3.5 h-3.5 text-[#ba1a1a]" })
-		}
-	];
-	const latestNotices = notices.slice(0, 3);
-	const isLockedYear = userRole === "Teacher / Faculty" || userRole === "Principal" || strictViewOnly;
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("header", {
-		className: "fixed top-0 left-0 lg:left-64 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#eaedff] pt-safe",
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "h-14 sm:h-16 px-3 sm:px-5 flex items-center justify-between gap-2 max-w-[1600px] mx-auto",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex items-center gap-2 min-w-0",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					"aria-label": "Open menu",
-					onClick: () => setIsDrawerOpen(!isDrawerOpen),
-					className: "lg:hidden w-10 h-10 flex items-center justify-center rounded-xl text-[#131b2e] hover:bg-[#f2f3ff] transition-colors active:scale-95 shrink-0",
-					type: "button",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Menu, { className: "w-5 h-5 text-[#131b2e]" })
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					className: "flex items-center gap-2 min-w-0 text-left",
-					onClick: () => {
-						if (strictViewOnly) {
-							setPortalSection("overview");
-							setActiveTab("dashboard");
-						} else setActiveTab(hasAdminAccess ? "branding" : "dashboard");
-					},
-					title: hasAdminAccess ? "Customize School Branding" : institution.name,
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-						src: institution.logoUrl || "/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg",
-						alt: institution.name,
-						className: "lg:hidden w-8 h-8 rounded-full object-contain bg-[#050a14] ring-1 ring-[#dae2fd] shrink-0"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex flex-col min-w-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "font-bold text-xs sm:text-sm text-[#131b2e] leading-tight truncate max-w-[140px] sm:max-w-[260px]",
-							children: institution.shortName
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-[10px] sm:text-[11px] leading-3.5 text-[#737686] font-medium truncate max-w-[150px] sm:max-w-[280px]",
-							children: strictViewOnly ? `${userRole} Portal · Read-Only` : `${institution.boardName.split(" ")[0]} · ${userRole}`
-						})]
-					})]
-				})]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				ref: controlsRef,
-				className: "flex items-center gap-1.5 sm:gap-2 shrink-0 flex-nowrap",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "relative hidden sm:block",
-						children: isLockedYear ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-1.5 h-9 px-3 bg-[#f4f6ff] border border-[#e2e7ff] rounded-xl text-[#434655] text-xs font-semibold whitespace-nowrap shrink-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3.5 h-3.5 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: activeAcademicYear })]
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => {
-								setShowYearDropdown((prev) => !prev);
-								setShowRoleDropdown(false);
-								setShowNotifications(false);
-							},
-							className: "flex items-center gap-1.5 h-9 px-3 bg-[#f4f6ff] hover:bg-[#eaedff] border border-[#e2e7ff] rounded-xl text-[#131b2e] transition-colors text-xs font-semibold whitespace-nowrap shrink-0",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3.5 h-3.5 text-[#004ac6] shrink-0" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: activeAcademicYear }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-3.5 h-3.5 text-[#737686] shrink-0" })
-							]
-						}), showYearDropdown && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-[#dae2fd] py-1.5 z-50 text-left",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "px-3 py-1.5 text-[10px] uppercase font-bold text-[#737686] tracking-wider border-b border-[#eaedff]",
-									children: "Academic Year Filter"
-								}),
-								academicSessions.map((session) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									onClick: () => {
-										setActiveAcademicYear(session.name);
-										setShowYearDropdown(false);
-									},
-									className: `w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-[#f2f3ff] transition-colors ${activeAcademicYear === session.name ? "text-[#004ac6] font-bold bg-[#f2f3ff]" : "text-[#131b2e]"}`,
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "min-w-0",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "block font-semibold truncate",
-											children: session.name
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[10px] text-[#737686] block truncate",
-											children: session.termName || session.status
-										})]
-									}), activeAcademicYear === session.name && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-4 h-4 text-[#004ac6] shrink-0" })]
-								}, session.id)),
-								hasAdminAccess && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "pt-1 border-t border-[#eaedff] px-2",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										onClick: () => {
-											setShowYearDropdown(false);
-											setIsAcademicSessionModalOpen(true);
-										},
-										className: "w-full py-2 text-center text-xs font-semibold text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg transition-colors",
-										children: "Manage Sessions"
-									})
-								})
-							]
-						})] })
-					}),
-					isSuperAdminSession ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "relative",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: () => {
-								setShowRoleDropdown((prev) => !prev);
-								setShowYearDropdown(false);
-								setShowNotifications(false);
-							},
-							className: "flex items-center gap-1.5 h-9 px-2.5 sm:px-3 bg-[#eaedff] hover:bg-[#dfe5ff] rounded-xl text-[#131b2e] transition-colors text-xs font-semibold whitespace-nowrap shrink-0",
-							type: "button",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "truncate max-w-[78px] sm:max-w-[120px]",
-								children: userRole
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-3.5 h-3.5 text-[#5f6377] shrink-0" })]
-						}), showRoleDropdown && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-[#dae2fd] py-1.5 z-50 text-left",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "px-3 py-1.5 text-[10px] uppercase font-bold text-[#737686] tracking-wider border-b border-[#eaedff]",
-									children: "Preview Role View (Admin)"
-								}),
-								rolesList.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									type: "button",
-									onClick: () => {
-										setUserRole(item.role);
-										setShowRoleDropdown(false);
-										showToast(`Previewing ${item.role} view`);
-									},
-									className: `w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-[#f2f3ff] transition-colors ${userRole === item.role ? "text-[#004ac6] font-bold bg-[#f2f3ff]" : "text-[#131b2e]"}`,
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex items-center gap-2 min-w-0",
-										children: [item.icon, /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "min-w-0",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "block font-semibold truncate",
-												children: item.label
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[10px] text-[#737686] block truncate",
-												children: item.desc
-											})]
-										})]
-									}), userRole === item.role && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-4 h-4 text-[#004ac6] shrink-0" })]
-								}, item.role)),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "pt-1 mt-1 border-t border-[#eaedff] px-2 space-y-0.5",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										onClick: () => {
-											setShowRoleDropdown(false);
-											setIsLoginModalOpen(true);
-										},
-										className: "w-full py-2 px-2 text-left text-xs font-semibold text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg flex items-center gap-1.5",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Switch Account" })]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-										type: "button",
-										onClick: () => {
-											setShowRoleDropdown(false);
-											logout();
-										},
-										className: "w-full py-2 px-2 text-left text-xs font-semibold text-[#ba1a1a] hover:bg-red-50 rounded-lg flex items-center gap-1.5",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Sign Out" })]
-									})]
-								})
-							]
-						})]
-					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-1.5 shrink-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "hidden md:inline-flex items-center gap-1 h-9 px-3 rounded-xl bg-[#f4f6ff] border border-[#e2e7ff] text-xs font-semibold text-[#434655] whitespace-nowrap shrink-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "w-3.5 h-3.5 text-[#007d55] shrink-0" }), strictViewOnly ? `${userRole} · Read-Only` : userRole]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: logout,
-							className: "flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl bg-[#f4f6ff] hover:bg-red-50 hover:text-[#ba1a1a] border border-[#e2e7ff] text-[#434655] text-xs font-semibold transition-colors whitespace-nowrap shrink-0",
-							title: "Sign Out",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden sm:inline",
-								children: "Sign Out"
-							})]
-						})]
-					}),
-					!strictViewOnly && permissions.canSendMessages && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						onClick: () => openDispatchModal({
-							title: "Instant Document & WhatsApp Dispatch",
-							reportCategory: "master-audit",
-							defaultFormat: "sheets",
-							defaultRecipientType: "principal"
-						}),
-						className: "hidden xl:flex items-center gap-1.5 h-9 px-3 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0",
-						type: "button",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Push Report" })]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "relative",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							"aria-label": "School notices",
-							onClick: () => {
-								setShowNotifications((prev) => !prev);
-								setShowRoleDropdown(false);
-								setShowYearDropdown(false);
-							},
-							className: "relative w-9 h-9 flex items-center justify-center rounded-xl text-[#434655] hover:bg-[#f2f3ff] transition-colors shrink-0",
-							type: "button",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Bell, { className: "w-[18px] h-[18px] text-[#131b2e]" }), latestNotices.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#004ac6]" })]
-						}), showNotifications && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-xl border border-[#dae2fd] py-2 z-50 text-left",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "px-4 py-1.5 border-b border-[#eaedff] flex items-center justify-between",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-xs font-bold text-[#131b2e]",
-									children: "Recent Notices"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									type: "button",
-									onClick: () => {
-										setShowNotifications(false);
-										if (strictViewOnly) {
-											setPortalSection("notices");
-											setActiveTab("dashboard");
-										} else setActiveTab("notices");
-									},
-									className: "text-[11px] font-semibold text-[#004ac6] hover:underline",
-									children: "View all"
-								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "divide-y divide-[#eaedff] max-h-64 overflow-y-auto",
-								children: latestNotices.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "p-4 text-xs text-[#737686] text-center",
-									children: "No recent notices"
-								}) : latestNotices.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "p-3 hover:bg-[#f4f6ff] transition-colors text-xs",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex items-center justify-between gap-2",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "font-bold text-[#131b2e] truncate",
-											children: n.title
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[10px] text-[#737686] shrink-0",
-											children: n.publishedAt
-										})]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										className: "text-[11px] text-[#434655] mt-0.5 line-clamp-2 leading-snug",
-										children: n.content
-									})]
-								}, n.id))
-							})]
-						})]
-					})
-				]
-			})]
-		})
-	});
-};
-//#endregion
-//#region src/components/NavigationDrawer.tsx
-var PORTAL_NAV_ITEMS = [
-	{
-		id: "overview",
-		label: "Overview",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutDashboard, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "profile",
-		label: "Student Profile",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleUserRound, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "attendance",
-		label: "Daily Attendance",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "marks",
-		label: "Marks & Results",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Award, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "report-card",
-		label: "Report Card",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "fees",
-		label: "Fee Status",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wallet, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "notices",
-		label: "School Notices",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellRing, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "homework",
-		label: "Homework & Syllabus",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpen, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "timetable",
-		label: "Class Timetable",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Clock, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "teachers",
-		label: "Teachers Directory",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-[18px] h-[18px]" })
-	},
-	{
-		id: "updates",
-		label: "School Updates",
-		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "w-[18px] h-[18px]" })
-	}
-];
-var NavigationDrawer = () => {
-	const { isDrawerOpen, setIsDrawerOpen, activeTab, setActiveTab, setIsClassModalOpen, setIsSubjectModalOpen, institution, openDispatchModal, openFeeReminderModal, activeAcademicYear, setIsAcademicSessionModalOpen, userRole, permissions, isReadOnly, portalSection, setPortalSection, loggedInUser, logout } = useApp();
-	const strictViewOnly = isReadOnly || isViewOnlyRole(userRole);
-	const allowedTabs = ALLOWED_TABS_BY_ROLE[userRole] || /* @__PURE__ */ new Set(["dashboard", "login"]);
-	const navItems = [
-		{
-			id: "dashboard",
-			label: userRole === "Principal" ? "Principal Overview" : userRole === "Teacher / Faculty" ? "Faculty Dashboard" : "Executive Dashboard",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutDashboard, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "students",
-			label: "Students Database",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "teachers",
-			label: "Faculty & Staff Roster",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "attendance",
-			label: "Daily Attendance Ledger",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "fees",
-			label: "Student Fees & Accounts",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wallet, { className: "w-[18px] h-[18px]" }),
-			badge: "INR"
-		},
-		{
-			id: "calendar",
-			label: "Academic Calendar",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "notices",
-			label: "Notice Board & Broadcast",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellRing, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "syllabus",
-			label: "Curriculum & Syllabus",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpen, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "exams",
-			label: "Marks & Report Cards",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Award, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "sync",
-			label: "Google Sheets & Webhook",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "branding",
-			label: "Schools & Campuses",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Palette, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "settings",
-			label: "System Settings",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Settings, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "login",
-			label: "Switch Portal / Login",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-[18px] h-[18px]" })
-		}
-	].filter((item) => allowedTabs.has(item.id));
-	const handleStaffNav = (tab) => {
-		setActiveTab(tab);
-		setIsDrawerOpen(false);
-	};
-	const handlePortalNav = (section) => {
-		setPortalSection(section);
-		setActiveTab("dashboard");
-		setIsDrawerOpen(false);
-	};
-	const canManageClasses = !strictViewOnly && permissions.canManageStudents;
-	const canManageSubjects = !strictViewOnly && permissions.canManageSyllabus;
-	const canManageSessions = !strictViewOnly && permissions.canManageSettings;
-	const canManageFees = !strictViewOnly && permissions.canManageFees;
-	const canDispatchReports = !strictViewOnly && permissions.canSendMessages;
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: `fixed inset-0 bg-[#131b2e]/45 backdrop-blur-[2px] z-50 transition-opacity duration-300 lg:hidden ${isDrawerOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`,
-		onClick: () => setIsDrawerOpen(false)
-	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
-		className: `fixed inset-y-0 left-0 w-[280px] max-w-[85vw] lg:w-64 bg-white z-50 lg:z-30 shadow-2xl lg:shadow-none border-r border-[#eaedff] transition-transform duration-300 ease-in-out flex flex-col pt-safe ${isDrawerOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`,
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "h-14 sm:h-16 px-4 flex items-center justify-between border-b border-[#eaedff] shrink-0",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-2.5 min-w-0",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-						src: institution.logoUrl || "/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg",
-						alt: institution.name,
-						className: "w-9 h-9 rounded-full object-contain bg-[#050a14] ring-1 ring-[#dae2fd] shrink-0"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex flex-col min-w-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "font-bold text-sm text-[#131b2e] truncate",
-							children: institution.shortName
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "text-[11px] text-[#737686] truncate",
-							children: [institution.boardName.split(" ")[0], " · Versions AI"]
-						})]
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					"aria-label": "Close menu",
-					onClick: () => setIsDrawerOpen(false),
-					className: "lg:hidden w-9 h-9 flex items-center justify-center rounded-xl text-[#737686] hover:bg-[#f2f3ff] transition-colors shrink-0",
-					type: "button",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-5 h-5" })
-				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "px-3 pt-3 pb-2 shrink-0",
-				children: canManageSessions ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: () => {
-						setIsDrawerOpen(false);
-						setIsAcademicSessionModalOpen(true);
-					},
-					className: "w-full text-left bg-[#f4f6ff] hover:bg-[#eaedff] p-2.5 rounded-xl border border-[#e2e7ff] transition-colors",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between mb-0.5",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-[10px] font-semibold uppercase tracking-wider text-[#737686]",
-							children: "Academic Year"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-[10px] text-[#004ac6] font-semibold",
-							children: "Manage"
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-1.5 text-xs font-bold text-[#131b2e]",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "truncate",
-							children: activeAcademicYear
-						})]
-					})]
-				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "bg-[#f4f6ff] p-2.5 rounded-xl border border-[#e2e7ff]",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center justify-between mb-0.5",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "text-[10px] font-semibold uppercase tracking-wider text-[#737686]",
-							children: "Academic Year"
-						}), strictViewOnly && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-							className: "inline-flex items-center gap-1 text-[10px] font-semibold text-[#007d55]",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "w-3 h-3" }), "View Only"]
-						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-1.5 text-xs font-bold text-[#131b2e]",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "truncate",
-							children: activeAcademicYear
-						})]
-					})]
-				})
-			}),
-			!strictViewOnly && (canManageClasses || canManageSubjects || canManageFees || canDispatchReports) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "px-3 pb-2 space-y-1.5 shrink-0",
-				children: [
-					(canManageClasses || canManageSubjects) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: `grid gap-1.5 ${canManageClasses && canManageSubjects ? "grid-cols-2" : "grid-cols-1"}`,
-						children: [canManageClasses && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: () => {
-								setIsDrawerOpen(false);
-								setIsClassModalOpen(true);
-							},
-							className: "flex items-center justify-center gap-1.5 min-h-[38px] bg-[#f4f6ff] hover:bg-[#eaedff] text-[#004ac6] rounded-xl text-[11px] font-semibold border border-[#e2e7ff] active:scale-[0.98] transition-all px-2",
-							type: "button",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layers, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "truncate",
-								children: "Classes"
-							})]
-						}), canManageSubjects && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: () => {
-								setIsDrawerOpen(false);
-								setIsSubjectModalOpen(true);
-							},
-							className: "flex items-center justify-center gap-1.5 min-h-[38px] bg-[#f4f6ff] hover:bg-[#eaedff] text-[#007d55] rounded-xl text-[11px] font-semibold border border-[#e2e7ff] active:scale-[0.98] transition-all px-2",
-							type: "button",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookmarkCheck, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "truncate",
-								children: "Subjects"
-							})]
-						})]
-					}),
-					canManageFees && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						onClick: () => {
-							setIsDrawerOpen(false);
-							openFeeReminderModal(void 0, "parents");
-						},
-						className: "w-full flex items-center justify-center gap-2 min-h-[38px] rounded-xl bg-rose-50 hover:bg-rose-100 text-[#ba1a1a] text-xs font-semibold border border-rose-200 active:scale-[0.98] transition-all",
-						type: "button",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellRing, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fee Reminders" })]
-					}),
-					canDispatchReports && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						onClick: () => {
-							setIsDrawerOpen(false);
-							openDispatchModal({
-								title: "Push Report & Dispatch",
-								reportCategory: "master-audit",
-								defaultFormat: "pdf",
-								defaultRecipientType: "principal"
-							});
-						},
-						className: "w-full flex items-center justify-center gap-2 min-h-[38px] rounded-xl bg-[#004ac6] hover:bg-[#1e3a8a] text-white text-xs font-semibold shadow-xs active:scale-[0.98] transition-all",
-						type: "button",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Push Report" })]
-					})
-				]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", {
-				className: "flex-1 overflow-y-auto px-2.5 py-1 space-y-0.5",
-				children: strictViewOnly ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "px-2.5 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#737686]",
-					children: userRole === "Parent" ? "Parent Portal (Read-Only)" : "Student Portal (Read-Only)"
-				}), PORTAL_NAV_ITEMS.map((item) => {
-					const isActive = activeTab === "dashboard" && portalSection === item.id;
-					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => handlePortalNav(item.id),
-						className: `w-full flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl text-[13px] font-medium transition-colors text-left ${isActive ? "bg-[#e8eeff] text-[#004ac6] font-semibold" : "text-[#434655] hover:bg-[#f4f6ff] hover:text-[#131b2e]"}`,
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: isActive ? "text-[#004ac6]" : "text-[#737686]",
-							children: item.icon
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "truncate",
-							children: item.label
-						})]
-					}, item.id);
-				})] }) : navItems.map((item) => {
-					const isActive = activeTab === item.id;
-					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						onClick: () => handleStaffNav(item.id),
-						className: `w-full flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl text-[13px] font-medium transition-colors text-left ${isActive ? "bg-[#e8eeff] text-[#004ac6] font-semibold" : "text-[#434655] hover:bg-[#f4f6ff] hover:text-[#131b2e]"}`,
-						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: isActive ? "text-[#004ac6]" : "text-[#737686]",
-								children: item.icon
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "truncate",
-								children: item.label
-							}),
-							item.badge && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "ml-auto text-[10px] font-semibold text-[#007d55] bg-[#ecfdf5] px-1.5 py-0.5 rounded-md shrink-0",
-								children: item.badge
-							}),
-							item.id === "sync" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "ml-auto w-2 h-2 rounded-full bg-[#007d55] shrink-0",
-								title: "Google Sheets Sync"
-							})
-						]
-					}, item.id);
-				})
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "p-3 border-t border-[#eaedff] pb-safe bg-[#faf8ff] shrink-0",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-2.5 p-2 rounded-xl bg-white border border-[#eaedff]",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "w-9 h-9 rounded-full bg-[#e8eeff] text-[#004ac6] font-bold text-xs flex items-center justify-center shrink-0",
-							children: (loggedInUser || userRole).slice(0, 2).toUpperCase()
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex flex-col flex-1 min-w-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-xs font-bold text-[#131b2e] truncate",
-								children: loggedInUser || userRole
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "text-[11px] text-[#737686] truncate",
-								children: [userRole, strictViewOnly ? " · Read-Only" : ""]
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							"aria-label": "Sign out",
-							title: "Sign out",
-							onClick: logout,
-							className: "w-9 h-9 flex items-center justify-center rounded-lg text-[#737686] hover:bg-red-50 hover:text-[#ba1a1a] transition-colors shrink-0",
-							type: "button",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-4 h-4" })
-						})
-					]
-				})
-			})
-		]
-	})] });
-};
-//#endregion
-//#region src/components/BottomNav.tsx
-var BottomNav = () => {
-	const { activeTab, setActiveTab, userRole, isReadOnly, permissions, portalSection, setPortalSection } = useApp();
-	if (isReadOnly || isViewOnlyRole(userRole)) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", {
-		className: "lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md border-t border-[#eaedff]",
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-			className: "flex justify-around items-center h-15 px-1 max-w-xl mx-auto",
-			children: [
-				{
-					id: "overview",
-					label: "Home",
-					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutDashboard, { className: "w-[18px] h-[18px]" })
-				},
-				{
-					id: "attendance",
-					label: "Attendance",
-					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-[18px] h-[18px]" })
-				},
-				{
-					id: "marks",
-					label: "Marks",
-					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Award, { className: "w-[18px] h-[18px]" })
-				},
-				{
-					id: "fees",
-					label: "Fees",
-					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wallet, { className: "w-[18px] h-[18px]" })
-				},
-				{
-					id: "notices",
-					label: "Notices",
-					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellRing, { className: "w-[18px] h-[18px]" })
-				}
-			].map((tab) => {
-				const isActive = activeTab === "dashboard" && portalSection === tab.id;
-				return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: () => {
-						setPortalSection(tab.id);
-						setActiveTab("dashboard");
-					},
-					className: `flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 px-1 rounded-xl transition-colors ${isActive ? "text-[#004ac6] bg-[#eef2ff]" : "text-[#5f6377] hover:text-[#131b2e]"}`,
-					children: [tab.icon, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: `text-[10px] leading-tight mt-0.5 whitespace-nowrap ${isActive ? "font-bold" : "font-medium"}`,
-						children: tab.label
-					})]
-				}, tab.id);
-			})
-		})
-	});
-	const staffTabs = [
-		{
-			id: "dashboard",
-			label: "Home",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutDashboard, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "students",
-			label: "Students",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "attendance",
-			label: "Attendance",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-[18px] h-[18px]" })
-		},
-		permissions.canManageFees ? {
-			id: "fees",
-			label: "Fees",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wallet, { className: "w-[18px] h-[18px]" })
-		} : {
-			id: "syllabus",
-			label: "Syllabus",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpen, { className: "w-[18px] h-[18px]" })
-		},
-		{
-			id: "exams",
-			label: "Exams",
-			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Award, { className: "w-[18px] h-[18px]" })
-		}
-	];
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", {
-		className: "lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md border-t border-[#eaedff]",
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-			className: "flex justify-around items-center h-15 px-1 max-w-xl mx-auto",
-			children: staffTabs.map((tab) => {
-				const isActive = activeTab === tab.id;
-				return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-					type: "button",
-					onClick: () => setActiveTab(tab.id),
-					className: `flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 px-1 rounded-xl transition-colors ${isActive ? "text-[#004ac6] bg-[#eef2ff]" : "text-[#5f6377] hover:text-[#131b2e]"}`,
-					children: [tab.icon, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: `text-[10px] leading-tight mt-0.5 whitespace-nowrap ${isActive ? "font-bold" : "font-medium"}`,
-						children: tab.label
-					})]
-				}, tab.id);
-			})
-		})
-	});
-};
-//#endregion
-//#region src/components/Toast.tsx
-var Toast = () => {
-	const { toast } = useApp();
-	if (!toast) return null;
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "fixed bottom-20 left-4 right-4 max-w-md mx-auto z-50 bg-[#283044] text-[#eef0ff] px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between border border-white/10 animate-in fade-in slide-in-from-bottom-4 duration-300",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "flex items-center gap-2.5",
-			children: [toast.type === "error" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "w-5 h-5 text-[#ffb4ab] shrink-0" }) : toast.type === "warning" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, { className: "w-5 h-5 text-[#ffba28] shrink-0" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "w-5 h-5 text-[#6ffbbe] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-				className: "text-xs font-medium text-left",
-				children: toast.message
-			})]
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-			className: "text-[10px] text-white/60 shrink-0 font-medium ml-2",
-			children: "Just now"
-		})]
-	});
-};
-//#endregion
-//#region src/components/ScheduleSyncModal.tsx
-var ScheduleSyncModal = () => {
-	const { scheduleSyncModalData, setScheduleSyncModalData, showToast } = useApp();
-	const [meetingDate, setMeetingDate] = (0, import_react.useState)("2024-10-25");
-	const [meetingTime, setMeetingTime] = (0, import_react.useState)("03:30 PM");
-	const [agenda, setAgenda] = (0, import_react.useState)("Review lagging chapter milestones & schedule weekend remedial sessions.");
-	if (!scheduleSyncModalData) return null;
-	const handleSchedule = (e) => {
-		e.preventDefault();
-		showToast(`Meeting invitation dispatched to ${scheduleSyncModalData.teacherName} for ${meetingDate} at ${meetingTime}`);
-		setScheduleSyncModalData(null);
-	};
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#283044]/40 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in",
-		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 space-y-3 sm:space-y-4 border border-[#eaedff]",
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex items-center justify-between pb-2 border-b border-[#eaedff]",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-2.5",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#ffdad6] text-[#ba1a1a] flex items-center justify-center shrink-0",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-4 h-4 sm:w-5 sm:h-5" })
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-						className: "font-bold text-xs sm:text-sm text-[#131b2e]",
-						children: "Schedule Teacher Sync"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-						className: "text-[10px] sm:text-[11px] text-[#737686]",
-						children: [
-							scheduleSyncModalData.classSec,
-							" • ",
-							scheduleSyncModalData.subject
-						]
-					})] })]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-					onClick: () => setScheduleSyncModalData(null),
-					className: "w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:bg-[#dae2fd] active:scale-95",
-					type: "button",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
-				})]
-			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-				onSubmit: handleSchedule,
-				className: "space-y-2.5 sm:space-y-3 text-left",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "p-2.5 sm:p-3 rounded-xl bg-[#f2f3ff] text-xs text-[#131b2e] space-y-1",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "font-semibold text-[#004ac6] block text-[11px]",
-							children: "Teacher Selected:"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "font-medium",
-							children: scheduleSyncModalData.teacherName
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "grid grid-cols-2 gap-2 sm:gap-3",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "space-y-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-								className: "text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#434655]",
-								children: "Meeting Date"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								type: "date",
-								required: true,
-								value: meetingDate,
-								onChange: (e) => setMeetingDate(e.target.value),
-								className: "w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "space-y-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-								className: "text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#434655]",
-								children: "Time Slot"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								type: "text",
-								required: true,
-								value: meetingTime,
-								onChange: (e) => setMeetingTime(e.target.value),
-								placeholder: "e.g. 03:30 PM",
-								className: "w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
-							})]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "space-y-1",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-							className: "text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#434655]",
-							children: "Agenda / Memo"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
-							rows: 3,
-							required: true,
-							value: agenda,
-							onChange: (e) => setAgenda(e.target.value),
-							className: "w-full p-2.5 sm:p-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-2 sm:gap-3 pt-1",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							type: "button",
-							onClick: () => setScheduleSyncModalData(null),
-							className: "flex-1 h-10 sm:h-11 bg-[#eaedff] rounded-xl text-xs font-semibold text-[#131b2e] active:scale-95",
-							children: "Cancel"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "submit",
-							className: "flex-2 h-10 sm:h-11 px-3 sm:px-4 bg-[#004ac6] text-white rounded-xl text-xs font-semibold shadow-xs hover:bg-[#2563eb] flex items-center justify-center gap-1.5 active:scale-95",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Confirm & Send" })]
-						})]
-					})
-				]
-			})]
-		})
-	});
-};
-//#endregion
-//#region src/hooks/useOnlineStatus.ts
-function useOnlineStatus() {
-	const [isOnline, setIsOnline] = (0, import_react.useState)(typeof navigator !== "undefined" ? navigator.onLine : true);
-	(0, import_react.useEffect)(() => {
-		const handleOnline = () => setIsOnline(true);
-		const handleOffline = () => setIsOnline(false);
-		window.addEventListener("online", handleOnline);
-		window.addEventListener("offline", handleOffline);
-		return () => {
-			window.removeEventListener("online", handleOnline);
-			window.removeEventListener("offline", handleOffline);
-		};
-	}, []);
-	return isOnline;
 }
-//#endregion
-//#region src/components/OfflineIndicator.tsx
-var OfflineIndicator = () => {
-	if (useOnlineStatus()) return null;
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "fixed bottom-20 left-4 z-50 flex items-center gap-2 rounded-xl bg-[#ba1a1a] px-3.5 py-2 text-xs font-bold text-white shadow-xl animate-bounce",
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-2 w-2 rounded-full bg-white animate-pulse" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Offline Mode — Cached student database active" })]
-	});
-};
+async function saveStudentAttendanceToServer(token, payload) {
+	if (!token) return {
+		ok: false,
+		error: "Authentication required."
+	};
+	try {
+		const res = await fetch("/api/attendance/student", {
+			method: "PUT",
+			headers: {
+				Authorization: `Bearer ${token}`,
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify(payload)
+		});
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) return {
+			ok: false,
+			error: data?.error || "Permission denied."
+		};
+		return {
+			ok: true,
+			record: data.record
+		};
+	} catch {
+		return { ok: false };
+	}
+}
+async function saveBulkStudentAttendanceToServer(token, payload) {
+	if (!token) return {
+		ok: false,
+		error: "Authentication required."
+	};
+	try {
+		const res = await fetch("/api/attendance/student/bulk", {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${token}`,
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify(payload)
+		});
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) return {
+			ok: false,
+			error: data?.error || "Permission denied."
+		};
+		return { ok: true };
+	} catch {
+		return { ok: false };
+	}
+}
+async function syncStudentMonthlyDbToServer(token, payload) {
+	if (!token) return {
+		ok: false,
+		error: "Authentication required."
+	};
+	try {
+		const res = await fetch("/api/attendance/student/sync-month", {
+			method: "POST",
+			headers: {
+				Authorization: `Bearer ${token}`,
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify(payload)
+		});
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) return {
+			ok: false,
+			error: data?.error || "Permission denied."
+		};
+		return {
+			ok: true,
+			syncedCount: data.syncedCount
+		};
+	} catch {
+		return { ok: false };
+	}
+}
+async function saveTeacherAttendanceToServer(token, payload) {
+	if (!token) return {
+		ok: false,
+		error: "Authentication required."
+	};
+	try {
+		const res = await fetch("/api/attendance/teacher", {
+			method: "PUT",
+			headers: {
+				Authorization: `Bearer ${token}`,
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify(payload)
+		});
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) return {
+			ok: false,
+			error: data?.error || "Permission denied."
+		};
+		return {
+			ok: true,
+			record: data.record
+		};
+	} catch {
+		return { ok: false };
+	}
+}
+async function saveWorkingDayOverrideToServer(token, payload) {
+	if (!token) return {
+		ok: false,
+		error: "Authentication required."
+	};
+	try {
+		const res = await fetch("/api/attendance/working-day", {
+			method: "PUT",
+			headers: {
+				Authorization: `Bearer ${token}`,
+				"Content-Type": "application/json"
+			},
+			body: JSON.stringify(payload)
+		});
+		const data = await res.json().catch(() => ({}));
+		if (!res.ok) return {
+			ok: false,
+			error: data?.error || "Permission denied."
+		};
+		return { ok: true };
+	} catch {
+		return { ok: false };
+	}
+}
 //#endregion
 //#region node_modules/@babel/runtime/helpers/esm/typeof.js
 function _typeof(o) {
@@ -24594,6 +19931,73 @@ function decodePng(data, options) {
 	return new PngDecoder(data, options).decode();
 }
 //#endregion
+//#region \0vite/preload-helper.js
+var scriptRel = "modulepreload";
+var assetsURL = function(dep) {
+	return "/" + dep;
+};
+var seen = {};
+var __vitePreload = function preload(baseModule, deps, importerUrl) {
+	let promise = Promise.resolve();
+	if (deps && deps.length > 0) {
+		const links = document.getElementsByTagName("link");
+		const cspNonceMeta = document.querySelector("meta[property=csp-nonce]");
+		const cspNonce = cspNonceMeta?.nonce || cspNonceMeta?.getAttribute("nonce");
+		function allSettled(promises) {
+			return Promise.all(promises.map((p) => Promise.resolve(p).then((value) => ({
+				status: "fulfilled",
+				value
+			}), (reason) => ({
+				status: "rejected",
+				reason
+			}))));
+		}
+		function importMetaResolve(specifier) {
+			if (import.meta.resolve) return import.meta.resolve(specifier);
+			return new URL(
+				specifier,
+				/** #__KEEP__ */
+				import.meta.url
+			).href;
+		}
+		promise = allSettled(deps.map((dep) => {
+			dep = assetsURL(dep, importerUrl);
+			dep = importMetaResolve(dep);
+			if (dep in seen) return;
+			seen[dep] = true;
+			const isCss = dep.endsWith(".css");
+			for (let i = links.length - 1; i >= 0; i--) {
+				const link = links[i];
+				if (link.href === dep && (!isCss || link.rel === "stylesheet")) return;
+			}
+			const link = document.createElement("link");
+			link.rel = isCss ? "stylesheet" : scriptRel;
+			if (!isCss) link.as = "script";
+			link.crossOrigin = "";
+			link.href = dep;
+			if (cspNonce) link.setAttribute("nonce", cspNonce);
+			document.head.appendChild(link);
+			if (isCss) return new Promise((res, rej) => {
+				link.addEventListener("load", res);
+				link.addEventListener("error", () => rej(/* @__PURE__ */ new Error(`Unable to preload CSS for ${dep}`)));
+			});
+		}).filter((p) => p !== void 0));
+	}
+	function handlePreloadError(err) {
+		const e = new Event("vite:preloadError", { cancelable: true });
+		e.payload = err;
+		window.dispatchEvent(e);
+		if (!e.defaultPrevented) throw err;
+	}
+	return promise.then((res) => {
+		for (const item of res || []) {
+			if (item.status !== "rejected") continue;
+			handlePreloadError(item.reason);
+		}
+		return baseModule().catch(handlePreloadError);
+	});
+};
+//#endregion
 //#region node_modules/jspdf/dist/jspdf.es.min.js
 /** @license
 *
@@ -27101,7 +22505,7 @@ var J = R.__acroform__.setBit = function(t, e) {
 	if (t = t || 0, e = e || 0, isNaN(t) || isNaN(e)) throw new Error("Invalid arguments passed to jsPDF.API.__acroform__.setBit");
 	return t | 1 << e;
 };
-var X = R.__acroform__.clearBit = function(t, e) {
+var X$1 = R.__acroform__.clearBit = function(t, e) {
 	if (t = t || 0, e = e || 0, isNaN(t) || isNaN(e)) throw new Error("Invalid arguments passed to jsPDF.API.__acroform__.clearBit");
 	return t & ~(1 << e);
 };
@@ -27119,7 +22523,7 @@ var $$1 = R.__acroform__.setBitForPdf = function(t, e) {
 };
 var Q = R.__acroform__.clearBitForPdf = function(t, e) {
 	if (isNaN(t) || isNaN(e)) throw new Error("Invalid arguments passed to jsPDF.API.__acroform__.clearBitForPdf");
-	return X(t, e - 1);
+	return X$1(t, e - 1);
 };
 var tt = R.__acroform__.calculateCoordinates = function(t, e) {
 	var r = e.internal.getHorizontalCoordinate, n = e.internal.getVerticalCoordinate, i = t[0], a = t[1], o = t[2], s = t[3], u = {};
@@ -39384,7 +34788,7 @@ function le() {
 		ignoreAnimation: !0,
 		ignoreDimensions: !0
 	}, d = this;
-	return (i.canvg ? Promise.resolve(i.canvg) : __vitePreload(() => import("./index.es-QYWKjcmH.js"), __vite__mapDeps([2,1]))).catch(function(t) {
+	return (i.canvg ? Promise.resolve(i.canvg) : __vitePreload(() => import("./index.es-WEbwMaSg.js"), __vite__mapDeps([2,1]))).catch(function(t) {
 		return Promise.reject(/* @__PURE__ */ new Error("Could not load canvg: " + t));
 	}).then(function(t) {
 		return t.default ? t.default : t;
@@ -43305,7 +38709,7 @@ var CellHookData = function(_super) {
 	}
 	return CellHookData;
 }(HookData);
-var Table = function() {
+var Table$1 = function() {
 	function Table(input, content) {
 		this.pageNumber = 1;
 		this.id = input.id;
@@ -43723,7 +39127,7 @@ function ellipsizeStr(text, width, styles, doc, overflow) {
 }
 function createTable(jsPDFDoc, input) {
 	var doc = new DocHandler(jsPDFDoc);
-	var table = new Table(input, parseContent(input, doc.scaleFactor()));
+	var table = new Table$1(input, parseContent(input, doc.scaleFactor()));
 	calculateWidths(doc, table);
 	doc.applyStyles(doc.userStyles);
 	return table;
@@ -61439,6 +56843,6465 @@ var utils = {
 };
 XLSX.version;
 //#endregion
+//#region src/utils/attendanceUtils.ts
+function getCurrentMonthValue() {
+	const now = /* @__PURE__ */ new Date();
+	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+function formatMonthYearLabel(monthValue) {
+	const match = /^(\d{4})-(\d{2})$/.exec(monthValue);
+	if (!match) return monthValue;
+	const year = Number(match[1]);
+	const month = Number(match[2]);
+	return new Date(year, month - 1, 1).toLocaleDateString("en-US", {
+		month: "long",
+		year: "numeric"
+	});
+}
+function getHolidayMapForMonth(calendarEvents, monthPrefix) {
+	const map = /* @__PURE__ */ new Map();
+	calendarEvents.forEach((ev) => {
+		if (ev.date.startsWith(monthPrefix) && (ev.type === "holiday" || ev.type === "sunday")) {
+			if (!map.has(ev.date)) map.set(ev.date, ev);
+		}
+	});
+	return map;
+}
+function mapRawStudentStatus(code) {
+	if (code === "P") return "Present";
+	if (code === "A") return "Absent";
+	if (code === "L") return "Leave";
+	if (code === "HD") return "Half-Day";
+	return "Not Marked";
+}
+function mapRawTeacherStatus(code) {
+	if (code === "P") return "Present";
+	if (code === "A") return "Absent";
+	if (code === "L") return "Leave";
+	if (code === "HD") return "Half-Day";
+	if (code === "OD") return "On Duty";
+	return "Not Marked";
+}
+function finalizeSummary(monthValue, year, monthIndex, rows, calculationMode = "teacher") {
+	let totalWorkingDays = 0;
+	let totalPresentDays = 0;
+	let totalAbsentDays = 0;
+	let totalLeaveDays = 0;
+	let totalHalfDays = 0;
+	let totalOnDutyDays = 0;
+	let totalNotMarkedDays = 0;
+	let totalSundays = 0;
+	let totalHolidays = 0;
+	rows.forEach((r) => {
+		if (r.status === "Sunday") {
+			totalSundays += 1;
+			return;
+		}
+		if (r.status === "Holiday") {
+			totalHolidays += 1;
+			return;
+		}
+		totalWorkingDays += 1;
+		if (r.status === "Present") totalPresentDays += 1;
+		else if (r.status === "On Duty") totalOnDutyDays += 1;
+		else if (r.status === "Half-Day") totalHalfDays += 1;
+		else if (r.status === "Leave") totalLeaveDays += 1;
+		else if (r.status === "Absent") totalAbsentDays += 1;
+		else totalNotMarkedDays += 1;
+	});
+	const effectivePresent = totalPresentDays + totalOnDutyDays + totalHalfDays * .5;
+	const markedDays = totalPresentDays + totalOnDutyDays + totalHalfDays + totalLeaveDays + totalAbsentDays;
+	const attendancePercentage = calculationMode === "student" ? totalWorkingDays > 0 ? parseFloat((effectivePresent / totalWorkingDays * 100).toFixed(1)) : 0 : markedDays > 0 ? parseFloat((effectivePresent / markedDays * 100).toFixed(1)) : 0;
+	return {
+		monthValue,
+		year,
+		monthIndex,
+		monthLabel: formatMonthYearLabel(monthValue),
+		daysInMonth: rows.length,
+		totalWorkingDays,
+		totalPresentDays,
+		totalAbsentDays,
+		totalLeaveDays,
+		totalHalfDays,
+		totalOnDutyDays,
+		totalNotMarkedDays,
+		totalSundays,
+		totalHolidays,
+		totalSundaysAndHolidays: totalSundays + totalHolidays,
+		markedDays,
+		attendancePercentage,
+		rows
+	};
+}
+function buildStudentMonthlyReport(params) {
+	const { student, monthValue, studentAttendanceHistory, studentAttendanceAudit, studentAttendanceLogs = [], calendarEvents, workingDayOverrides = {}, todayDateStr = getLocalTodayDateStr() } = params;
+	const match = /^(\d{4})-(\d{2})$/.exec(monthValue);
+	const now = /* @__PURE__ */ new Date();
+	const year = match ? Number(match[1]) : now.getFullYear();
+	const monthIndex = match ? Number(match[2]) : now.getMonth() + 1;
+	const normalizedMonth = `${year}-${String(monthIndex).padStart(2, "0")}`;
+	const daysInMonth = new Date(year, monthIndex, 0).getDate();
+	const holidayMap = getHolidayMapForMonth(calendarEvents, normalizedMonth);
+	const logByDate = /* @__PURE__ */ new Map();
+	[...studentAttendanceLogs].reverse().filter((l) => l.studentId === student.id && l.date.startsWith(normalizedMonth)).forEach((l) => {
+		logByDate.set(l.date, l);
+	});
+	const rows = [];
+	for (let day = 1; day <= daysInMonth; day++) {
+		const dateStr = `${normalizedMonth}-${String(day).padStart(2, "0")}`;
+		const d = parseLocalDateStr(dateStr);
+		const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+		const shortDayName = d.toLocaleDateString("en-US", { weekday: "short" });
+		const isSunday = d.getDay() === 0;
+		const holidayEvent = holidayMap.get(dateStr);
+		const override = workingDayOverrides[dateStr];
+		const isWorkingOverride = override === "working";
+		const isForcedHoliday = override === "holiday";
+		const studentHistStatus = student.monthlyAttendanceHistory?.[dateStr]?.status;
+		const normalizedStudentHist = studentHistStatus === "P" || studentHistStatus === "A" || studentHistStatus === "L" || studentHistStatus === "HD" ? studentHistStatus : void 0;
+		const logEntry = logByDate.get(dateStr);
+		const logCode = logEntry?.rawCode === "P" || logEntry?.rawCode === "A" || logEntry?.rawCode === "L" || logEntry?.rawCode === "HD" ? logEntry.rawCode : void 0;
+		const recordedStatus = studentAttendanceHistory[dateStr]?.[student.id] ?? normalizedStudentHist ?? logCode ?? (dateStr === todayDateStr ? student.todayStatus : void 0);
+		const audit = studentAttendanceAudit?.[dateStr]?.[student.id];
+		const metaFromStudent = student.monthlyAttendanceHistory?.[dateStr];
+		let status;
+		if (isForcedHoliday && !isWorkingOverride) status = "Holiday";
+		else if (isSunday && !isWorkingOverride) status = "Sunday";
+		else if (holidayEvent && !isWorkingOverride) status = "Holiday";
+		else status = mapRawStudentStatus(recordedStatus);
+		rows.push({
+			dayNumber: day,
+			dateStr,
+			dayName,
+			shortDayName,
+			isSunday,
+			isOfficialHoliday: Boolean(holidayEvent) || isForcedHoliday,
+			isWorkingOverride,
+			holidayTitle: holidayEvent?.title || (isForcedHoliday ? "Official Holiday" : void 0),
+			rawCode: recordedStatus,
+			status,
+			updatedBy: audit?.updatedBy || metaFromStudent?.updatedBy || logEntry?.recordedBy,
+			updatedByRole: audit?.updatedByRole || metaFromStudent?.updatedByRole || logEntry?.recordedByRole,
+			updatedAt: audit?.updatedAt || metaFromStudent?.timestamp || logEntry?.timestamp,
+			note: audit?.note || metaFromStudent?.note || logEntry?.note
+		});
+	}
+	return finalizeSummary(normalizedMonth, year, monthIndex, rows, "student");
+}
+function buildStudentDailyDatabaseRecords(params) {
+	const { student, monthValue, studentAttendanceHistory, studentAttendanceAudit, studentAttendanceLogs, calendarEvents, workingDayOverrides, todayDateStr, academicYear } = params;
+	const summary = buildStudentMonthlyReport({
+		student,
+		monthValue,
+		studentAttendanceHistory,
+		studentAttendanceAudit,
+		studentAttendanceLogs,
+		calendarEvents,
+		workingDayOverrides,
+		todayDateStr
+	});
+	const parsed = parseClassAndSection(student.classSec);
+	return summary.rows.map((r) => {
+		const rawCode = r.status === "Sunday" ? "S" : r.status === "Holiday" ? "H" : r.rawCode === "OD" ? "P" : r.rawCode || "NM";
+		return {
+			id: `slog-${student.id}-${r.dateStr}`,
+			studentId: student.id,
+			studentName: student.name,
+			rollNo: student.rollNo,
+			className: parsed.className,
+			section: parsed.section,
+			classSec: student.classSec,
+			month: summary.monthIndex,
+			year: summary.year,
+			date: r.dateStr,
+			dayNumber: r.dayNumber,
+			dayName: r.dayName,
+			rawCode,
+			status: r.status === "On Duty" ? "Present" : r.status,
+			recordedBy: r.updatedBy,
+			recordedByRole: r.updatedByRole,
+			note: r.holidayTitle || r.note,
+			academicYear,
+			timestamp: r.updatedAt || ""
+		};
+	});
+}
+function buildTeacherMonthlyReport(params) {
+	const { teacher, monthValue, facultyAttendanceLogs, calendarEvents, workingDayOverrides = {} } = params;
+	const match = /^(\d{4})-(\d{2})$/.exec(monthValue);
+	const now = /* @__PURE__ */ new Date();
+	const year = match ? Number(match[1]) : now.getFullYear();
+	const monthIndex = match ? Number(match[2]) : now.getMonth() + 1;
+	const normalizedMonth = `${year}-${String(monthIndex).padStart(2, "0")}`;
+	const daysInMonth = new Date(year, monthIndex, 0).getDate();
+	const holidayMap = getHolidayMapForMonth(calendarEvents, normalizedMonth);
+	const recordByDate = /* @__PURE__ */ new Map();
+	if (teacher.monthlyAttendanceHistory) Object.entries(teacher.monthlyAttendanceHistory).forEach(([dateStr, rec]) => {
+		if (dateStr.startsWith(normalizedMonth)) recordByDate.set(dateStr, {
+			status: rec.status,
+			updatedBy: rec.authorizedBy,
+			updatedAt: rec.timestamp,
+			note: rec.note
+		});
+	});
+	[...facultyAttendanceLogs].reverse().filter((l) => l.teacherId === teacher.id && l.date.startsWith(normalizedMonth)).forEach((l) => {
+		recordByDate.set(l.date, {
+			status: l.status,
+			updatedBy: l.principalName,
+			updatedAt: l.timestamp,
+			note: l.principalNote
+		});
+	});
+	const rows = [];
+	for (let day = 1; day <= daysInMonth; day++) {
+		const dateStr = `${normalizedMonth}-${String(day).padStart(2, "0")}`;
+		const d = parseLocalDateStr(dateStr);
+		const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+		const shortDayName = d.toLocaleDateString("en-US", { weekday: "short" });
+		const isSunday = d.getDay() === 0;
+		const holidayEvent = holidayMap.get(dateStr);
+		const override = workingDayOverrides[dateStr];
+		const isWorkingOverride = override === "working";
+		const isForcedHoliday = override === "holiday";
+		const rec = recordByDate.get(dateStr);
+		let status;
+		if (isForcedHoliday && !isWorkingOverride) status = "Holiday";
+		else if (isSunday && !isWorkingOverride) status = "Sunday";
+		else if (holidayEvent && !isWorkingOverride) status = "Holiday";
+		else status = mapRawTeacherStatus(rec?.status);
+		rows.push({
+			dayNumber: day,
+			dateStr,
+			dayName,
+			shortDayName,
+			isSunday,
+			isOfficialHoliday: Boolean(holidayEvent) || isForcedHoliday,
+			isWorkingOverride,
+			holidayTitle: holidayEvent?.title || (isForcedHoliday ? "Official Holiday" : void 0),
+			rawCode: rec?.status,
+			status,
+			updatedBy: rec?.updatedBy,
+			updatedAt: rec?.updatedAt,
+			note: rec?.note
+		});
+	}
+	return finalizeSummary(normalizedMonth, year, monthIndex, rows);
+}
+function exportIndividual30DayPDF(params) {
+	const { personType, personName, personCode, subtitle, summary, institution } = params;
+	const doc = new E({
+		orientation: "portrait",
+		unit: "pt",
+		format: "a4"
+	});
+	const pageWidth = doc.internal.pageSize.getWidth();
+	doc.setFillColor(15, 23, 42);
+	doc.rect(0, 0, pageWidth, 68, "F");
+	doc.setTextColor(255, 255, 255);
+	doc.setFontSize(15);
+	doc.setFont("helvetica", "bold");
+	doc.text(`${institution.name} — ${personType === "student" ? "Student" : "Teacher"} 30-Day Attendance Report`, 28, 28);
+	doc.setFontSize(9.5);
+	doc.setFont("helvetica", "normal");
+	doc.setTextColor(186, 230, 253);
+	doc.text(`${personName} (${personCode})  |  ${subtitle}  |  ${summary.monthLabel}`, 28, 48);
+	const kpiHead = personType === "student" ? [
+		"Calendar Days",
+		"Sundays",
+		"Holidays",
+		"Working Days",
+		"Present",
+		"Absent",
+		"Attendance %"
+	] : [
+		"Working Days",
+		"Present",
+		"Absent",
+		"Sundays",
+		"Holidays",
+		"Attendance %"
+	];
+	const kpiBody = personType === "student" ? [[
+		summary.daysInMonth,
+		summary.totalSundays,
+		summary.totalHolidays,
+		summary.totalWorkingDays,
+		summary.totalPresentDays,
+		summary.totalAbsentDays,
+		`${summary.attendancePercentage}%`
+	]] : [[
+		summary.totalWorkingDays,
+		summary.totalPresentDays + summary.totalOnDutyDays,
+		summary.totalAbsentDays,
+		summary.totalSundays,
+		summary.totalHolidays,
+		`${summary.attendancePercentage}%`
+	]];
+	autoTable(doc, {
+		startY: 82,
+		head: [kpiHead],
+		body: kpiBody,
+		headStyles: {
+			fillColor: [
+				30,
+				58,
+				138
+			],
+			fontSize: 8.5
+		},
+		styles: {
+			fontSize: 9,
+			halign: "center",
+			cellPadding: 5
+		},
+		margin: {
+			left: 28,
+			right: 28
+		}
+	});
+	autoTable(doc, {
+		startY: (doc.lastAutoTable?.finalY ?? 130) + 14,
+		head: [[
+			"Date",
+			"Day",
+			"Attendance Status",
+			"Notes / Holiday",
+			"Updated By"
+		]],
+		body: summary.rows.map((r) => [
+			`${r.dayNumber} (${r.dateStr})`,
+			r.dayName,
+			r.status,
+			r.holidayTitle || r.note || "—",
+			r.updatedBy ? `${r.updatedBy}${r.updatedAt ? ` (${r.updatedAt})` : ""}` : "—"
+		]),
+		headStyles: {
+			fillColor: [
+				0,
+				74,
+				198
+			],
+			fontSize: 8.5
+		},
+		styles: {
+			fontSize: 7.8,
+			cellPadding: 3.5
+		},
+		margin: {
+			left: 28,
+			right: 28
+		}
+	});
+	const safeName = personName.replace(/[^a-z0-9]/gi, "_");
+	const fileName = `${personType === "student" ? "Student" : "Teacher"}_30Day_Attendance_${safeName}_${summary.monthValue}.pdf`;
+	doc.save(fileName);
+	return fileName;
+}
+function exportIndividual30DayExcel(params) {
+	const { personType, personName, personCode, subtitle, summary, institution } = params;
+	const wb = utils.book_new();
+	const overview = [
+		{
+			Field: "Institution",
+			Value: institution.name
+		},
+		{
+			Field: personType === "student" ? "Student Name" : "Teacher Name",
+			Value: personName
+		},
+		{
+			Field: personType === "student" ? "Roll / Student ID" : "Teacher ID",
+			Value: personCode
+		},
+		{
+			Field: personType === "student" ? "Class & Section" : "Department & Designation",
+			Value: subtitle
+		},
+		{
+			Field: "Month & Year",
+			Value: summary.monthLabel
+		},
+		{
+			Field: "Total Calendar Days",
+			Value: summary.daysInMonth
+		},
+		{
+			Field: "Total Sundays",
+			Value: summary.totalSundays
+		},
+		{
+			Field: "Official Holidays",
+			Value: summary.totalHolidays
+		},
+		{
+			Field: "Total Working Days",
+			Value: summary.totalWorkingDays
+		},
+		{
+			Field: "Total Present Days",
+			Value: summary.totalPresentDays + summary.totalOnDutyDays
+		},
+		{
+			Field: "Total Absent Days",
+			Value: summary.totalAbsentDays
+		},
+		{
+			Field: "Attendance Percentage",
+			Value: `${summary.attendancePercentage}%`
+		}
+	];
+	utils.book_append_sheet(wb, utils.json_to_sheet(overview), "Summary");
+	const daySheet = summary.rows.map((r) => ({
+		Day_No: r.dayNumber,
+		ISO_Date: r.dateStr,
+		Day_Name: r.dayName,
+		Attendance_Status: r.status,
+		Holiday_or_Note: r.holidayTitle || r.note || "",
+		Modified_By: r.updatedBy || "",
+		Modified_At: r.updatedAt || ""
+	}));
+	utils.book_append_sheet(wb, utils.json_to_sheet(daySheet), "Daily 30-Day Ledger");
+	const safeName = personName.replace(/[^a-z0-9]/gi, "_");
+	const fileName = `${personType === "student" ? "Student" : "Teacher"}_30Day_Attendance_${safeName}_${summary.monthValue}.xlsx`;
+	writeFileSync(wb, fileName);
+	return fileName;
+}
+function parseClassAndSection(rawClassSec) {
+	const clean = (rawClassSec || "").trim();
+	if (!clean) return {
+		className: "—",
+		section: "—"
+	};
+	const dashMatch = clean.match(/^(.*?)\s*[-–—]\s*([A-Za-z0-9\s]+)$/);
+	if (dashMatch) return {
+		className: dashMatch[1].trim(),
+		section: dashMatch[2].trim().toUpperCase()
+	};
+	const parenMatch = clean.match(/^(.*?)\s*\(([A-Za-z0-9\s]+)\)$/);
+	if (parenMatch) return {
+		className: parenMatch[1].trim(),
+		section: parenMatch[2].trim().toUpperCase()
+	};
+	const suffixMatch = clean.match(/^(.*?)\s+([A-D]|Science|Commerce|Arts)$/i);
+	if (suffixMatch) return {
+		className: suffixMatch[1].trim(),
+		section: suffixMatch[2].trim().toUpperCase()
+	};
+	return {
+		className: clean,
+		section: "—"
+	};
+}
+function buildMonthlyAbsentAndSummaryData(params) {
+	const { monthValue, students, teachers, studentAttendanceHistory, studentAttendanceAudit, studentAttendanceLogs = [], facultyAttendanceLogs, calendarEvents, workingDayOverrides = {}, todayDateStr = getLocalTodayDateStr(), lockedStudentId, lockedTeacherId } = params;
+	const targetStudents = lockedStudentId ? students.filter((s) => s.id === lockedStudentId) : students;
+	const targetTeachers = lockedTeacherId ? teachers.filter((t) => t.id === lockedTeacherId) : teachers;
+	const match = /^(\d{4})-(\d{2})$/.exec(monthValue);
+	const now = /* @__PURE__ */ new Date();
+	const year = match ? Number(match[1]) : now.getFullYear();
+	const monthIndex = match ? Number(match[2]) : now.getMonth() + 1;
+	const normalizedMonth = `${year}-${String(monthIndex).padStart(2, "0")}`;
+	const daysInMonth = new Date(year, monthIndex, 0).getDate();
+	const holidayMap = getHolidayMapForMonth(calendarEvents, normalizedMonth);
+	let totalWorkingDays = 0;
+	let totalSundays = 0;
+	let totalHolidays = 0;
+	for (let day = 1; day <= daysInMonth; day++) {
+		const dateStr = `${normalizedMonth}-${String(day).padStart(2, "0")}`;
+		const isSunday = parseLocalDateStr(dateStr).getDay() === 0;
+		const holidayEvent = holidayMap.get(dateStr);
+		const override = workingDayOverrides[dateStr];
+		const isWorkingOverride = override === "working";
+		if (override === "holiday" && !isWorkingOverride) totalHolidays += 1;
+		else if (isSunday && !isWorkingOverride) totalSundays += 1;
+		else if (holidayEvent && !isWorkingOverride) totalHolidays += 1;
+		else totalWorkingDays += 1;
+	}
+	const absentStudents = [];
+	let presentStudentsCount = 0;
+	let presentStudentDays = 0;
+	let absentStudentsCount = 0;
+	let absentStudentDays = 0;
+	const studentReports = targetStudents.map((student) => {
+		return {
+			student,
+			report: buildStudentMonthlyReport({
+				student,
+				monthValue: normalizedMonth,
+				studentAttendanceHistory,
+				studentAttendanceAudit,
+				studentAttendanceLogs,
+				calendarEvents,
+				workingDayOverrides,
+				todayDateStr
+			})
+		};
+	});
+	studentReports.forEach(({ student, report }) => {
+		const parsed = parseClassAndSection(student.classSec);
+		const presentCount = report.totalPresentDays + report.totalHalfDays;
+		if (presentCount > 0) {
+			presentStudentsCount += 1;
+			presentStudentDays += presentCount;
+		}
+		if (report.totalAbsentDays > 0) {
+			absentStudentsCount += 1;
+			absentStudentDays += report.totalAbsentDays;
+		}
+		report.rows.forEach((row) => {
+			if (row.status === "Absent") absentStudents.push({
+				studentId: student.id,
+				studentName: student.name,
+				rollNo: student.rollNo,
+				classSec: student.classSec,
+				className: parsed.className,
+				section: parsed.section,
+				absentDate: row.dateStr,
+				dayName: row.dayName,
+				totalAbsentDays: report.totalAbsentDays,
+				note: row.note,
+				updatedBy: row.updatedBy,
+				updatedAt: row.updatedAt
+			});
+		});
+	});
+	absentStudents.sort((a, b) => {
+		const dateDiff = b.absentDate.localeCompare(a.absentDate);
+		if (dateDiff !== 0) return dateDiff;
+		return a.rollNo.localeCompare(b.rollNo, void 0, { numeric: true });
+	});
+	const absentTeachers = [];
+	let presentTeachersCount = 0;
+	let presentTeacherDays = 0;
+	let absentTeachersCount = 0;
+	let absentTeacherDays = 0;
+	const teacherReports = targetTeachers.map((teacher) => {
+		return {
+			teacher,
+			report: buildTeacherMonthlyReport({
+				teacher,
+				monthValue: normalizedMonth,
+				facultyAttendanceLogs,
+				calendarEvents,
+				workingDayOverrides
+			})
+		};
+	});
+	teacherReports.forEach(({ teacher, report }) => {
+		const presentCount = report.totalPresentDays + report.totalOnDutyDays + report.totalHalfDays;
+		if (presentCount > 0) {
+			presentTeachersCount += 1;
+			presentTeacherDays += presentCount;
+		}
+		if (report.totalAbsentDays > 0) {
+			absentTeachersCount += 1;
+			absentTeacherDays += report.totalAbsentDays;
+		}
+		report.rows.forEach((row) => {
+			if (row.status === "Absent") absentTeachers.push({
+				teacherId: teacher.id,
+				teacherName: teacher.name,
+				department: teacher.department || teacher.subject,
+				designation: teacher.designation,
+				absentDate: row.dateStr,
+				dayName: row.dayName,
+				totalAbsentDays: report.totalAbsentDays,
+				note: row.note,
+				updatedBy: row.updatedBy,
+				updatedAt: row.updatedAt
+			});
+		});
+	});
+	absentTeachers.sort((a, b) => {
+		const dateDiff = b.absentDate.localeCompare(a.absentDate);
+		if (dateDiff !== 0) return dateDiff;
+		return a.teacherName.localeCompare(b.teacherName);
+	});
+	const presentStudentsOnDate = (dateStr) => studentReports.filter(({ report }) => {
+		const r = report.rows.find((x) => x.dateStr === dateStr);
+		return r && (r.status === "Present" || r.status === "Half-Day");
+	}).length;
+	const absentStudentsOnDate = (dateStr) => studentReports.filter(({ report }) => {
+		const r = report.rows.find((x) => x.dateStr === dateStr);
+		return r && r.status === "Absent";
+	}).length;
+	const presentTeachersOnDate = (dateStr) => teacherReports.filter(({ report }) => {
+		const r = report.rows.find((x) => x.dateStr === dateStr);
+		return r && (r.status === "Present" || r.status === "On Duty" || r.status === "Half-Day");
+	}).length;
+	const absentTeachersOnDate = (dateStr) => teacherReports.filter(({ report }) => {
+		const r = report.rows.find((x) => x.dateStr === dateStr);
+		return r && r.status === "Absent";
+	}).length;
+	return {
+		overview: {
+			monthValue: normalizedMonth,
+			monthLabel: formatMonthYearLabel(normalizedMonth),
+			totalWorkingDays,
+			totalSundays,
+			totalHolidays,
+			presentStudentsCount,
+			presentStudentDays,
+			absentStudentsCount,
+			absentStudentDays,
+			presentTeachersCount,
+			presentTeacherDays,
+			absentTeachersCount,
+			absentTeacherDays
+		},
+		absentStudents,
+		absentTeachers,
+		presentStudentsOnDate,
+		absentStudentsOnDate,
+		presentTeachersOnDate,
+		absentTeachersOnDate
+	};
+}
+function exportAbsentRecordsPDF(params) {
+	const { monthLabel, monthValue, institution, absentStudents, absentTeachers } = params;
+	const doc = new E({
+		orientation: "landscape",
+		unit: "pt",
+		format: "a4"
+	});
+	const pageWidth = doc.internal.pageSize.getWidth();
+	doc.setFillColor(15, 23, 42);
+	doc.rect(0, 0, pageWidth, 64, "F");
+	doc.setTextColor(255, 255, 255);
+	doc.setFontSize(15);
+	doc.setFont("helvetica", "bold");
+	doc.text(`${institution.name} — Monthly Absentee Report (${monthLabel})`, 28, 30);
+	doc.setFontSize(9.5);
+	doc.setFont("helvetica", "normal");
+	doc.setTextColor(186, 230, 253);
+	doc.text(`Generated: ${(/* @__PURE__ */ new Date()).toLocaleString()}`, 28, 48);
+	let y = 84;
+	if (absentStudents) {
+		doc.setTextColor(19, 27, 46);
+		doc.setFontSize(12);
+		doc.setFont("helvetica", "bold");
+		doc.text(`Absent Students (${absentStudents.length} records)`, 28, y);
+		autoTable(doc, {
+			startY: y + 10,
+			head: [[
+				"Student Name",
+				"Roll No",
+				"Class",
+				"Section",
+				"Absent Date",
+				"Day Name",
+				"Total Absent Days (Month)"
+			]],
+			body: absentStudents.length ? absentStudents.map((r) => [
+				r.studentName,
+				r.rollNo,
+				r.className,
+				r.section,
+				r.absentDate,
+				r.dayName,
+				r.totalAbsentDays
+			]) : [[
+				"No absent student records for selected filters",
+				"—",
+				"—",
+				"—",
+				"—",
+				"—",
+				0
+			]],
+			headStyles: {
+				fillColor: [
+					186,
+					26,
+					26
+				],
+				fontSize: 8.5
+			},
+			styles: {
+				fontSize: 8,
+				cellPadding: 4
+			},
+			margin: {
+				left: 28,
+				right: 28
+			}
+		});
+		y = (doc.lastAutoTable?.finalY ?? y + 60) + 26;
+	}
+	if (absentTeachers) {
+		if (y > doc.internal.pageSize.getHeight() - 120) {
+			doc.addPage();
+			y = 44;
+		}
+		doc.setTextColor(19, 27, 46);
+		doc.setFontSize(12);
+		doc.setFont("helvetica", "bold");
+		doc.text(`Absent Teachers (${absentTeachers.length} records)`, 28, y);
+		autoTable(doc, {
+			startY: y + 10,
+			head: [[
+				"Teacher Name",
+				"Teacher ID",
+				"Department",
+				"Absent Date",
+				"Day Name",
+				"Total Absent Days (Month)"
+			]],
+			body: absentTeachers.length ? absentTeachers.map((r) => [
+				r.teacherName,
+				r.teacherId,
+				r.department,
+				r.absentDate,
+				r.dayName,
+				r.totalAbsentDays
+			]) : [[
+				"No absent teacher records for selected filters",
+				"—",
+				"—",
+				"—",
+				"—",
+				0
+			]],
+			headStyles: {
+				fillColor: [
+					180,
+					83,
+					9
+				],
+				fontSize: 8.5
+			},
+			styles: {
+				fontSize: 8,
+				cellPadding: 4
+			},
+			margin: {
+				left: 28,
+				right: 28
+			}
+		});
+	}
+	const fileName = `Monthly_Absent_List_${monthValue}.pdf`;
+	doc.save(fileName);
+	return fileName;
+}
+function exportAbsentRecordsExcel(params) {
+	const { monthLabel, monthValue, absentStudents, absentTeachers } = params;
+	const wb = utils.book_new();
+	if (absentStudents) {
+		const rows = absentStudents.map((r) => ({
+			Month: monthLabel,
+			Student_Name: r.studentName,
+			Roll_Number: r.rollNo,
+			Class: r.className,
+			Section: r.section,
+			Absent_Date: r.absentDate,
+			Day_Name: r.dayName,
+			Total_Absent_Days_In_Month: r.totalAbsentDays,
+			Updated_By: r.updatedBy || ""
+		}));
+		utils.book_append_sheet(wb, utils.json_to_sheet(rows.length ? rows : [{
+			Month: monthLabel,
+			Note: "No absent student records"
+		}]), "Absent Students");
+	}
+	if (absentTeachers) {
+		const rows = absentTeachers.map((r) => ({
+			Month: monthLabel,
+			Teacher_Name: r.teacherName,
+			Teacher_ID: r.teacherId,
+			Department: r.department,
+			Absent_Date: r.absentDate,
+			Day_Name: r.dayName,
+			Total_Absent_Days_In_Month: r.totalAbsentDays,
+			Updated_By: r.updatedBy || ""
+		}));
+		utils.book_append_sheet(wb, utils.json_to_sheet(rows.length ? rows : [{
+			Month: monthLabel,
+			Note: "No absent teacher records"
+		}]), "Absent Teachers");
+	}
+	const fileName = `Monthly_Absent_List_${monthValue}.xlsx`;
+	writeFileSync(wb, fileName);
+	return fileName;
+}
+function mapStatusToRegisterCode(status) {
+	if (status === "Present") return "P";
+	if (status === "Absent") return "A";
+	if (status === "Sunday") return "S";
+	if (status === "Holiday") return "H";
+	if (status === "Leave") return "L";
+	if (status === "Half-Day") return "HD";
+	return "NM";
+}
+function buildClassWiseStudentRegister(params) {
+	const { students, monthValue, studentAttendanceHistory, studentAttendanceAudit, studentAttendanceLogs = [], calendarEvents, workingDayOverrides = {}, todayDateStr = getLocalTodayDateStr() } = params;
+	const match = /^(\d{4})-(\d{2})$/.exec(monthValue);
+	const now = /* @__PURE__ */ new Date();
+	const year = match ? Number(match[1]) : now.getFullYear();
+	const monthIndex = match ? Number(match[2]) : now.getMonth() + 1;
+	const normalizedMonth = `${year}-${String(monthIndex).padStart(2, "0")}`;
+	const daysInMonth = new Date(year, monthIndex, 0).getDate();
+	const holidayMap = getHolidayMapForMonth(calendarEvents, normalizedMonth);
+	const headers = [];
+	let totalSundays = 0;
+	let totalHolidays = 0;
+	let totalWorkingDays = 0;
+	for (let day = 1; day <= daysInMonth; day++) {
+		const dateStr = `${normalizedMonth}-${String(day).padStart(2, "0")}`;
+		const d = parseLocalDateStr(dateStr);
+		const dayName = d.toLocaleDateString("en-US", { weekday: "long" });
+		const shortDayName = d.toLocaleDateString("en-US", { weekday: "short" });
+		const isSunday = d.getDay() === 0;
+		const holidayEvent = holidayMap.get(dateStr);
+		const override = workingDayOverrides[dateStr];
+		const isWorkingOverride = override === "working";
+		const isForcedHoliday = override === "holiday";
+		const isOfficialHoliday = (isForcedHoliday || Boolean(holidayEvent)) && !isWorkingOverride;
+		if (isOfficialHoliday) totalHolidays += 1;
+		else if (isSunday && !isWorkingOverride) totalSundays += 1;
+		else totalWorkingDays += 1;
+		headers.push({
+			dayNumber: day,
+			dateStr,
+			shortDayName,
+			dayName,
+			isSunday,
+			isOfficialHoliday,
+			isWorkingOverride,
+			holidayTitle: holidayEvent?.title || (isForcedHoliday ? "Official Holiday" : void 0)
+		});
+	}
+	const rows = [...students].sort((a, b) => a.rollNo.localeCompare(b.rollNo, void 0, { numeric: true })).map((student) => {
+		const summary = buildStudentMonthlyReport({
+			student,
+			monthValue: normalizedMonth,
+			studentAttendanceHistory,
+			studentAttendanceAudit,
+			studentAttendanceLogs,
+			calendarEvents,
+			workingDayOverrides,
+			todayDateStr
+		});
+		const parsed = parseClassAndSection(student.classSec);
+		const dayCodes = {};
+		const presentDates = [];
+		const absentDates = [];
+		const sundayDates = [];
+		const holidayDates = [];
+		summary.rows.forEach((r) => {
+			dayCodes[r.dateStr] = mapStatusToRegisterCode(r.status);
+			if (r.status === "Present" || r.status === "Half-Day") presentDates.push({
+				dayNumber: r.dayNumber,
+				dateStr: r.dateStr,
+				shortDayName: r.shortDayName
+			});
+			else if (r.status === "Absent") absentDates.push({
+				dayNumber: r.dayNumber,
+				dateStr: r.dateStr,
+				shortDayName: r.shortDayName
+			});
+			else if (r.status === "Sunday") sundayDates.push({
+				dayNumber: r.dayNumber,
+				dateStr: r.dateStr
+			});
+			else if (r.status === "Holiday") holidayDates.push({
+				dayNumber: r.dayNumber,
+				dateStr: r.dateStr,
+				title: r.holidayTitle || "Official Holiday"
+			});
+		});
+		return {
+			student,
+			rollNo: student.rollNo,
+			className: parsed.className,
+			section: parsed.section,
+			dayCodes,
+			summary,
+			presentDates,
+			absentDates,
+			sundayDates,
+			holidayDates
+		};
+	});
+	return {
+		monthValue: normalizedMonth,
+		monthLabel: formatMonthYearLabel(normalizedMonth),
+		daysInMonth,
+		headers,
+		rows,
+		totalSundays,
+		totalHolidays,
+		totalWorkingDays
+	};
+}
+function exportClassWiseRegisterExcel(params) {
+	const { register, classLabel, institution } = params;
+	const wb = utils.book_new();
+	const sheetRows = register.rows.map((row) => {
+		const record = {
+			Roll_No: row.rollNo,
+			Student_Name: row.student.name,
+			Class_Section: row.student.classSec
+		};
+		register.headers.forEach((h) => {
+			record[`${h.dayNumber}_${h.shortDayName}`] = row.dayCodes[h.dateStr] || "NM";
+		});
+		record.Present = row.summary.totalPresentDays;
+		record.Absent = row.summary.totalAbsentDays;
+		record.Working_Days = row.summary.totalWorkingDays;
+		record.Attendance_Pct = `${row.summary.attendancePercentage}%`;
+		return record;
+	});
+	utils.book_append_sheet(wb, utils.json_to_sheet(sheetRows.length ? sheetRows : [{
+		Class: classLabel,
+		Note: "No students found"
+	}]), "Class Register");
+	const metaSheet = [
+		{
+			Field: "Institution",
+			Value: institution.name
+		},
+		{
+			Field: "Class Filter",
+			Value: classLabel
+		},
+		{
+			Field: "Month & Year",
+			Value: register.monthLabel
+		},
+		{
+			Field: "Working Days",
+			Value: register.totalWorkingDays
+		},
+		{
+			Field: "Sundays",
+			Value: register.totalSundays
+		},
+		{
+			Field: "Official Holidays",
+			Value: register.totalHolidays
+		},
+		{
+			Field: "Codes",
+			Value: "P=Present, A=Absent, S=Sunday, H=Holiday, NM=Not Marked, L=Leave, HD=Half-Day"
+		}
+	];
+	utils.book_append_sheet(wb, utils.json_to_sheet(metaSheet), "Register Info");
+	const fileName = `Class_Attendance_Register_${classLabel.replace(/[^a-z0-9]/gi, "_")}_${register.monthValue}.xlsx`;
+	writeFileSync(wb, fileName);
+	return fileName;
+}
+function exportClassWiseRegisterPDF(params) {
+	const { register, classLabel, institution } = params;
+	const doc = new E({
+		orientation: "landscape",
+		unit: "pt",
+		format: "a4"
+	});
+	const pageWidth = doc.internal.pageSize.getWidth();
+	doc.setFillColor(15, 23, 42);
+	doc.rect(0, 0, pageWidth, 60, "F");
+	doc.setTextColor(255, 255, 255);
+	doc.setFontSize(14);
+	doc.setFont("helvetica", "bold");
+	doc.text(`${institution.name} — Class-Wise Monthly Attendance Register`, 24, 26);
+	doc.setFontSize(9);
+	doc.setFont("helvetica", "normal");
+	doc.setTextColor(186, 230, 253);
+	doc.text(`${classLabel}  |  ${register.monthLabel}  |  Working Days: ${register.totalWorkingDays}  |  P=Present, A=Absent, S=Sunday, H=Holiday, NM=Not Marked`, 24, 45);
+	const headRow = [
+		"Roll",
+		"Student Name",
+		...register.headers.map((h) => String(h.dayNumber)),
+		"P",
+		"A",
+		"%"
+	];
+	const bodyRows = register.rows.map((row) => [
+		row.rollNo,
+		row.student.name,
+		...register.headers.map((h) => row.dayCodes[h.dateStr] || "NM"),
+		row.summary.totalPresentDays,
+		row.summary.totalAbsentDays,
+		`${row.summary.attendancePercentage}%`
+	]);
+	autoTable(doc, {
+		startY: 72,
+		head: [headRow],
+		body: bodyRows.length ? bodyRows : [[
+			"—",
+			"No students in selected class/section",
+			...register.headers.map(() => "—"),
+			0,
+			0,
+			"0%"
+		]],
+		headStyles: {
+			fillColor: [
+				30,
+				58,
+				138
+			],
+			fontSize: 6.5,
+			halign: "center",
+			cellPadding: 2
+		},
+		styles: {
+			fontSize: 6.5,
+			cellPadding: 2,
+			halign: "center"
+		},
+		columnStyles: {
+			0: {
+				halign: "left",
+				cellWidth: 26
+			},
+			1: {
+				halign: "left",
+				cellWidth: 80
+			}
+		},
+		margin: {
+			left: 16,
+			right: 16
+		}
+	});
+	const fileName = `Class_Attendance_Register_${classLabel.replace(/[^a-z0-9]/gi, "_")}_${register.monthValue}.pdf`;
+	doc.save(fileName);
+	return fileName;
+}
+//#endregion
+//#region node_modules/react/cjs/react-jsx-runtime.production.js
+/**
+* @license React
+* react-jsx-runtime.production.js
+*
+* Copyright (c) Meta Platforms, Inc. and affiliates.
+*
+* This source code is licensed under the MIT license found in the
+* LICENSE file in the root directory of this source tree.
+*/
+var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((exports) => {
+	var REACT_ELEMENT_TYPE = Symbol.for("react.transitional.element");
+	var REACT_FRAGMENT_TYPE = Symbol.for("react.fragment");
+	function jsxProd(type, config, maybeKey) {
+		var key = null;
+		void 0 !== maybeKey && (key = "" + maybeKey);
+		void 0 !== config.key && (key = "" + config.key);
+		if ("key" in config) {
+			maybeKey = {};
+			for (var propName in config) "key" !== propName && (maybeKey[propName] = config[propName]);
+		} else maybeKey = config;
+		config = maybeKey.ref;
+		return {
+			$$typeof: REACT_ELEMENT_TYPE,
+			type,
+			key,
+			ref: void 0 !== config ? config : null,
+			props: maybeKey
+		};
+	}
+	exports.Fragment = REACT_FRAGMENT_TYPE;
+	exports.jsx = jsxProd;
+	exports.jsxs = jsxProd;
+}));
+//#endregion
+//#region src/context/AppContext.tsx
+var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
+	module.exports = require_react_jsx_runtime_production();
+})))();
+var AppContext = (0, import_react.createContext)(void 0);
+var AppProvider = ({ children }) => {
+	const [activeTab, setActiveTab] = (0, import_react.useState)("dashboard");
+	const [isDrawerOpen, setIsDrawerOpen] = (0, import_react.useState)(false);
+	const [userRole, setUserRoleState] = (0, import_react.useState)("Student");
+	const [sessionRole, setSessionRole] = (0, import_react.useState)(null);
+	const [authToken, setAuthToken] = (0, import_react.useState)(null);
+	const [isAuthenticated, setIsAuthenticated] = (0, import_react.useState)(false);
+	const [loggedInUser, setLoggedInUser] = (0, import_react.useState)("");
+	const [serverPermissions, setServerPermissions] = (0, import_react.useState)(null);
+	const [portalSection, setPortalSection] = (0, import_react.useState)("overview");
+	const permissions = (0, import_react.useMemo)(() => {
+		const activePerms = getRolePermissions(userRole);
+		if (!isAuthenticated || !serverPermissions) return getRolePermissions("Student");
+		const keys = Object.keys(activePerms);
+		const effective = { ...activePerms };
+		keys.forEach((k) => {
+			if (k === "readOnly") effective.readOnly = activePerms.readOnly || serverPermissions.readOnly;
+			else effective[k] = Boolean(activePerms[k] && serverPermissions[k]);
+		});
+		return effective;
+	}, [
+		isAuthenticated,
+		userRole,
+		serverPermissions
+	]);
+	const isReadOnly = !isAuthenticated || permissions.readOnly || isViewOnlyRole(userRole);
+	const isSuperAdminSession = isAuthenticated && sessionRole === "Super Admin";
+	const hasAdminAccess = isSuperAdminSession && userRole === "Super Admin";
+	const assertCan = (permKey, actionLabel) => {
+		if (!isAuthenticated || permissions.readOnly || !permissions[permKey]) {
+			showToast(`Permission denied: ${userRole} accounts cannot ${actionLabel}.`, "error");
+			return false;
+		}
+		return true;
+	};
+	const setUserRole = (role) => {
+		if (!isAuthenticated || sessionRole !== "Super Admin") {
+			showToast("Permission denied: Only Super Admin can switch role previews.", "error");
+			return;
+		}
+		setUserRoleState(role);
+		setPortalSection("overview");
+		setActiveTab("dashboard");
+	};
+	const login = (role, identifier, token, permsFromServer) => {
+		setUserRoleState(role);
+		setSessionRole(role);
+		setAuthToken(token || null);
+		setServerPermissions(permsFromServer || getRolePermissions(role));
+		setLoggedInUser(identifier.trim());
+		setIsAuthenticated(true);
+		setPortalSection("overview");
+		setActiveTab("dashboard");
+		setIsLoginModalOpen(false);
+	};
+	const logout = () => {
+		const tokenToRevoke = authToken;
+		setIsAuthenticated(false);
+		setAuthToken(null);
+		setSessionRole(null);
+		setServerPermissions(null);
+		setUserRoleState("Student");
+		setLoggedInUser("");
+		setPortalSection("overview");
+		setIsDrawerOpen(false);
+		setIsLoginModalOpen(false);
+		setActiveTab("dashboard");
+		try {
+			localStorage.removeItem("versions_ai_edutrack_auth");
+			localStorage.removeItem("versions_ai_edutrack_user");
+			localStorage.removeItem("versions_ai_edutrack_role");
+		} catch {}
+		logoutFromServer(tokenToRevoke);
+		showToast("Signed out safely. Please log in to continue.");
+	};
+	const [academicSession, setAcademicSession] = (0, import_react.useState)("2026 - 2027 (Annual Session)");
+	const [isApkModalOpen, setIsApkModalOpen] = (0, import_react.useState)(false);
+	const [isLoginModalOpen, setIsLoginModalOpen] = (0, import_react.useState)(false);
+	const [themeMode, setThemeModeState] = (0, import_react.useState)(() => {
+		try {
+			return localStorage.getItem("versions_ai_edutrack_theme") || "light";
+		} catch {
+			return "light";
+		}
+	});
+	const setThemeMode = (mode) => {
+		setThemeModeState(mode);
+		try {
+			localStorage.setItem("versions_ai_edutrack_theme", mode);
+		} catch {}
+		showToast(`Theme updated to ${mode.toUpperCase()} mode!`);
+	};
+	const [academicSessions, setAcademicSessions] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edumanager_academic_sessions");
+			return saved ? JSON.parse(saved) : INITIAL_ACADEMIC_SESSIONS;
+		} catch {
+			return INITIAL_ACADEMIC_SESSIONS;
+		}
+	});
+	const [activeAcademicYear, setActiveAcademicYearState] = (0, import_react.useState)(() => {
+		try {
+			return localStorage.getItem("edumanager_active_academic_year") || "2026-2027";
+		} catch {
+			return "2026-2027";
+		}
+	});
+	const [isAcademicSessionModalOpen, setIsAcademicSessionModalOpen] = (0, import_react.useState)(false);
+	const setActiveAcademicYear = (year) => {
+		setActiveAcademicYearState(year);
+		setAcademicSession(`${year} (Annual Session)`);
+		localStorage.setItem("edumanager_active_academic_year", year);
+		showToast(`Switched active academic session to ${year}! All data filtered.`);
+	};
+	const [institutions, setInstitutions] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_institutions_list");
+			if (!saved) return CLIENT_PRESETS;
+			const parsed = JSON.parse(saved);
+			if (!Array.isArray(parsed) || parsed.length === 0) return CLIENT_PRESETS;
+			return parsed.map((inst) => !inst.logoUrl || inst.logoUrl.includes("images.unsplash.com") ? {
+				...inst,
+				logoUrl: APP_LOGO_URL
+			} : inst);
+		} catch {
+			return CLIENT_PRESETS;
+		}
+	});
+	const [activeInstitutionId, setActiveInstitutionId] = (0, import_react.useState)(() => {
+		try {
+			return localStorage.getItem("edutrack_active_institution_id") || DEFAULT_INSTITUTION.id;
+		} catch {
+			return DEFAULT_INSTITUTION.id;
+		}
+	});
+	const institution = (0, import_react.useMemo)(() => {
+		return institutions.find((inst) => inst.id === activeInstitutionId) || institutions[0] || DEFAULT_INSTITUTION;
+	}, [institutions, activeInstitutionId]);
+	const [classes, setClasses] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_classes_list");
+			return saved ? JSON.parse(saved) : INITIAL_CLASSES;
+		} catch {
+			return INITIAL_CLASSES;
+		}
+	});
+	const [selectedClass, setSelectedClass] = (0, import_react.useState)("Class 10-A");
+	const [isClassModalOpen, setIsClassModalOpen] = (0, import_react.useState)(false);
+	const [subjects, setSubjects] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_subjects_list");
+			return saved ? JSON.parse(saved) : INITIAL_SUBJECTS;
+		} catch {
+			return INITIAL_SUBJECTS;
+		}
+	});
+	const [selectedSubject, setSelectedSubject] = (0, import_react.useState)("Mathematics");
+	const [isSubjectModalOpen, setIsSubjectModalOpen] = (0, import_react.useState)(false);
+	const [students, setStudents] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_students");
+			return saved ? JSON.parse(saved) : INITIAL_STUDENTS;
+		} catch {
+			return INITIAL_STUDENTS;
+		}
+	});
+	const [todayDateStr, setTodayDateStr] = (0, import_react.useState)(() => getLocalTodayDateStr());
+	const [selectedAttendanceDate, setSelectedAttendanceDate] = (0, import_react.useState)(() => getLocalTodayDateStr());
+	const currentDateLabel = (0, import_react.useMemo)(() => formatAttendanceDateLabel(selectedAttendanceDate, todayDateStr), [selectedAttendanceDate, todayDateStr]);
+	(0, import_react.useEffect)(() => {
+		const syncCalendarDate = () => {
+			const latest = getLocalTodayDateStr();
+			setTodayDateStr((prevToday) => {
+				if (prevToday !== latest) {
+					setSelectedAttendanceDate((prevSel) => prevSel === prevToday ? latest : prevSel);
+					return latest;
+				}
+				return prevToday;
+			});
+		};
+		const intervalId = window.setInterval(syncCalendarDate, 6e4);
+		window.addEventListener("focus", syncCalendarDate);
+		document.addEventListener("visibilitychange", syncCalendarDate);
+		return () => {
+			window.clearInterval(intervalId);
+			window.removeEventListener("focus", syncCalendarDate);
+			document.removeEventListener("visibilitychange", syncCalendarDate);
+		};
+	}, []);
+	const [filterDefaultersOnly, setFilterDefaultersOnly] = (0, import_react.useState)(false);
+	const [selectedExam, setSelectedExam] = (0, import_react.useState)("UT-2");
+	const [teachers, setTeachers] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_teachers");
+			return saved ? JSON.parse(saved) : INITIAL_TEACHERS;
+		} catch {
+			return INITIAL_TEACHERS;
+		}
+	});
+	const [facultyAttendanceLogs, setFacultyAttendanceLogs] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_faculty_attendance_logs");
+			return saved ? JSON.parse(saved) : INITIAL_FACULTY_LOGS;
+		} catch {
+			return INITIAL_FACULTY_LOGS;
+		}
+	});
+	const [selectedFacultyForSlip, setSelectedFacultyForSlip] = (0, import_react.useState)(null);
+	const [studentAttendanceLogs, setStudentAttendanceLogs] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_student_attendance_logs");
+			if (saved) return JSON.parse(saved);
+		} catch {}
+		return [];
+	});
+	const [studentAttendanceHistory, setStudentAttendanceHistory] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_student_attendance_history");
+			if (saved) return JSON.parse(saved);
+		} catch {}
+		const today = getLocalTodayDateStr();
+		const seed = {};
+		INITIAL_STUDENTS.forEach((s) => {
+			seed[s.id] = s.todayStatus;
+		});
+		return { [today]: seed };
+	});
+	const [studentAttendanceAudit, setStudentAttendanceAudit] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_student_attendance_audit");
+			if (saved) return JSON.parse(saved);
+		} catch {}
+		return {};
+	});
+	const [workingDayOverrides, setWorkingDayOverrides] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_working_day_overrides");
+			if (saved) return JSON.parse(saved);
+		} catch {}
+		return {};
+	});
+	const [lastSavedAt, setLastSavedAt] = (0, import_react.useState)(() => {
+		try {
+			return localStorage.getItem("edutrack_last_saved_at");
+		} catch {
+			return null;
+		}
+	});
+	const [syllabus, setSyllabus] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_syllabus");
+			return saved ? JSON.parse(saved) : INITIAL_SYLLABUS;
+		} catch {
+			return INITIAL_SYLLABUS;
+		}
+	});
+	const [feeStructures, setFeeStructures] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_fee_structures");
+			return saved ? JSON.parse(saved) : INITIAL_FEE_STRUCTURES;
+		} catch {
+			return INITIAL_FEE_STRUCTURES;
+		}
+	});
+	const [studentFees, setStudentFees] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_student_fees");
+			return saved ? JSON.parse(saved) : INITIAL_STUDENT_FEES;
+		} catch {
+			return INITIAL_STUDENT_FEES;
+		}
+	});
+	const [feeTransactions, setFeeTransactions] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_fee_transactions");
+			return saved ? JSON.parse(saved) : INITIAL_FEE_TRANSACTIONS;
+		} catch {
+			return INITIAL_FEE_TRANSACTIONS;
+		}
+	});
+	const [selectedReceiptTx, setSelectedReceiptTx] = (0, import_react.useState)(null);
+	const [leaveApplications, setLeaveApplications] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_leave_applications");
+			return saved ? JSON.parse(saved) : INITIAL_LEAVE_APPLICATIONS;
+		} catch {
+			return INITIAL_LEAVE_APPLICATIONS;
+		}
+	});
+	const [calendarEvents, setCalendarEvents] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_calendar_events_2026");
+			return saved ? JSON.parse(saved) : INITIAL_CALENDAR_EVENTS;
+		} catch {
+			return INITIAL_CALENDAR_EVENTS;
+		}
+	});
+	const [notices, setNotices] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_notices_list");
+			return saved ? JSON.parse(saved) : INITIAL_NOTICES;
+		} catch {
+			return INITIAL_NOTICES;
+		}
+	});
+	const [isBroadcastingNotice, setIsBroadcastingNotice] = (0, import_react.useState)(false);
+	const [broadcastGroups, setBroadcastGroups] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_broadcast_groups");
+			return saved ? JSON.parse(saved) : INITIAL_BROADCAST_GROUPS;
+		} catch {
+			return INITIAL_BROADCAST_GROUPS;
+		}
+	});
+	const [customExams, setCustomExams] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_custom_exams");
+			return saved ? JSON.parse(saved) : INITIAL_EXAMS;
+		} catch {
+			return INITIAL_EXAMS;
+		}
+	});
+	const [examSubjects, setExamSubjects] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edutrack_exam_subjects");
+			return saved ? JSON.parse(saved) : [
+				"Mathematics",
+				"Science",
+				"English",
+				"Social Studies",
+				"Hindi",
+				"Computer Science"
+			];
+		} catch {
+			return [
+				"Mathematics",
+				"Science",
+				"English",
+				"Social Studies",
+				"Hindi",
+				"Computer Science"
+			];
+		}
+	});
+	const [isFeeReminderModalOpen, setIsFeeReminderModalOpen] = (0, import_react.useState)(false);
+	const [feeReminderTargetRole, setFeeReminderTargetRole] = (0, import_react.useState)("parents");
+	const [feeReminderClass, setFeeReminderClass] = (0, import_react.useState)("Class 10-A");
+	const [isTransferringAllToSheets, setIsTransferringAllToSheets] = (0, import_react.useState)(false);
+	const [liveSessions, setLiveSessions] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edumanager_live_sessions");
+			return saved ? JSON.parse(saved) : INITIAL_LIVE_SESSIONS;
+		} catch {
+			return INITIAL_LIVE_SESSIONS;
+		}
+	});
+	const [liveRecordings, setLiveRecordings] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edumanager_live_recordings");
+			return saved ? JSON.parse(saved) : INITIAL_LIVE_RECORDINGS;
+		} catch {
+			return INITIAL_LIVE_RECORDINGS;
+		}
+	});
+	const [activeLiveSession, setActiveLiveSession] = (0, import_react.useState)(null);
+	const [isStartLiveClassModalOpen, setIsStartLiveClassModalOpen] = (0, import_react.useState)(false);
+	const [staffShifts, setStaffShifts] = (0, import_react.useState)(() => {
+		try {
+			const saved = localStorage.getItem("edumanager_staff_shifts");
+			return saved ? JSON.parse(saved) : INITIAL_STAFF_SHIFTS;
+		} catch {
+			return INITIAL_STAFF_SHIFTS;
+		}
+	});
+	const [metricsKey, setMetricsKey] = (0, import_react.useState)(Date.now());
+	const [isMasterSheetConnected, setIsMasterSheetConnected] = (0, import_react.useState)(true);
+	const [isTwoWaySyncActive, setIsTwoWaySyncActive] = (0, import_react.useState)(true);
+	const [lastSyncTime, setLastSyncTime] = (0, import_react.useState)("Today at 09:42 AM");
+	const [isSyncing, setIsSyncing] = (0, import_react.useState)(false);
+	const [sheetUrl, setSheetUrl] = (0, import_react.useState)("https://docs.google.com/spreadsheets/d/1X9_EDUTrack_DPS4_Roster_2024/edit");
+	const [isImporting, setIsImporting] = (0, import_react.useState)(false);
+	const [importProgress, setImportProgress] = (0, import_react.useState)(0);
+	const [isExporting, setIsExporting] = (0, import_react.useState)(false);
+	const [webhookLogs, setWebhookLogs] = (0, import_react.useState)(INITIAL_WEBHOOK_LOGS);
+	const [toast, setToast] = (0, import_react.useState)(null);
+	const [activeStudentForReport, setActiveStudentForReport] = (0, import_react.useState)(null);
+	const [scheduleSyncModalData, setScheduleSyncModalData] = (0, import_react.useState)(null);
+	const [editingChapterModalData, setEditingChapterModalData] = (0, import_react.useState)(null);
+	const [dispatchModalConfig, setDispatchModalConfig] = (0, import_react.useState)({
+		isOpen: false,
+		title: "Push Report & Dispatch",
+		defaultFormat: "pdf",
+		defaultRecipientType: "principal",
+		reportCategory: "master-audit"
+	});
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_institutions_list", JSON.stringify(institutions));
+		localStorage.setItem("edutrack_active_institution_id", activeInstitutionId);
+	}, [institutions, activeInstitutionId]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_classes_list", JSON.stringify(classes));
+		setMetricsKey(Date.now());
+	}, [classes]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_subjects_list", JSON.stringify(subjects));
+		setMetricsKey(Date.now());
+	}, [subjects]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_students", JSON.stringify(students));
+		setMetricsKey(Date.now());
+	}, [students]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_teachers", JSON.stringify(teachers));
+		setMetricsKey(Date.now());
+	}, [teachers]);
+	(0, import_react.useEffect)(() => {
+		try {
+			localStorage.setItem("edutrack_faculty_attendance_logs", JSON.stringify(facultyAttendanceLogs));
+		} catch {}
+		setMetricsKey(Date.now());
+	}, [facultyAttendanceLogs]);
+	(0, import_react.useEffect)(() => {
+		try {
+			localStorage.setItem("edutrack_student_attendance_logs", JSON.stringify(studentAttendanceLogs));
+		} catch {}
+		setMetricsKey(Date.now());
+	}, [studentAttendanceLogs]);
+	(0, import_react.useEffect)(() => {
+		try {
+			localStorage.setItem("edutrack_student_attendance_history", JSON.stringify(studentAttendanceHistory));
+		} catch {}
+		setMetricsKey(Date.now());
+	}, [studentAttendanceHistory]);
+	(0, import_react.useEffect)(() => {
+		try {
+			localStorage.setItem("edutrack_student_attendance_audit", JSON.stringify(studentAttendanceAudit));
+		} catch {}
+	}, [studentAttendanceAudit]);
+	(0, import_react.useEffect)(() => {
+		try {
+			localStorage.setItem("edutrack_working_day_overrides", JSON.stringify(workingDayOverrides));
+		} catch {}
+	}, [workingDayOverrides]);
+	(0, import_react.useEffect)(() => {
+		if (!isAuthenticated || !authToken) return;
+		let active = true;
+		fetchServerAttendanceRecords(authToken).then((snapshot) => {
+			if (!active || !snapshot) return;
+			if (Object.keys(snapshot.students).length > 0) {
+				setStudentAttendanceHistory((prev) => {
+					const next = { ...prev };
+					Object.entries(snapshot.students).forEach(([dateStr, byStudent]) => {
+						next[dateStr] = { ...next[dateStr] || {} };
+						Object.entries(byStudent).forEach(([sid, rec]) => {
+							if (rec.status === "P" || rec.status === "A" || rec.status === "L" || rec.status === "HD") next[dateStr][sid] = rec.status;
+						});
+					});
+					return next;
+				});
+				setStudentAttendanceAudit((prev) => {
+					const next = { ...prev };
+					Object.entries(snapshot.students).forEach(([dateStr, byStudent]) => {
+						next[dateStr] = { ...next[dateStr] || {} };
+						Object.entries(byStudent).forEach(([sid, rec]) => {
+							next[dateStr][sid] = {
+								status: rec.status,
+								updatedBy: rec.updatedBy,
+								updatedByRole: rec.updatedByRole,
+								updatedAt: rec.updatedAt,
+								note: rec.note
+							};
+						});
+					});
+					return next;
+				});
+			}
+			if (snapshot.studentMonthlyDb && Object.keys(snapshot.studentMonthlyDb).length > 0) {
+				const hydratedLogs = [];
+				const studentHistoryAdditions = {};
+				Object.values(snapshot.studentMonthlyDb).forEach((byStudent) => {
+					Object.entries(byStudent).forEach(([sid, byDate]) => {
+						Object.values(byDate).forEach((rec) => {
+							hydratedLogs.push({
+								id: rec.id,
+								studentId: rec.studentId,
+								studentName: rec.studentName,
+								rollNo: rec.rollNo,
+								className: rec.className,
+								section: rec.section,
+								classSec: rec.classSec,
+								month: rec.month,
+								year: rec.year,
+								date: rec.date,
+								dayNumber: rec.dayNumber,
+								dayName: rec.dayName,
+								rawCode: rec.rawCode,
+								status: rec.status,
+								recordedBy: rec.updatedBy,
+								recordedByRole: rec.updatedByRole,
+								note: rec.note,
+								timestamp: rec.updatedAt
+							});
+							if (rec.rawCode !== "NM") {
+								if (!studentHistoryAdditions[sid]) studentHistoryAdditions[sid] = {};
+								studentHistoryAdditions[sid][rec.date] = {
+									status: rec.rawCode,
+									statusLabel: rec.status === "Not Marked" ? void 0 : rec.status,
+									dayName: rec.dayName,
+									note: rec.note,
+									updatedBy: rec.updatedBy,
+									updatedByRole: rec.updatedByRole,
+									timestamp: rec.updatedAt
+								};
+							}
+						});
+					});
+				});
+				if (hydratedLogs.length > 0) setStudentAttendanceLogs((prev) => {
+					const byKey = /* @__PURE__ */ new Map();
+					prev.forEach((item) => byKey.set(`${item.studentId}::${item.date}`, item));
+					hydratedLogs.forEach((item) => byKey.set(`${item.studentId}::${item.date}`, item));
+					return Array.from(byKey.values());
+				});
+				if (Object.keys(studentHistoryAdditions).length > 0) setStudents((prev) => prev.map((s) => {
+					const additions = studentHistoryAdditions[s.id];
+					if (!additions) return s;
+					return {
+						...s,
+						monthlyAttendanceHistory: {
+							...s.monthlyAttendanceHistory || {},
+							...additions
+						}
+					};
+				}));
+			}
+			if (Object.keys(snapshot.teachers).length > 0) setTeachers((prev) => prev.map((t) => {
+				const additions = {};
+				Object.entries(snapshot.teachers).forEach(([dateStr, byTeacher]) => {
+					const rec = byTeacher[t.id];
+					if (rec) additions[dateStr] = {
+						status: rec.status,
+						note: rec.note,
+						authorized: true,
+						authorizedBy: `${rec.updatedBy} (${rec.updatedByRole})`,
+						timestamp: rec.updatedAt
+					};
+				});
+				if (Object.keys(additions).length === 0) return t;
+				return {
+					...t,
+					monthlyAttendanceHistory: {
+						...t.monthlyAttendanceHistory || {},
+						...additions
+					}
+				};
+			}));
+			if (Object.keys(snapshot.workingDayOverrides).length > 0) setWorkingDayOverrides((prev) => ({
+				...prev,
+				...snapshot.workingDayOverrides
+			}));
+		});
+		return () => {
+			active = false;
+		};
+	}, [isAuthenticated, authToken]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_syllabus", JSON.stringify(syllabus));
+		setMetricsKey(Date.now());
+	}, [syllabus]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_fee_structures", JSON.stringify(feeStructures));
+		setMetricsKey(Date.now());
+	}, [feeStructures]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_student_fees", JSON.stringify(studentFees));
+		setMetricsKey(Date.now());
+	}, [studentFees]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_fee_transactions", JSON.stringify(feeTransactions));
+		setMetricsKey(Date.now());
+	}, [feeTransactions]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_leave_applications", JSON.stringify(leaveApplications));
+		setMetricsKey(Date.now());
+	}, [leaveApplications]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_calendar_events_2026", JSON.stringify(calendarEvents));
+		setMetricsKey(Date.now());
+	}, [calendarEvents]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_notices_list", JSON.stringify(notices));
+		setMetricsKey(Date.now());
+	}, [notices]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_broadcast_groups", JSON.stringify(broadcastGroups));
+		setMetricsKey(Date.now());
+	}, [broadcastGroups]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_custom_exams", JSON.stringify(customExams));
+		setMetricsKey(Date.now());
+	}, [customExams]);
+	(0, import_react.useEffect)(() => {
+		localStorage.setItem("edutrack_exam_subjects", JSON.stringify(examSubjects));
+		setMetricsKey(Date.now());
+	}, [examSubjects]);
+	const showToast = (message, type = "success") => {
+		const id = Date.now().toString();
+		setToast({
+			id,
+			message,
+			type
+		});
+	};
+	(0, import_react.useEffect)(() => {
+		if (toast) {
+			const timer = setTimeout(() => {
+				setToast(null);
+			}, 3e3);
+			return () => clearTimeout(timer);
+		}
+	}, [toast]);
+	const addInstitution = (newInst) => {
+		if (!assertCan("canManageBranding", "add institutions")) return;
+		setInstitutions((prev) => [newInst, ...prev]);
+		setActiveInstitutionId(newInst.id);
+		setAcademicSession(newInst.academicSession);
+		showToast(`School / College "${newInst.name}" added and activated!`);
+	};
+	const updateInstitution = (id, updates) => {
+		if (!assertCan("canManageBranding", "update institution branding")) return;
+		setInstitutions((prev) => prev.map((inst) => inst.id === id ? {
+			...inst,
+			...updates
+		} : inst));
+		showToast("Institution profile and branding updated successfully!");
+	};
+	const deleteInstitution = (id) => {
+		if (!assertCan("canManageBranding", "remove institutions")) return;
+		if (institutions.length <= 1) {
+			showToast("Cannot remove the only remaining institution profile", "warning");
+			return;
+		}
+		const remaining = institutions.filter((inst) => inst.id !== id);
+		setInstitutions(remaining);
+		if (activeInstitutionId === id) {
+			setActiveInstitutionId(remaining[0].id);
+			setAcademicSession(remaining[0].academicSession);
+		}
+		showToast("Institution removed from database");
+	};
+	const switchInstitution = (id) => {
+		const target = institutions.find((inst) => inst.id === id);
+		if (target) {
+			setActiveInstitutionId(target.id);
+			setAcademicSession(target.academicSession);
+			showToast(`Switched active school to ${target.shortName}`);
+		}
+	};
+	const applyClientPreset = (presetId) => {
+		const preset = CLIENT_PRESETS.find((p) => p.id === presetId);
+		if (preset) {
+			if (!institutions.find((i) => i.id === preset.id)) setInstitutions((prev) => [preset, ...prev]);
+			setActiveInstitutionId(preset.id);
+			setAcademicSession(preset.academicSession);
+			showToast(`Applied preset: ${preset.shortName}`);
+		}
+	};
+	const addClass = (newCls) => {
+		if (!assertCan("canManageStudents", "add classes")) return;
+		setClasses((prev) => [newCls, ...prev]);
+		setSelectedClass(newCls.name);
+		showToast(`Added new class: ${newCls.name} (${newCls.category})`);
+	};
+	const updateClass = (id, updates) => {
+		if (!assertCan("canManageStudents", "update classes")) return;
+		setClasses((prev) => prev.map((c) => c.id === id ? {
+			...c,
+			...updates
+		} : c));
+		showToast("Class details updated");
+	};
+	const deleteClass = (id) => {
+		if (!assertCan("canManageStudents", "delete classes")) return;
+		setClasses((prev) => prev.filter((c) => c.id !== id));
+		showToast("Class removed from academic list");
+	};
+	const addSubject = (newSubj) => {
+		if (!assertCan("canManageSyllabus", "add subjects")) return;
+		setSubjects((prev) => [newSubj, ...prev]);
+		setSelectedSubject(newSubj.name);
+		showToast(`Added subject "${newSubj.name}" (${newSubj.code})`);
+	};
+	const updateSubject = (id, updates) => {
+		if (!assertCan("canManageSyllabus", "update subjects")) return;
+		setSubjects((prev) => prev.map((s) => s.id === id ? {
+			...s,
+			...updates
+		} : s));
+		showToast("Subject configuration saved");
+	};
+	const deleteSubject = (id) => {
+		if (!assertCan("canManageSyllabus", "delete subjects")) return;
+		setSubjects((prev) => prev.filter((s) => s.id !== id));
+		showToast("Subject removed from curriculum list");
+	};
+	const getSubjectsForClass = (classNameOrLevel) => {
+		if (!classNameOrLevel) return subjects.slice(0, 6);
+		const normalized = classNameOrLevel.toLowerCase().trim();
+		const classObj = classes.find((c) => c.name.toLowerCase() === normalized || c.id.toLowerCase() === normalized || normalized.startsWith(c.name.toLowerCase()));
+		const matches = subjects.filter((subj) => {
+			if (subj.specificClassName) {
+				const spec = subj.specificClassName.toLowerCase().trim();
+				if (spec === "all sections" || spec === "all classes" || spec === normalized) return true;
+				if (classObj && spec === classObj.name.toLowerCase().trim()) return true;
+				if (normalized.includes(spec) || spec.includes(normalized)) return true;
+			}
+			if (classObj && subj.classCategory === classObj.category) return true;
+			if ((normalized.includes("kg") || normalized.includes("nursery") || normalized.includes("kindergarten")) && subj.classCategory === "Pre-Primary / Kindergarten") return true;
+			if (/\b(class\s*[1-5]|grade\s*[1-5]|primary)\b/i.test(normalized) && subj.classCategory === "Primary (1-5)") return true;
+			if (/\b(class\s*[6-8]|grade\s*[6-8]|middle)\b/i.test(normalized) && subj.classCategory === "Middle School (6-8)") return true;
+			if (/\b(class\s*(9|10)|grade\s*(9|10)|secondary|matric)\b/i.test(normalized) && subj.classCategory === "Secondary (9-10)") return true;
+			if (/\b(class\s*(11|12)|grade\s*(11|12)|higher secondary|junior college)\b/i.test(normalized) && subj.classCategory === "Higher Secondary (11-12)") return true;
+			if ((normalized.includes("b.tech") || normalized.includes("btech") || normalized.includes("b.sc") || normalized.includes("bsc") || normalized.includes("bca") || normalized.includes("b.com") || normalized.includes("b.a") || normalized.includes("undergraduate") || normalized.includes("ug")) && subj.classCategory === "Undergraduate (UG)") return true;
+			if ((normalized.includes("m.tech") || normalized.includes("mtech") || normalized.includes("m.sc") || normalized.includes("msc") || normalized.includes("mba") || normalized.includes("mca") || normalized.includes("postgraduate") || normalized.includes("pg")) && subj.classCategory === "Postgraduate (PG)") return true;
+			if ((normalized.includes("ph.d") || normalized.includes("phd") || normalized.includes("doctorate") || normalized.includes("research")) && subj.classCategory === "Doctorate (Ph.D)") return true;
+			return false;
+		});
+		if (matches.length > 0) return matches;
+		return subjects.slice(0, 5);
+	};
+	const recordFacultyAttendance = (teacherId, status, note, isAuthorized, principalName, dateStr, inTime, outTime) => {
+		if (!assertCan("canManageFaculty", "record faculty attendance")) return;
+		const targetDate = dateStr || getLocalTodayDateStr();
+		const teacher = teachers.find((t) => t.id === teacherId);
+		const teacherName = teacher ? teacher.name : "Faculty Member";
+		const authName = principalName || `${loggedInUser || sessionRole || userRole} (${sessionRole || userRole})`;
+		const nowLabel = (/* @__PURE__ */ new Date()).toLocaleString();
+		const resolvedIn = inTime || (status === "P" || status === "HD" || status === "OD" ? teacher?.biometricCheckIn || "08:00 AM" : void 0);
+		const resolvedOut = outTime || (status === "P" || status === "OD" ? teacher?.scheduledOut || "02:30 PM" : status === "HD" ? "12:30 PM" : void 0);
+		const newLog = {
+			id: `flog-${teacherId}-${targetDate}`,
+			teacherId,
+			teacherName,
+			date: targetDate,
+			status,
+			inTime: resolvedIn,
+			outTime: resolvedOut,
+			authorizedByPrincipal: isAuthorized,
+			principalName: authName,
+			principalNote: note || (isAuthorized ? `Marked by ${authName}` : "Attendance recorded"),
+			timestamp: nowLabel
+		};
+		setFacultyAttendanceLogs((prev) => {
+			const filtered = prev.filter((l) => !(l.teacherId === teacherId && l.date === targetDate));
+			return [newLog, ...filtered];
+		});
+		setTeachers((prev) => prev.map((t) => {
+			if (t.id === teacherId) {
+				const statusText = status === "P" ? "In Campus" : status === "OD" ? "On Duty (Exam)" : status === "L" ? "On Leave" : status === "HD" ? "In Campus" : "On Leave";
+				return {
+					...t,
+					status: targetDate === getLocalTodayDateStr() ? statusText : t.status,
+					biometricCheckIn: resolvedIn || t.biometricCheckIn,
+					scheduledOut: resolvedOut || t.scheduledOut,
+					monthlyAttendanceHistory: {
+						...t.monthlyAttendanceHistory || {},
+						[targetDate]: {
+							status,
+							note: note || (isAuthorized ? `Marked by ${authName}` : "Attendance log"),
+							authorized: isAuthorized,
+							authorizedBy: authName,
+							timestamp: nowLabel
+						}
+					}
+				};
+			}
+			return t;
+		}));
+		if (authToken) saveTeacherAttendanceToServer(authToken, {
+			teacherId,
+			date: targetDate,
+			status,
+			note: newLog.principalNote,
+			inTime: resolvedIn,
+			outTime: resolvedOut
+		});
+		showToast(`Faculty attendance saved for ${teacherName} (${status}) on ${targetDate}`);
+	};
+	const setWorkingDayOverride = (dateStr, mode) => {
+		if (!assertCan("canManageCalendar", "configure working day overrides")) return;
+		setWorkingDayOverrides((prev) => {
+			const next = { ...prev };
+			if (mode === "default") delete next[dateStr];
+			else next[dateStr] = mode;
+			return next;
+		});
+		if (authToken) saveWorkingDayOverrideToServer(authToken, {
+			date: dateStr,
+			mode
+		});
+		showToast(mode === "working" ? `${dateStr} configured as a regular Working Day.` : mode === "holiday" ? `${dateStr} marked as Official Holiday.` : `${dateStr} restored to default calendar rule.`);
+	};
+	const saveAllData = () => {
+		if (!assertCan("canEditData", "save or modify school records")) return;
+		try {
+			localStorage.setItem("edutrack_institutions_list", JSON.stringify(institutions));
+			localStorage.setItem("edutrack_active_institution_id", activeInstitutionId);
+			localStorage.setItem("edutrack_classes_list", JSON.stringify(classes));
+			localStorage.setItem("edutrack_subjects_list", JSON.stringify(subjects));
+			localStorage.setItem("edutrack_students", JSON.stringify(students));
+			localStorage.setItem("edutrack_teachers", JSON.stringify(teachers));
+			localStorage.setItem("edutrack_faculty_attendance_logs", JSON.stringify(facultyAttendanceLogs));
+			localStorage.setItem("edutrack_student_attendance_logs", JSON.stringify(studentAttendanceLogs));
+			localStorage.setItem("edutrack_student_attendance_history", JSON.stringify(studentAttendanceHistory));
+			localStorage.setItem("edutrack_student_attendance_audit", JSON.stringify(studentAttendanceAudit));
+			localStorage.setItem("edutrack_working_day_overrides", JSON.stringify(workingDayOverrides));
+			localStorage.setItem("edutrack_syllabus", JSON.stringify(syllabus));
+			localStorage.setItem("edutrack_fee_structures", JSON.stringify(feeStructures));
+			localStorage.setItem("edutrack_student_fees", JSON.stringify(studentFees));
+			localStorage.setItem("edutrack_fee_transactions", JSON.stringify(feeTransactions));
+			localStorage.setItem("edutrack_leave_applications", JSON.stringify(leaveApplications));
+			localStorage.setItem("edutrack_calendar_events_2026", JSON.stringify(calendarEvents));
+			localStorage.setItem("edutrack_notices_list", JSON.stringify(notices));
+			localStorage.setItem("edutrack_broadcast_groups", JSON.stringify(broadcastGroups));
+			localStorage.setItem("edutrack_custom_exams", JSON.stringify(customExams));
+			localStorage.setItem("edutrack_exam_subjects", JSON.stringify(examSubjects));
+			const nowLabel = (/* @__PURE__ */ new Date()).toLocaleString();
+			localStorage.setItem("edutrack_last_saved_at", nowLabel);
+			setLastSavedAt(nowLabel);
+			showToast("All student, faculty & attendance data saved successfully!");
+		} catch {
+			showToast("Storage limit reached. Please download a JSON backup and reduce photo sizes.", "warning");
+		}
+	};
+	const exportFullDataBackup = () => {
+		try {
+			const payload = {
+				appName: "Versions AI EduTrack Pro",
+				exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
+				academicYear: activeAcademicYear,
+				institution,
+				classes,
+				subjects,
+				students,
+				teachers,
+				studentAttendanceHistory,
+				studentAttendanceLogs,
+				facultyAttendanceLogs,
+				syllabus,
+				feeStructures,
+				studentFees,
+				feeTransactions,
+				leaveApplications,
+				calendarEvents,
+				notices,
+				broadcastGroups,
+				customExams,
+				examSubjects,
+				staffShifts
+			};
+			const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement("a");
+			const stamp = (/* @__PURE__ */ new Date()).toISOString().split("T")[0];
+			a.href = url;
+			a.download = `VersionsAI_EduTrack_Backup_${stamp}.json`;
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+			URL.revokeObjectURL(url);
+			showToast(`Full data backup downloaded (${stamp})`);
+		} catch {
+			showToast("Unable to export JSON backup.", "warning");
+		}
+	};
+	const calculateFacultySalary = (teacher, totalWorkingDays = 26, monthYear = "October 2024") => {
+		const baseSalary = teacher.baseSalary || 6e4;
+		const perDayRate = parseFloat((baseSalary / totalWorkingDays).toFixed(2));
+		const history = teacher.monthlyAttendanceHistory || {};
+		let presentDays = 0;
+		let onDutyDays = 0;
+		let halfDays = 0;
+		let paidLeavesCount = 0;
+		let unpaidAbsences = 0;
+		const values = Object.values(history);
+		if (values.length > 0) values.forEach((rec) => {
+			if (rec.status === "P") presentDays++;
+			else if (rec.status === "OD") onDutyDays++;
+			else if (rec.status === "HD") halfDays++;
+			else if (rec.status === "L") {
+				if (rec.authorized) paidLeavesCount++;
+				else unpaidAbsences++;
+			} else if (rec.status === "A") unpaidAbsences++;
+		});
+		else {
+			presentDays = totalWorkingDays - 2;
+			onDutyDays = 1;
+			paidLeavesCount = 1;
+			halfDays = 0;
+			unpaidAbsences = 0;
+		}
+		const lopDays = unpaidAbsences + halfDays * .5;
+		const lopDeduction = parseFloat((lopDays * perDayRate).toFixed(2));
+		const dutyAllowance = onDutyDays * 800;
+		const grossPayable = baseSalary + dutyAllowance;
+		const netPayableSalary = Math.max(0, Math.round(grossPayable - lopDeduction));
+		return {
+			teacherId: teacher.id,
+			teacherName: teacher.name,
+			designation: teacher.designation,
+			subject: teacher.subject,
+			monthYear,
+			baseMonthlySalary: baseSalary,
+			totalWorkingDays,
+			presentDays,
+			onDutyDays,
+			halfDays,
+			paidLeavesCount,
+			unpaidAbsences,
+			perDayRate,
+			grossPayable,
+			lopDeduction,
+			dutyAllowance,
+			netPayableSalary,
+			isAuthorizedByPrincipal: true,
+			principalApprovalDate: (/* @__PURE__ */ new Date()).toLocaleDateString()
+		};
+	};
+	const openDispatchModal = (config) => {
+		setDispatchModalConfig({
+			isOpen: true,
+			title: config.title || "Push & Dispatch Report",
+			defaultFormat: config.defaultFormat || "pdf",
+			defaultRecipientType: config.defaultRecipientType || "principal",
+			targetStudent: config.targetStudent,
+			targetClass: config.targetClass || selectedClass,
+			reportCategory: config.reportCategory || "master-audit"
+		});
+	};
+	const closeDispatchModal = () => {
+		setDispatchModalConfig((prev) => ({
+			...prev,
+			isOpen: false
+		}));
+	};
+	const setAttendanceDate = (dateStr) => {
+		if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) setSelectedAttendanceDate(dateStr);
+	};
+	const resetAttendanceToToday = () => {
+		const latest = getLocalTodayDateStr();
+		setTodayDateStr(latest);
+		setSelectedAttendanceDate(latest);
+		showToast(`Synced to today (${formatAttendanceDateLabel(latest, latest)})`);
+	};
+	const shiftDate = (dir) => {
+		const nextDate = shiftIsoDate(selectedAttendanceDate, dir);
+		setSelectedAttendanceDate(nextDate);
+		showToast(`Viewing attendance for ${formatAttendanceDateLabel(nextDate, todayDateStr)}`);
+	};
+	const updateStudentAttendance = (studentId, status, targetDateOverride, note) => {
+		if (!assertCan("canManageAttendance", "modify attendance records")) return;
+		const targetDate = targetDateOverride || selectedAttendanceDate;
+		const isToday = targetDate === todayDateStr;
+		const existingForDate = studentAttendanceHistory[targetDate]?.[studentId];
+		const editorIdentity = loggedInUser || sessionRole || userRole;
+		const editorRole = sessionRole || userRole;
+		const timestamp = (/* @__PURE__ */ new Date()).toLocaleString();
+		const targetStudent = students.find((s) => s.id === studentId);
+		const parsedClass = parseClassAndSection(targetStudent?.classSec || "");
+		const [yearStr, monthStr, dayStr] = targetDate.split("-");
+		const yearNum = Number(yearStr);
+		const monthNum = Number(monthStr);
+		const dayNum = Number(dayStr);
+		const dayName = new Date(yearNum, monthNum - 1, dayNum).toLocaleDateString("en-US", { weekday: "long" });
+		const statusLabel = status === "P" ? "Present" : status === "A" ? "Absent" : status === "L" ? "Leave" : "Half-Day";
+		setStudents((prev) => prev.map((s) => {
+			if (s.id === studentId) {
+				const prevStatus = existingForDate ?? (isToday ? s.todayStatus : void 0);
+				const wasPresent = prevStatus === "P" || prevStatus === "HD";
+				const newPresentCount = status === "P" || status === "HD" ? wasPresent ? s.totalPresent : s.totalPresent + 1 : wasPresent ? Math.max(0, s.totalPresent - 1) : s.totalPresent;
+				const newTotalDays = prevStatus === void 0 && !isToday ? s.totalWorkingDays + 1 : s.totalWorkingDays;
+				const newPct = parseFloat((newPresentCount / Math.max(1, newTotalDays) * 100).toFixed(1));
+				return {
+					...s,
+					todayStatus: isToday ? status : s.todayStatus,
+					totalPresent: newPresentCount,
+					totalWorkingDays: newTotalDays,
+					attendancePct: newPct,
+					monthlyAttendanceHistory: {
+						...s.monthlyAttendanceHistory || {},
+						[targetDate]: {
+							status,
+							statusLabel,
+							dayName,
+							note,
+							updatedBy: editorIdentity,
+							updatedByRole: editorRole,
+							timestamp
+						}
+					}
+				};
+			}
+			return s;
+		}));
+		setStudentAttendanceHistory((prev) => ({
+			...prev,
+			[targetDate]: {
+				...prev[targetDate] || {},
+				[studentId]: status
+			}
+		}));
+		setStudentAttendanceAudit((prev) => ({
+			...prev,
+			[targetDate]: {
+				...prev[targetDate] || {},
+				[studentId]: {
+					status,
+					updatedBy: editorIdentity,
+					updatedByRole: editorRole,
+					updatedAt: timestamp,
+					note
+				}
+			}
+		}));
+		const newStudentLog = {
+			id: `slog-${studentId}-${targetDate}`,
+			studentId,
+			studentName: targetStudent?.name || "Student",
+			rollNo: targetStudent?.rollNo || "—",
+			className: parsedClass.className,
+			section: parsedClass.section,
+			classSec: targetStudent?.classSec || "—",
+			month: monthNum,
+			year: yearNum,
+			date: targetDate,
+			dayNumber: dayNum,
+			dayName,
+			rawCode: status,
+			status: statusLabel,
+			recordedBy: editorIdentity,
+			recordedByRole: editorRole,
+			note,
+			academicYear: activeAcademicYear,
+			timestamp
+		};
+		setStudentAttendanceLogs((prev) => {
+			const filtered = prev.filter((l) => !(l.studentId === studentId && l.date === targetDate));
+			return [newStudentLog, ...filtered];
+		});
+		if (authToken) saveStudentAttendanceToServer(authToken, {
+			studentId,
+			date: targetDate,
+			status,
+			note,
+			studentName: targetStudent?.name,
+			rollNo: targetStudent?.rollNo,
+			className: parsedClass.className,
+			section: parsedClass.section,
+			classSec: targetStudent?.classSec
+		});
+		showToast(`Attendance marked as ${status} for ${targetDate}`);
+	};
+	const markAllPresent = () => {
+		if (!assertCan("canManageAttendance", "mark attendance")) return;
+		const targetDate = selectedAttendanceDate;
+		const isToday = targetDate === todayDateStr;
+		const updatedForDate = {};
+		const updatedAuditForDate = {};
+		const existingDayMap = studentAttendanceHistory[targetDate] || {};
+		const editorIdentity = loggedInUser || sessionRole || userRole;
+		const editorRole = sessionRole || userRole;
+		const timestamp = (/* @__PURE__ */ new Date()).toLocaleString();
+		const [yearStr, monthStr, dayStr] = targetDate.split("-");
+		const yearNum = Number(yearStr);
+		const monthNum = Number(monthStr);
+		const dayNum = Number(dayStr);
+		const dayName = new Date(yearNum, monthNum - 1, dayNum).toLocaleDateString("en-US", { weekday: "long" });
+		const bulkEntries = [];
+		const newLogs = [];
+		const updatedIds = /* @__PURE__ */ new Set();
+		setStudents((prev) => prev.map((s) => {
+			if (s.classSec === selectedClass || s.gradeLevel === selectedClass.replace("Class ", "") || selectedClass === "ALL") {
+				const parsedClass = parseClassAndSection(s.classSec);
+				updatedIds.add(s.id);
+				updatedForDate[s.id] = "P";
+				updatedAuditForDate[s.id] = {
+					status: "P",
+					updatedBy: editorIdentity,
+					updatedByRole: editorRole,
+					updatedAt: timestamp
+				};
+				bulkEntries.push({
+					studentId: s.id,
+					status: "P",
+					studentName: s.name,
+					rollNo: s.rollNo,
+					className: parsedClass.className,
+					section: parsedClass.section,
+					classSec: s.classSec
+				});
+				newLogs.push({
+					id: `slog-${s.id}-${targetDate}`,
+					studentId: s.id,
+					studentName: s.name,
+					rollNo: s.rollNo,
+					className: parsedClass.className,
+					section: parsedClass.section,
+					classSec: s.classSec,
+					month: monthNum,
+					year: yearNum,
+					date: targetDate,
+					dayNumber: dayNum,
+					dayName,
+					rawCode: "P",
+					status: "Present",
+					recordedBy: editorIdentity,
+					recordedByRole: editorRole,
+					academicYear: activeAcademicYear,
+					timestamp
+				});
+				const prevStatus = existingDayMap[s.id] ?? (isToday ? s.todayStatus : void 0);
+				const nextPresent = !(prevStatus === "P" || prevStatus === "HD") ? s.totalPresent + 1 : s.totalPresent;
+				const nextTotalDays = prevStatus === void 0 && !isToday ? s.totalWorkingDays + 1 : s.totalWorkingDays;
+				return {
+					...s,
+					todayStatus: isToday ? "P" : s.todayStatus,
+					totalPresent: nextPresent,
+					totalWorkingDays: nextTotalDays,
+					attendancePct: parseFloat((nextPresent / Math.max(1, nextTotalDays) * 100).toFixed(1)),
+					monthlyAttendanceHistory: {
+						...s.monthlyAttendanceHistory || {},
+						[targetDate]: {
+							status: "P",
+							statusLabel: "Present",
+							dayName,
+							updatedBy: editorIdentity,
+							updatedByRole: editorRole,
+							timestamp
+						}
+					}
+				};
+			}
+			return s;
+		}));
+		setStudentAttendanceHistory((prev) => ({
+			...prev,
+			[targetDate]: {
+				...prev[targetDate] || {},
+				...updatedForDate
+			}
+		}));
+		setStudentAttendanceAudit((prev) => ({
+			...prev,
+			[targetDate]: {
+				...prev[targetDate] || {},
+				...updatedAuditForDate
+			}
+		}));
+		if (newLogs.length > 0) setStudentAttendanceLogs((prev) => {
+			const filtered = prev.filter((l) => !(l.date === targetDate && updatedIds.has(l.studentId)));
+			return [...newLogs, ...filtered];
+		});
+		if (authToken && bulkEntries.length > 0) saveBulkStudentAttendanceToServer(authToken, {
+			date: targetDate,
+			entries: bulkEntries
+		});
+		showToast(`Marked all ${selectedClass} students as Present for ${targetDate}`);
+	};
+	const syncStudentMonthlyDatabase = async (monthValue, targetStudentIds) => {
+		if (!assertCan("canManageAttendance", "sync student monthly attendance database")) return 0;
+		const targetList = targetStudentIds && targetStudentIds.length > 0 ? students.filter((s) => targetStudentIds.includes(s.id)) : students;
+		if (targetList.length === 0) return 0;
+		const generatedRecords = [];
+		const historyAdditionsByStudent = {};
+		targetList.forEach((student) => {
+			buildStudentDailyDatabaseRecords({
+				student,
+				monthValue,
+				studentAttendanceHistory,
+				studentAttendanceAudit,
+				studentAttendanceLogs,
+				calendarEvents,
+				workingDayOverrides,
+				todayDateStr,
+				academicYear: activeAcademicYear
+			}).forEach((rec) => {
+				generatedRecords.push(rec);
+				if (rec.rawCode && rec.rawCode !== "NM") {
+					if (!historyAdditionsByStudent[student.id]) historyAdditionsByStudent[student.id] = {};
+					historyAdditionsByStudent[student.id][rec.date] = {
+						status: rec.rawCode,
+						statusLabel: rec.status === "Not Marked" ? void 0 : rec.status,
+						dayName: rec.dayName,
+						note: rec.note,
+						updatedBy: rec.recordedBy,
+						updatedByRole: rec.recordedByRole,
+						timestamp: rec.timestamp
+					};
+				}
+			});
+		});
+		if (generatedRecords.length === 0) return 0;
+		setStudentAttendanceLogs((prev) => {
+			const byKey = /* @__PURE__ */ new Map();
+			prev.forEach((item) => byKey.set(`${item.studentId}::${item.date}`, item));
+			generatedRecords.forEach((item) => byKey.set(`${item.studentId}::${item.date}`, item));
+			return Array.from(byKey.values());
+		});
+		setStudents((prev) => prev.map((s) => {
+			const additions = historyAdditionsByStudent[s.id];
+			if (!additions) return s;
+			return {
+				...s,
+				monthlyAttendanceHistory: {
+					...s.monthlyAttendanceHistory || {},
+					...additions
+				}
+			};
+		}));
+		if (authToken) await syncStudentMonthlyDbToServer(authToken, {
+			monthValue,
+			records: generatedRecords
+		});
+		showToast(`Saved ${generatedRecords.length} daily records for ${targetList.length} student${targetList.length === 1 ? "" : "s"} (${monthValue})`);
+		return generatedRecords.length;
+	};
+	const addStudent = (studentData) => {
+		if (!assertCan("canManageStudents", "add students")) return;
+		const newStudent = {
+			id: `std-${Date.now()}`,
+			...studentData
+		};
+		setStudents((prev) => [newStudent, ...prev]);
+	};
+	const updateStudent = (id, updates) => {
+		if (!assertCan("canManageStudents", "edit student information")) return;
+		setStudents((prev) => prev.map((s) => s.id === id ? {
+			...s,
+			...updates
+		} : s));
+	};
+	const deleteStudent = (id) => {
+		if (!assertCan("canManageStudents", "delete students")) return;
+		setStudents((prev) => prev.filter((s) => s.id !== id));
+	};
+	const updateStudentMark = (studentId, subject, score) => {
+		if (!assertCan("canManageMarks", "edit marks")) return;
+		const clampedScore = Math.max(0, Math.min(50, score));
+		setStudents((prev) => prev.map((s) => {
+			if (s.id === studentId) return {
+				...s,
+				marks: {
+					...s.marks,
+					ut2: {
+						...s.marks.ut2,
+						[subject]: clampedScore
+					}
+				}
+			};
+			return s;
+		}));
+	};
+	const saveAllMarks = () => {
+		if (!assertCan("canManageMarks", "save marks")) return;
+		showToast("All marks updated, recalculated & saved in database!");
+	};
+	const addTeacher = (teacherData) => {
+		if (!assertCan("canManageFaculty", "add faculty records")) return;
+		const newTeacher = {
+			id: `tch-${Date.now()}`,
+			...teacherData,
+			baseSalary: teacherData.baseSalary || 6e4
+		};
+		setTeachers((prev) => [newTeacher, ...prev]);
+	};
+	const updateTeacher = (id, updates) => {
+		if (!assertCan("canManageFaculty", "edit faculty records")) return;
+		setTeachers((prev) => prev.map((t) => t.id === id ? {
+			...t,
+			...updates
+		} : t));
+	};
+	const deleteTeacher = (id) => {
+		if (!assertCan("canManageFaculty", "delete faculty records")) return;
+		setTeachers((prev) => prev.filter((t) => t.id !== id));
+	};
+	const updateTeacherStatus = (id, status) => {
+		if (!assertCan("canManageFaculty", "update faculty status")) return;
+		setTeachers((prev) => prev.map((t) => t.id === id ? {
+			...t,
+			status
+		} : t));
+		showToast(`Teacher status updated: ${status}`);
+	};
+	const updateChapter = (chapterId, updates, notify = false) => {
+		if (!assertCan("canManageSyllabus", "update syllabus chapters")) return;
+		setSyllabus((prev) => {
+			const updatedChapters = prev.chapters.map((c) => c.id === chapterId ? {
+				...c,
+				...updates
+			} : c);
+			const completedCount = updatedChapters.filter((c) => c.status === "Completed").length;
+			const completionPct = parseFloat((completedCount / updatedChapters.length * 100).toFixed(1));
+			return {
+				...prev,
+				chapters: updatedChapters,
+				completedChapters: completedCount,
+				overallCompletion: completionPct,
+				statusText: completionPct >= prev.targetMidTerm ? "On Track" : "Behind Schedule"
+			};
+		});
+		if (notify) showToast("Progress saved & notification dispatched to parents & students!");
+		else showToast("Chapter details updated successfully");
+	};
+	const addChapter = (chapterData) => {
+		if (!assertCan("canManageSyllabus", "add syllabus chapters")) return;
+		const newId = `chap-${Date.now()}`;
+		setSyllabus((prev) => {
+			const newChapters = [...prev.chapters, {
+				...chapterData,
+				id: newId
+			}];
+			const completedCount = newChapters.filter((c) => c.status === "Completed").length;
+			const completionPct = parseFloat((completedCount / newChapters.length * 100).toFixed(1));
+			return {
+				...prev,
+				totalChapters: newChapters.length,
+				chapters: newChapters,
+				completedChapters: completedCount,
+				overallCompletion: completionPct
+			};
+		});
+		showToast(`New unit "${chapterData.name}" added to curriculum.`);
+	};
+	const deleteChapter = (chapterId) => {
+		if (!assertCan("canManageSyllabus", "delete syllabus chapters")) return;
+		setSyllabus((prev) => {
+			const newChapters = prev.chapters.filter((c) => c.id !== chapterId);
+			const completedCount = newChapters.filter((c) => c.status === "Completed").length;
+			const completionPct = newChapters.length > 0 ? parseFloat((completedCount / newChapters.length * 100).toFixed(1)) : 0;
+			return {
+				...prev,
+				totalChapters: newChapters.length,
+				chapters: newChapters,
+				completedChapters: completedCount,
+				overallCompletion: completionPct
+			};
+		});
+		showToast("Chapter removed from syllabus");
+	};
+	const sendTeacherReminder = (teacherName, subject, classSec) => {
+		if (!assertCan("canSendMessages", "send reminders")) return;
+		showToast(`Urgent reminder successfully dispatched to ${teacherName} (${classSec} ${subject})`);
+	};
+	const triggerManualSync = async () => {
+		if (!assertCan("canSyncSheets", "sync Google Sheets")) return;
+		setIsSyncing(true);
+		await new Promise((r) => setTimeout(r, 1200));
+		setIsSyncing(false);
+		const timeStr = (/* @__PURE__ */ new Date()).toLocaleTimeString([], {
+			hour: "2-digit",
+			minute: "2-digit"
+		});
+		setLastSyncTime(`Today at ${timeStr}`);
+		showToast("All Master Google Sheets successfully synced!");
+	};
+	const importRecords = async () => {
+		if (!assertCan("canSyncSheets", "import records")) return;
+		setIsImporting(true);
+		setImportProgress(0);
+		for (let p = 25; p <= 100; p += 25) {
+			await new Promise((r) => setTimeout(r, 220));
+			setImportProgress(p);
+		}
+		setIsImporting(false);
+		showToast(`${students.length} Student records successfully validated and imported!`);
+	};
+	const exportAllTabs = async () => {
+		if (!assertCan("canSyncSheets", "export records to Google Sheets")) return;
+		setIsExporting(true);
+		await new Promise((r) => setTimeout(r, 1400));
+		setIsExporting(false);
+		showToast("Students, Attendance, Marks, Faculty & Syllabus exported to Google Drive & Sheets!");
+	};
+	const fireMockWebhook = () => {
+		if (!assertCan("canSyncSheets", "trigger sync webhooks")) return;
+		const newLog = {
+			id: `wh-${Date.now()}`,
+			timestamp: "Just now",
+			event: "onEdit:Students_Roster",
+			source: "Google Apps Script Sandbox Ping",
+			status: "200 OK",
+			responseTimeMs: Math.floor(Math.random() * 30) + 15,
+			payloadSummary: "Handshake payload parsed successfully. 200 OK."
+		};
+		setWebhookLogs((prev) => [newLog, ...prev]);
+		showToast("Sandbox Mock Webhook ping received! 200 OK");
+	};
+	const addFeeStructure = (structure) => {
+		if (!assertCan("canManageFees", "add fee structures")) return;
+		setFeeStructures((prev) => [structure, ...prev]);
+		showToast(`Fee structure for ${structure.className} configured!`);
+	};
+	const updateFeeStructure = (id, updates) => {
+		if (!assertCan("canManageFees", "update fee structures")) return;
+		setFeeStructures((prev) => prev.map((f) => f.id === id ? {
+			...f,
+			...updates
+		} : f));
+		showToast("Fee structure updated successfully");
+	};
+	const getFeeForStudent = (studentId, studentClass) => {
+		const existing = studentFees.find((f) => f.studentId === studentId);
+		if (existing) return existing;
+		const matchedStruct = feeStructures.find((fs) => fs.className === studentClass || fs.category === "Secondary (9-10)") || feeStructures[3] || feeStructures[0];
+		const totalBilled = matchedStruct ? matchedStruct.totalAnnualFee : 55e3;
+		return {
+			studentId,
+			totalBilled,
+			totalPaid: 0,
+			balanceDue: totalBilled,
+			status: "Overdue"
+		};
+	};
+	const recordFeePayment = (payment) => {
+		if (!assertCan("canManageFees", "modify fee records or record payments")) return {
+			id: "blocked",
+			receiptNo: "BLOCKED",
+			...payment
+		};
+		const receiptNo = `REC-${(/* @__PURE__ */ new Date()).getFullYear()}-${Math.floor(1e3 + Math.random() * 9e3)}`;
+		const newTx = {
+			id: `tx-${Date.now()}`,
+			receiptNo,
+			...payment
+		};
+		setFeeTransactions((prev) => [newTx, ...prev]);
+		setStudentFees((prev) => {
+			const existing = prev.find((f) => f.studentId === payment.studentId);
+			const studentObj = students.find((s) => s.id === payment.studentId);
+			const current = existing || getFeeForStudent(payment.studentId, studentObj?.classSec);
+			const newPaid = current.totalPaid + payment.amount;
+			const newBalance = Math.max(0, current.totalBilled - newPaid);
+			const newStatus = newBalance === 0 ? "Paid" : newPaid > 0 ? "Partial" : "Overdue";
+			const updatedRecord = {
+				...current,
+				totalPaid: newPaid,
+				balanceDue: newBalance,
+				status: newStatus,
+				lastPaymentDate: payment.date,
+				lastPaymentMode: payment.paymentMode
+			};
+			if (existing) return prev.map((f) => f.studentId === payment.studentId ? updatedRecord : f);
+			else return [updatedRecord, ...prev];
+		});
+		setSelectedReceiptTx(newTx);
+		showToast(`Payment of ₹${payment.amount.toLocaleString()} received! Receipt #${receiptNo} generated.`);
+		return newTx;
+	};
+	const submitLeaveApplication = (appData) => {
+		const newApp = {
+			id: `leave-${Date.now()}`,
+			status: "Pending",
+			requestedAt: (/* @__PURE__ */ new Date()).toLocaleDateString() + " " + (/* @__PURE__ */ new Date()).toLocaleTimeString([], {
+				hour: "2-digit",
+				minute: "2-digit"
+			}),
+			...appData
+		};
+		setLeaveApplications((prev) => [newApp, ...prev]);
+		showToast(`Leave application submitted for ${newApp.teacherName} (${newApp.leaveType})`);
+	};
+	const reviewLeaveApplication = (id, decision, remarks) => {
+		const app = leaveApplications.find((a) => a.id === id);
+		if (!app) return;
+		setLeaveApplications((prev) => prev.map((a) => a.id === id ? {
+			...a,
+			status: decision,
+			principalRemarks: remarks,
+			reviewedBy: `${institution.principalName} (${institution.principalDesignation})`,
+			reviewedAt: (/* @__PURE__ */ new Date()).toLocaleDateString() + " " + (/* @__PURE__ */ new Date()).toLocaleTimeString([], {
+				hour: "2-digit",
+				minute: "2-digit"
+			})
+		} : a));
+		if (decision === "Approved") {
+			const isCL = app.leaveType.includes("CL");
+			const isSL = app.leaveType.includes("SL");
+			const isEL = app.leaveType.includes("EL");
+			const isOD = app.leaveType.includes("OD");
+			setTeachers((prev) => prev.map((t) => {
+				if (t.id === app.teacherId) {
+					const currentBal = t.leaveBalance || {
+						cl: 8,
+						sl: 6,
+						el: 10
+					};
+					return {
+						...t,
+						status: isOD ? "On Duty (Exam)" : "On Leave",
+						leaveBalance: {
+							...currentBal,
+							cl: isCL ? Math.max(0, currentBal.cl - app.daysCount) : currentBal.cl,
+							sl: isSL ? Math.max(0, currentBal.sl - app.daysCount) : currentBal.sl,
+							el: isEL ? Math.max(0, currentBal.el - app.daysCount) : currentBal.el
+						}
+					};
+				}
+				return t;
+			}));
+			recordFacultyAttendance(app.teacherId, isOD ? "OD" : "L", `Sanctioned Leave: ${app.leaveType} (${remarks || app.reason})`, true, `${institution.principalName} (${institution.principalDesignation})`);
+			showToast(`Leave request for ${app.teacherName} APPROVED by Principal`);
+		} else showToast(`Leave request for ${app.teacherName} REJECTED with notes`);
+	};
+	const importMasterCurriculum = () => {
+		setClasses(INITIAL_CLASSES);
+		setSubjects(INITIAL_SUBJECTS);
+		setFeeStructures(INITIAL_FEE_STRUCTURES);
+		localStorage.setItem("edutrack_classes_list", JSON.stringify(INITIAL_CLASSES));
+		localStorage.setItem("edutrack_subjects_list", JSON.stringify(INITIAL_SUBJECTS));
+		localStorage.setItem("edutrack_fee_structures", JSON.stringify(INITIAL_FEE_STRUCTURES));
+		showToast("Master KG-to-PhD Academic Classes, Subjects & Fee Structures imported!");
+	};
+	const addCalendarEvent = (event) => {
+		if (!assertCan("canManageCalendar", "add calendar events")) return;
+		const newEvent = {
+			...event,
+			id: "id" in event && event.id ? event.id : `ev-${Date.now()}`
+		};
+		setCalendarEvents((prev) => [...prev, newEvent]);
+		showToast(`Added event: ${newEvent.title}`);
+	};
+	const deleteCalendarEvent = (id) => {
+		if (!assertCan("canManageCalendar", "delete calendar events")) return;
+		setCalendarEvents((prev) => prev.filter((e) => e.id !== id));
+		showToast("Event removed from calendar");
+	};
+	const updateCalendarEvent = (id, updates) => {
+		if (!assertCan("canManageCalendar", "update calendar events")) return;
+		setCalendarEvents((prev) => prev.map((e) => e.id === id ? {
+			...e,
+			...updates
+		} : e));
+		showToast("Calendar event updated");
+	};
+	const addNotice = (notice) => {
+		if (!assertCan("canManageNotices", "publish notices")) return;
+		const newNotice = {
+			...notice,
+			id: `ntc-${Date.now()}`,
+			publishedAt: (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
+			broadcastSent: false
+		};
+		setNotices((prev) => [newNotice, ...prev]);
+		showToast(`Notice published: ${newNotice.title}`);
+	};
+	const deleteNotice = (id) => {
+		if (!assertCan("canManageNotices", "delete notices")) return;
+		setNotices((prev) => prev.filter((n) => n.id !== id));
+		showToast("Notice removed");
+	};
+	const updateNotice = (id, updates) => {
+		if (!assertCan("canManageNotices", "edit notices")) return;
+		setNotices((prev) => prev.map((n) => n.id === id ? {
+			...n,
+			...updates
+		} : n));
+		showToast("Notice updated");
+	};
+	const broadcastNoticeToAllParents = async (noticeId, _customMessage) => {
+		if (!assertCan("canSendMessages", "send announcements or broadcasts")) return {
+			success: false,
+			count: 0
+		};
+		setIsBroadcastingNotice(true);
+		showToast("Initializing WhatsApp & SMS Broadcast to All Parents...", "info");
+		await new Promise((r) => setTimeout(r, 1e3));
+		const parentCount = students.length;
+		setNotices((prev) => prev.map((n) => n.id === noticeId ? {
+			...n,
+			broadcastSent: true,
+			broadcastRecipientsCount: parentCount
+		} : n));
+		setIsBroadcastingNotice(false);
+		showToast(`Dispatched message to ${parentCount} parents in 1-click!`, "success");
+		return {
+			success: true,
+			count: parentCount
+		};
+	};
+	const addBroadcastGroup = (groupData) => {
+		const newGroup = {
+			...groupData,
+			id: groupData.id || `grp-${Date.now()}`,
+			createdAt: groupData.createdAt || (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
+			academicYear: groupData.academicYear || activeAcademicYear
+		};
+		setBroadcastGroups((prev) => [newGroup, ...prev]);
+		showToast(`Broadcast Group "${newGroup.name}" created successfully!`, "success");
+	};
+	const updateBroadcastGroup = (id, updates) => {
+		setBroadcastGroups((prev) => prev.map((g) => g.id === id ? {
+			...g,
+			...updates
+		} : g));
+		showToast("Broadcast Group updated", "success");
+	};
+	const deleteBroadcastGroup = (id) => {
+		setBroadcastGroups((prev) => prev.filter((g) => g.id !== id));
+		showToast("Broadcast Group deleted", "info");
+	};
+	const sendGroupBroadcast = async (groupId, title, body, channels = {
+		whatsapp: true,
+		sms: true,
+		push: true
+	}) => {
+		const group = broadcastGroups.find((g) => g.id === groupId);
+		if (!group) {
+			showToast("Group not found", "error");
+			return {
+				success: false,
+				count: 0
+			};
+		}
+		const memberCount = group.memberStudentIds.length;
+		await new Promise((r) => setTimeout(r, 600));
+		addNotice({
+			title,
+			content: body,
+			category: "General",
+			targetAudience: `Group: ${group.name}`,
+			targetGroupId: group.id,
+			targetGroupName: group.name,
+			targetClass: group.targetClass,
+			priority: "High",
+			publishedBy: `${institution.principalName} (Group Dispatcher)`,
+			isPinned: true,
+			broadcastSent: true,
+			broadcastRecipientsCount: memberCount,
+			academicYear: activeAcademicYear
+		});
+		const channelNames = [];
+		if (channels.whatsapp) channelNames.push("WhatsApp");
+		if (channels.sms) channelNames.push("SMS");
+		if (channels.push) channelNames.push("Portal Push");
+		showToast(`⚡ Group Broadcast delivered to ${memberCount} members in ${group.name} via ${channelNames.join(" + ")}!`, "success");
+		return {
+			success: true,
+			count: memberCount
+		};
+	};
+	const addCustomExam = (exam) => {
+		setCustomExams((prev) => [...prev, exam]);
+		showToast(`Added examination: ${exam.name} (${exam.code})`);
+	};
+	const deleteCustomExam = (id) => {
+		setCustomExams((prev) => prev.filter((e) => e.id !== id));
+		showToast("Exam removed");
+	};
+	const addExamSubject = (subjectName) => {
+		if (!examSubjects.includes(subjectName)) {
+			setExamSubjects((prev) => [...prev, subjectName]);
+			showToast(`Added subject "${subjectName}" to Examination`);
+		}
+	};
+	const updateStudentCustomMark = (studentId, examCode, subjectKey, score) => {
+		const normalizedExam = examCode.toLowerCase().replace(/[^a-z0-9]/g, "");
+		const normalizedSub = subjectKey.toLowerCase().replace(/[^a-z0-9]/g, "");
+		setStudents((prev) => prev.map((s) => {
+			if (s.id !== studentId) return s;
+			const currentExamMarks = s.marks[normalizedExam] || s.marks[examCode] || {};
+			return {
+				...s,
+				marks: {
+					...s.marks,
+					[normalizedExam]: {
+						...currentExamMarks,
+						[normalizedSub]: score
+					}
+				}
+			};
+		}));
+		showToast(`Updated ${subjectKey} score to ${score}`, "success");
+	};
+	const openFeeReminderModal = (classSec, targetRole) => {
+		if (classSec) setFeeReminderClass(classSec);
+		if (targetRole) setFeeReminderTargetRole(targetRole);
+		setIsFeeReminderModalOpen(true);
+	};
+	const sendClassFeeReminders = async (classSec, targetRole) => {
+		const count = (classSec === "ALL" ? students.filter((s) => getFeeForStudent(s.id, s.classSec).balanceDue > 0) : students.filter((s) => (s.classSec === classSec || s.gradeLevel === classSec.replace("Class ", "")) && getFeeForStudent(s.id, s.classSec).balanceDue > 0)).length;
+		showToast(`Dispatched ${targetRole} fee reminders for ${count} students in ${classSec}!`, "success");
+		return { count };
+	};
+	const addAcademicSession = (session) => {
+		setAcademicSessions((prev) => {
+			const updated = [session, ...prev];
+			localStorage.setItem("edumanager_academic_sessions", JSON.stringify(updated));
+			return updated;
+		});
+		showToast(`Academic session "${session.name}" created!`, "success");
+	};
+	const updateAcademicSession = (id, updates) => {
+		setAcademicSessions((prev) => {
+			const updated = prev.map((s) => s.id === id ? {
+				...s,
+				...updates
+			} : s);
+			localStorage.setItem("edumanager_academic_sessions", JSON.stringify(updated));
+			return updated;
+		});
+		showToast("Academic session updated successfully", "success");
+	};
+	const deleteAcademicSession = (id) => {
+		setAcademicSessions((prev) => {
+			const updated = prev.filter((s) => s.id !== id);
+			localStorage.setItem("edumanager_academic_sessions", JSON.stringify(updated));
+			return updated;
+		});
+		showToast("Academic session removed", "info");
+	};
+	const startLiveClass = (sessionData) => {
+		const newSession = {
+			...sessionData,
+			id: `live-${Date.now()}`,
+			status: "live",
+			attendeeStudentIds: []
+		};
+		setLiveSessions((prev) => [newSession, ...prev]);
+		setActiveLiveSession(newSession);
+		showToast(`Live Classroom started for ${newSession.className} - ${newSession.subject}!`, "success");
+		return newSession;
+	};
+	const endLiveClass = (sessionId) => {
+		setLiveSessions((prev) => prev.map((s) => s.id === sessionId ? {
+			...s,
+			status: "ended"
+		} : s));
+		const session = liveSessions.find((s) => s.id === sessionId) || activeLiveSession;
+		if (session) {
+			const newRec = {
+				id: `rec-${Date.now()}`,
+				sessionId: session.id,
+				title: session.title,
+				className: session.className,
+				subject: session.subject,
+				teacherName: session.teacherName,
+				date: (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
+				duration: "45 mins",
+				videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
+				thumbnailUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80",
+				chapterTopic: session.chapterTopic || "Live Lecture Session",
+				sizeMb: 140,
+				academicYear: activeAcademicYear,
+				downloadsCount: 1
+			};
+			setLiveRecordings((prev) => [newRec, ...prev]);
+			showToast(`Class ended. Auto-recording saved to ${session.className} Video Library!`, "success");
+		}
+		setActiveLiveSession(null);
+	};
+	const joinLiveClassWithAutoAttendance = (sessionId, studentId) => {
+		setLiveSessions((prev) => prev.map((s) => {
+			if (s.id === sessionId && !s.attendeeStudentIds.includes(studentId)) return {
+				...s,
+				attendeeStudentIds: [...s.attendeeStudentIds, studentId]
+			};
+			return s;
+		}));
+		updateStudentAttendance(studentId, "P");
+		const std = students.find((s) => s.id === studentId);
+		showToast(`⚡ Live Attendance: ${std?.name || "Student"} auto-marked PRESENT on join!`, "success");
+	};
+	const deleteLiveRecording = (recordingId) => {
+		setLiveRecordings((prev) => prev.filter((r) => r.id !== recordingId));
+		showToast("Class recording deleted", "info");
+	};
+	const addStaffShift = (shift) => {
+		setStaffShifts((prev) => [...prev, shift]);
+		showToast(`Staff shift assigned to ${shift.teacherName}`, "success");
+	};
+	const updateStaffShift = (id, updates) => {
+		setStaffShifts((prev) => prev.map((s) => s.id === id ? {
+			...s,
+			...updates
+		} : s));
+		showToast("Staff shift updated", "success");
+	};
+	const deleteStaffShift = (id) => {
+		setStaffShifts((prev) => prev.filter((s) => s.id !== id));
+		showToast("Staff shift removed", "info");
+	};
+	const recordFacultyCheckInOut = (teacherId, inTime, outTime, shiftName) => {
+		if (!assertCan("canManageFaculty", "record faculty check-in/out")) return;
+		const today = getLocalTodayDateStr();
+		const teacher = teachers.find((t) => t.id === teacherId);
+		const editorIdentity = loggedInUser || sessionRole || userRole;
+		const nowLabel = (/* @__PURE__ */ new Date()).toLocaleString();
+		const logEntry = {
+			id: `flog-${teacherId}-${today}`,
+			teacherId,
+			teacherName: teacher?.name || "Faculty Member",
+			date: today,
+			status: "P",
+			inTime,
+			outTime: outTime || "04:00 PM",
+			workingHours: "7.5 hrs",
+			shiftName: shiftName || "Regular Day Shift",
+			academicYear: activeAcademicYear,
+			authorizedByPrincipal: true,
+			principalName: `${editorIdentity} (${sessionRole || userRole})`,
+			timestamp: nowLabel
+		};
+		setFacultyAttendanceLogs((prev) => {
+			const filtered = prev.filter((l) => !(l.teacherId === teacherId && l.date === today));
+			return [logEntry, ...filtered];
+		});
+		setTeachers((prev) => prev.map((t) => t.id === teacherId ? {
+			...t,
+			status: "In Campus",
+			biometricCheckIn: inTime,
+			scheduledOut: outTime || t.scheduledOut,
+			monthlyAttendanceHistory: {
+				...t.monthlyAttendanceHistory || {},
+				[today]: {
+					status: "P",
+					note: `${shiftName || "Regular Day Shift"} punch (${inTime} - ${outTime || "04:00 PM"})`,
+					authorized: true,
+					authorizedBy: `${editorIdentity} (${sessionRole || userRole})`,
+					timestamp: nowLabel
+				}
+			}
+		} : t));
+		if (authToken) saveTeacherAttendanceToServer(authToken, {
+			teacherId,
+			date: today,
+			status: "P",
+			note: `${shiftName || "Regular Day Shift"} punch`,
+			inTime,
+			outTime: outTime || "04:00 PM"
+		});
+		showToast(`Faculty check-in: ${teacher?.name} (In: ${inTime}, Out: ${outTime || "04:00 PM"})`, "success");
+	};
+	const removeStudentFromExam = (studentId, examCode) => {
+		setStudents((prev) => prev.map((s) => {
+			if (s.id === studentId) {
+				const excluded = s.excludedFromExams || [];
+				if (!excluded.includes(examCode)) return {
+					...s,
+					excludedFromExams: [...excluded, examCode]
+				};
+			}
+			return s;
+		}));
+		setCustomExams((prev) => prev.map((e) => {
+			if (e.code === examCode || e.name === examCode) {
+				const list = e.excludedStudentIds || [];
+				if (!list.includes(studentId)) return {
+					...e,
+					excludedStudentIds: [...list, studentId]
+				};
+			}
+			return e;
+		}));
+		showToast(`Student removed from ${examCode} examination`, "warning");
+	};
+	const restoreStudentToExam = (studentId, examCode) => {
+		setStudents((prev) => prev.map((s) => {
+			if (s.id === studentId) return {
+				...s,
+				excludedFromExams: (s.excludedFromExams || []).filter((c) => c !== examCode)
+			};
+			return s;
+		}));
+		setCustomExams((prev) => prev.map((e) => {
+			if (e.code === examCode || e.name === examCode) return {
+				...e,
+				excludedStudentIds: (e.excludedStudentIds || []).filter((id) => id !== studentId)
+			};
+			return e;
+		}));
+		showToast(`Student reinstated into ${examCode} examination`, "success");
+	};
+	const sendClassWiseMultiChannelMessage = async (classSec, targetType, title, body) => {
+		const count = students.filter((s) => classSec === "ALL" || s.classSec === classSec || s.gradeLevel === classSec).length;
+		await new Promise((r) => setTimeout(r, 600));
+		addNotice({
+			title,
+			content: body,
+			category: "General",
+			targetAudience: targetType === "parents" ? `Parents - ${classSec}` : targetType === "students" ? "All Students" : "Class-Specific",
+			targetClass: classSec,
+			priority: "High",
+			publishedBy: `${institution.principalName} (Principal Office)`,
+			isPinned: true,
+			broadcastSent: true,
+			broadcastRecipientsCount: count,
+			academicYear: activeAcademicYear
+		});
+		showToast(`⚡ 1-Click Sent: WhatsApp + SMS + Push delivered to ${count} ${targetType} of ${classSec}!`, "success");
+		return {
+			recipientsCount: count,
+			channels: [
+				"WhatsApp Official API",
+				"SMS Gateway",
+				"App Notification"
+			]
+		};
+	};
+	const transferAllDataToGoogleSheets = async () => {
+		if (!assertCan("canSyncSheets", "sync data to Google Sheets")) return;
+		setIsTransferringAllToSheets(true);
+		showToast("Connecting Google Drive & Packaging 8 Worksheets...", "info");
+		await new Promise((r) => setTimeout(r, 1200));
+		const { generateExcelDocument } = await __vitePreload(async () => {
+			const { generateExcelDocument } = await Promise.resolve().then(() => exportUtils_exports);
+			return { generateExcelDocument };
+		}, void 0);
+		generateExcelDocument({
+			institution,
+			students,
+			teachers,
+			syllabus,
+			category: "master-audit",
+			classes,
+			subjects,
+			feeStructures,
+			feeTransactions,
+			leaveApplications,
+			facultyAttendanceLogs
+		});
+		setIsTransferringAllToSheets(false);
+		showToast("Transferred All Data to Google Sheets! (8 Worksheets Synced, Status 200 OK)", "success");
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AppContext.Provider, {
+		value: {
+			activeTab,
+			setActiveTab,
+			isDrawerOpen,
+			setIsDrawerOpen,
+			userRole,
+			setUserRole,
+			isAuthenticated,
+			loggedInUser,
+			authToken,
+			permissions,
+			isReadOnly,
+			hasAdminAccess,
+			isSuperAdminSession,
+			portalSection,
+			setPortalSection,
+			login,
+			logout,
+			academicSession,
+			setAcademicSession,
+			academicSessions,
+			activeAcademicYear,
+			setActiveAcademicYear,
+			addAcademicSession,
+			updateAcademicSession,
+			deleteAcademicSession,
+			isAcademicSessionModalOpen,
+			setIsAcademicSessionModalOpen,
+			liveSessions,
+			liveRecordings,
+			activeLiveSession,
+			setActiveLiveSession,
+			startLiveClass,
+			endLiveClass,
+			joinLiveClassWithAutoAttendance,
+			deleteLiveRecording,
+			isStartLiveClassModalOpen,
+			setIsStartLiveClassModalOpen,
+			staffShifts,
+			addStaffShift,
+			updateStaffShift,
+			deleteStaffShift,
+			recordFacultyCheckInOut,
+			removeStudentFromExam,
+			restoreStudentToExam,
+			sendClassWiseMultiChannelMessage,
+			institutions,
+			institution,
+			addInstitution,
+			updateInstitution,
+			deleteInstitution,
+			switchInstitution,
+			applyClientPreset,
+			classes,
+			addClass,
+			updateClass,
+			deleteClass,
+			selectedClass,
+			setSelectedClass,
+			isClassModalOpen,
+			setIsClassModalOpen,
+			subjects,
+			addSubject,
+			updateSubject,
+			deleteSubject,
+			getSubjectsForClass,
+			selectedSubject,
+			setSelectedSubject,
+			isSubjectModalOpen,
+			setIsSubjectModalOpen,
+			feeStructures,
+			addFeeStructure,
+			updateFeeStructure,
+			studentFees,
+			feeTransactions,
+			recordFeePayment,
+			getFeeForStudent,
+			selectedReceiptTx,
+			setSelectedReceiptTx,
+			leaveApplications,
+			submitLeaveApplication,
+			reviewLeaveApplication,
+			importMasterCurriculum,
+			calendarEvents,
+			addCalendarEvent,
+			deleteCalendarEvent,
+			updateCalendarEvent,
+			notices,
+			addNotice,
+			deleteNotice,
+			updateNotice,
+			broadcastNoticeToAllParents,
+			isBroadcastingNotice,
+			broadcastGroups,
+			addBroadcastGroup,
+			updateBroadcastGroup,
+			deleteBroadcastGroup,
+			sendGroupBroadcast,
+			customExams,
+			addCustomExam,
+			deleteCustomExam,
+			examSubjects,
+			addExamSubject,
+			updateStudentCustomMark,
+			isFeeReminderModalOpen,
+			setIsFeeReminderModalOpen,
+			feeReminderTargetRole,
+			setFeeReminderTargetRole,
+			feeReminderClass,
+			setFeeReminderClass,
+			openFeeReminderModal,
+			sendClassFeeReminders,
+			isTransferringAllToSheets,
+			transferAllDataToGoogleSheets,
+			students,
+			todayDateStr,
+			selectedAttendanceDate,
+			setAttendanceDate,
+			resetAttendanceToToday,
+			currentDateLabel,
+			shiftDate,
+			updateStudentAttendance,
+			markAllPresent,
+			filterDefaultersOnly,
+			setFilterDefaultersOnly,
+			addStudent,
+			updateStudent,
+			deleteStudent,
+			selectedExam,
+			setSelectedExam,
+			updateStudentMark,
+			saveAllMarks,
+			teachers,
+			updateTeacherStatus,
+			addTeacher,
+			updateTeacher,
+			deleteTeacher,
+			facultyAttendanceLogs,
+			studentAttendanceLogs,
+			studentAttendanceHistory,
+			studentAttendanceAudit,
+			workingDayOverrides,
+			setWorkingDayOverride,
+			syncStudentMonthlyDatabase,
+			lastSavedAt,
+			saveAllData,
+			exportFullDataBackup,
+			recordFacultyAttendance,
+			calculateFacultySalary,
+			selectedFacultyForSlip,
+			setSelectedFacultyForSlip,
+			syllabus,
+			updateChapter,
+			addChapter,
+			deleteChapter,
+			sendTeacherReminder,
+			isMasterSheetConnected,
+			setIsMasterSheetConnected,
+			isTwoWaySyncActive,
+			setIsTwoWaySyncActive,
+			lastSyncTime,
+			triggerManualSync,
+			isSyncing,
+			sheetUrl,
+			setSheetUrl,
+			importRecords,
+			isImporting,
+			importProgress,
+			exportAllTabs,
+			isExporting,
+			webhookLogs,
+			fireMockWebhook,
+			toast,
+			showToast,
+			activeStudentForReport: activeStudentForReport || students[0] || null,
+			setActiveStudentForReport,
+			scheduleSyncModalData,
+			setScheduleSyncModalData,
+			editingChapterModalData,
+			setEditingChapterModalData,
+			isApkModalOpen,
+			setIsApkModalOpen,
+			isLoginModalOpen,
+			setIsLoginModalOpen,
+			dispatchModalConfig,
+			openDispatchModal,
+			closeDispatchModal,
+			metricsKey,
+			themeMode,
+			setThemeMode
+		},
+		children
+	});
+};
+var useApp = () => {
+	const context = (0, import_react.useContext)(AppContext);
+	if (!context) throw new Error("useApp must be used within an AppProvider");
+	return context;
+};
+//#endregion
+//#region node_modules/lucide-react/dist/esm/shared/src/utils.js
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+var toCamelCase = (string) => string.replace(/^([A-Z])|[\s-_]+(\w)/g, (match, p1, p2) => p2 ? p2.toUpperCase() : p1.toLowerCase());
+var toPascalCase = (string) => {
+	const camelCase = toCamelCase(string);
+	return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
+};
+var mergeClasses = (...classes) => classes.filter((className, index, array) => {
+	return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
+}).join(" ").trim();
+var hasA11yProp = (props) => {
+	for (const prop in props) if (prop.startsWith("aria-") || prop === "role" || prop === "title") return true;
+};
+//#endregion
+//#region node_modules/lucide-react/dist/esm/defaultAttributes.js
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var defaultAttributes = {
+	xmlns: "http://www.w3.org/2000/svg",
+	width: 24,
+	height: 24,
+	viewBox: "0 0 24 24",
+	fill: "none",
+	stroke: "currentColor",
+	strokeWidth: 2,
+	strokeLinecap: "round",
+	strokeLinejoin: "round"
+};
+//#endregion
+//#region node_modules/lucide-react/dist/esm/Icon.js
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Icon = (0, import_react.forwardRef)(({ color = "currentColor", size = 24, strokeWidth = 2, absoluteStrokeWidth, className = "", children, iconNode, ...rest }, ref) => (0, import_react.createElement)("svg", {
+	ref,
+	...defaultAttributes,
+	width: size,
+	height: size,
+	stroke: color,
+	strokeWidth: absoluteStrokeWidth ? Number(strokeWidth) * 24 / Number(size) : strokeWidth,
+	className: mergeClasses("lucide", className),
+	...!children && !hasA11yProp(rest) && { "aria-hidden": "true" },
+	...rest
+}, [...iconNode.map(([tag, attrs]) => (0, import_react.createElement)(tag, attrs)), ...Array.isArray(children) ? children : [children]]));
+//#endregion
+//#region node_modules/lucide-react/dist/esm/createLucideIcon.js
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var createLucideIcon = (iconName, iconNode) => {
+	const Component = (0, import_react.forwardRef)(({ className, ...props }, ref) => (0, import_react.createElement)(Icon, {
+		ref,
+		iconNode,
+		className: mergeClasses(`lucide-${toKebabCase(toPascalCase(iconName))}`, `lucide-${iconName}`, className),
+		...props
+	}));
+	Component.displayName = toPascalCase(iconName);
+	return Component;
+};
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ArrowRight = createLucideIcon("arrow-right", [["path", {
+	d: "M5 12h14",
+	key: "1ays0h"
+}], ["path", {
+	d: "m12 5 7 7-7 7",
+	key: "xquz4c"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Award = createLucideIcon("award", [["path", {
+	d: "m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526",
+	key: "1yiouv"
+}], ["circle", {
+	cx: "12",
+	cy: "8",
+	r: "6",
+	key: "1vp47v"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var BellRing = createLucideIcon("bell-ring", [
+	["path", {
+		d: "M10.268 21a2 2 0 0 0 3.464 0",
+		key: "vwvbt9"
+	}],
+	["path", {
+		d: "M22 8c0-2.3-.8-4.3-2-6",
+		key: "5bb3ad"
+	}],
+	["path", {
+		d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
+		key: "11g9vi"
+	}],
+	["path", {
+		d: "M4 2C2.8 3.7 2 5.7 2 8",
+		key: "tap9e0"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Bell = createLucideIcon("bell", [["path", {
+	d: "M10.268 21a2 2 0 0 0 3.464 0",
+	key: "vwvbt9"
+}], ["path", {
+	d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326",
+	key: "11g9vi"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var BookOpen = createLucideIcon("book-open", [["path", {
+	d: "M12 7v14",
+	key: "1akyts"
+}], ["path", {
+	d: "M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+	key: "ruj8y"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var BookmarkCheck = createLucideIcon("bookmark-check", [["path", {
+	d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z",
+	key: "169p4p"
+}], ["path", {
+	d: "m9 10 2 2 4-4",
+	key: "1gnqz4"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Briefcase = createLucideIcon("briefcase", [["path", {
+	d: "M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16",
+	key: "jecpp"
+}], ["rect", {
+	width: "20",
+	height: "14",
+	x: "2",
+	y: "6",
+	rx: "2",
+	key: "i6l2r4"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Building2 = createLucideIcon("building-2", [
+	["path", {
+		d: "M10 12h4",
+		key: "a56b0p"
+	}],
+	["path", {
+		d: "M10 8h4",
+		key: "1sr2af"
+	}],
+	["path", {
+		d: "M14 21v-3a2 2 0 0 0-4 0v3",
+		key: "1rgiei"
+	}],
+	["path", {
+		d: "M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2",
+		key: "secmi2"
+	}],
+	["path", {
+		d: "M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16",
+		key: "16ra0t"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Building = createLucideIcon("building", [
+	["path", {
+		d: "M12 10h.01",
+		key: "1nrarc"
+	}],
+	["path", {
+		d: "M12 14h.01",
+		key: "1etili"
+	}],
+	["path", {
+		d: "M12 6h.01",
+		key: "1vi96p"
+	}],
+	["path", {
+		d: "M16 10h.01",
+		key: "1m94wz"
+	}],
+	["path", {
+		d: "M16 14h.01",
+		key: "1gbofw"
+	}],
+	["path", {
+		d: "M16 6h.01",
+		key: "1x0f13"
+	}],
+	["path", {
+		d: "M8 10h.01",
+		key: "19clt8"
+	}],
+	["path", {
+		d: "M8 14h.01",
+		key: "6423bh"
+	}],
+	["path", {
+		d: "M8 6h.01",
+		key: "1dz90k"
+	}],
+	["path", {
+		d: "M9 22v-3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3",
+		key: "cabbwy"
+	}],
+	["rect", {
+		x: "4",
+		y: "2",
+		width: "16",
+		height: "20",
+		rx: "2",
+		key: "1uxh74"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CalendarCheck = createLucideIcon("calendar-check", [
+	["path", {
+		d: "M8 2v4",
+		key: "1cmpym"
+	}],
+	["path", {
+		d: "M16 2v4",
+		key: "4m81vk"
+	}],
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "4",
+		rx: "2",
+		key: "1hopcy"
+	}],
+	["path", {
+		d: "M3 10h18",
+		key: "8toen8"
+	}],
+	["path", {
+		d: "m9 16 2 2 4-4",
+		key: "19s6y9"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CalendarDays = createLucideIcon("calendar-days", [
+	["path", {
+		d: "M8 2v4",
+		key: "1cmpym"
+	}],
+	["path", {
+		d: "M16 2v4",
+		key: "4m81vk"
+	}],
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "4",
+		rx: "2",
+		key: "1hopcy"
+	}],
+	["path", {
+		d: "M3 10h18",
+		key: "8toen8"
+	}],
+	["path", {
+		d: "M8 14h.01",
+		key: "6423bh"
+	}],
+	["path", {
+		d: "M12 14h.01",
+		key: "1etili"
+	}],
+	["path", {
+		d: "M16 14h.01",
+		key: "1gbofw"
+	}],
+	["path", {
+		d: "M8 18h.01",
+		key: "lrp35t"
+	}],
+	["path", {
+		d: "M12 18h.01",
+		key: "mhygvu"
+	}],
+	["path", {
+		d: "M16 18h.01",
+		key: "kzsmim"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Calendar = createLucideIcon("calendar", [
+	["path", {
+		d: "M8 2v4",
+		key: "1cmpym"
+	}],
+	["path", {
+		d: "M16 2v4",
+		key: "4m81vk"
+	}],
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "4",
+		rx: "2",
+		key: "1hopcy"
+	}],
+	["path", {
+		d: "M3 10h18",
+		key: "8toen8"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Camera = createLucideIcon("camera", [["path", {
+	d: "M13.997 4a2 2 0 0 1 1.76 1.05l.486.9A2 2 0 0 0 18.003 7H20a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h1.997a2 2 0 0 0 1.759-1.048l.489-.904A2 2 0 0 1 10.004 4z",
+	key: "18u6gg"
+}], ["circle", {
+	cx: "12",
+	cy: "13",
+	r: "3",
+	key: "1vg3eu"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CheckCheck = createLucideIcon("check-check", [["path", {
+	d: "M18 6 7 17l-5-5",
+	key: "116fxf"
+}], ["path", {
+	d: "m22 10-7.5 7.5L13 16",
+	key: "ke71qq"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Check = createLucideIcon("check", [["path", {
+	d: "M20 6 9 17l-5-5",
+	key: "1gmf2c"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ChevronDown = createLucideIcon("chevron-down", [["path", {
+	d: "m6 9 6 6 6-6",
+	key: "qrunsl"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ChevronLeft = createLucideIcon("chevron-left", [["path", {
+	d: "m15 18-6-6 6-6",
+	key: "1wnfg3"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ChevronRight = createLucideIcon("chevron-right", [["path", {
+	d: "m9 18 6-6-6-6",
+	key: "mthhwq"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ChevronUp = createLucideIcon("chevron-up", [["path", {
+	d: "m18 15-6-6-6 6",
+	key: "153udz"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CircleAlert = createLucideIcon("circle-alert", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["line", {
+		x1: "12",
+		x2: "12",
+		y1: "8",
+		y2: "12",
+		key: "1pkeuh"
+	}],
+	["line", {
+		x1: "12",
+		x2: "12.01",
+		y1: "16",
+		y2: "16",
+		key: "4dfq90"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CircleCheck = createLucideIcon("circle-check", [["circle", {
+	cx: "12",
+	cy: "12",
+	r: "10",
+	key: "1mglay"
+}], ["path", {
+	d: "m9 12 2 2 4-4",
+	key: "dzmm74"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CircleMinus = createLucideIcon("circle-minus", [["circle", {
+	cx: "12",
+	cy: "12",
+	r: "10",
+	key: "1mglay"
+}], ["path", {
+	d: "M8 12h8",
+	key: "1wcyev"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CirclePlus = createLucideIcon("circle-plus", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["path", {
+		d: "M8 12h8",
+		key: "1wcyev"
+	}],
+	["path", {
+		d: "M12 8v8",
+		key: "napkw2"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CircleUserRound = createLucideIcon("circle-user-round", [
+	["path", {
+		d: "M18 20a6 6 0 0 0-12 0",
+		key: "1qehca"
+	}],
+	["circle", {
+		cx: "12",
+		cy: "10",
+		r: "4",
+		key: "1h16sb"
+	}],
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CircleX = createLucideIcon("circle-x", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "10",
+		key: "1mglay"
+	}],
+	["path", {
+		d: "m15 9-6 6",
+		key: "1uzhvr"
+	}],
+	["path", {
+		d: "m9 9 6 6",
+		key: "z0biqf"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ClipboardCheck = createLucideIcon("clipboard-check", [
+	["rect", {
+		width: "8",
+		height: "4",
+		x: "8",
+		y: "2",
+		rx: "1",
+		ry: "1",
+		key: "tgr4d6"
+	}],
+	["path", {
+		d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+		key: "116196"
+	}],
+	["path", {
+		d: "m9 14 2 2 4-4",
+		key: "df797q"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ClipboardList = createLucideIcon("clipboard-list", [
+	["rect", {
+		width: "8",
+		height: "4",
+		x: "8",
+		y: "2",
+		rx: "1",
+		ry: "1",
+		key: "tgr4d6"
+	}],
+	["path", {
+		d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+		key: "116196"
+	}],
+	["path", {
+		d: "M12 11h4",
+		key: "1jrz19"
+	}],
+	["path", {
+		d: "M12 16h4",
+		key: "n85exb"
+	}],
+	["path", {
+		d: "M8 11h.01",
+		key: "1dfujw"
+	}],
+	["path", {
+		d: "M8 16h.01",
+		key: "18s6g9"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Clipboard = createLucideIcon("clipboard", [["rect", {
+	width: "8",
+	height: "4",
+	x: "8",
+	y: "2",
+	rx: "1",
+	ry: "1",
+	key: "tgr4d6"
+}], ["path", {
+	d: "M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",
+	key: "116196"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Clock = createLucideIcon("clock", [["path", {
+	d: "M12 6v6l4 2",
+	key: "mmk7yg"
+}], ["circle", {
+	cx: "12",
+	cy: "12",
+	r: "10",
+	key: "1mglay"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CloudCog = createLucideIcon("cloud-cog", [
+	["path", {
+		d: "m10.852 19.772-.383.924",
+		key: "r7sl7d"
+	}],
+	["path", {
+		d: "m13.148 14.228.383-.923",
+		key: "1d5zpm"
+	}],
+	["path", {
+		d: "M13.148 19.772a3 3 0 1 0-2.296-5.544l-.383-.923",
+		key: "1ydik7"
+	}],
+	["path", {
+		d: "m13.53 20.696-.382-.924a3 3 0 1 1-2.296-5.544",
+		key: "1m1vsf"
+	}],
+	["path", {
+		d: "m14.772 15.852.923-.383",
+		key: "660p6e"
+	}],
+	["path", {
+		d: "m14.772 18.148.923.383",
+		key: "hrcpis"
+	}],
+	["path", {
+		d: "M4.2 15.1a7 7 0 1 1 9.93-9.858A7 7 0 0 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.2",
+		key: "j2q98n"
+	}],
+	["path", {
+		d: "m9.228 15.852-.923-.383",
+		key: "1p9ong"
+	}],
+	["path", {
+		d: "m9.228 18.148-.923.383",
+		key: "6558rz"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CloudDownload = createLucideIcon("cloud-download", [
+	["path", {
+		d: "M12 13v8l-4-4",
+		key: "1f5nwf"
+	}],
+	["path", {
+		d: "m12 21 4-4",
+		key: "1lfcce"
+	}],
+	["path", {
+		d: "M4.393 15.269A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.436 8.284",
+		key: "ui1hmy"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CloudUpload = createLucideIcon("cloud-upload", [
+	["path", {
+		d: "M12 13v8",
+		key: "1l5pq0"
+	}],
+	["path", {
+		d: "M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242",
+		key: "1pljnt"
+	}],
+	["path", {
+		d: "m8 17 4-4 4 4",
+		key: "1quai1"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CodeXml = createLucideIcon("code-xml", [
+	["path", {
+		d: "m18 16 4-4-4-4",
+		key: "1inbqp"
+	}],
+	["path", {
+		d: "m6 8-4 4 4 4",
+		key: "15zrgr"
+	}],
+	["path", {
+		d: "m14.5 4-5 16",
+		key: "e7oirm"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Copy = createLucideIcon("copy", [["rect", {
+	width: "14",
+	height: "14",
+	x: "8",
+	y: "8",
+	rx: "2",
+	ry: "2",
+	key: "17jyea"
+}], ["path", {
+	d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+	key: "zix9uf"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var CreditCard = createLucideIcon("credit-card", [["rect", {
+	width: "20",
+	height: "14",
+	x: "2",
+	y: "5",
+	rx: "2",
+	key: "ynyp8z"
+}], ["line", {
+	x1: "2",
+	x2: "22",
+	y1: "10",
+	y2: "10",
+	key: "1b3vmo"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Database = createLucideIcon("database", [
+	["ellipse", {
+		cx: "12",
+		cy: "5",
+		rx: "9",
+		ry: "3",
+		key: "msslwz"
+	}],
+	["path", {
+		d: "M3 5V19A9 3 0 0 0 21 19V5",
+		key: "1wlel7"
+	}],
+	["path", {
+		d: "M3 12A9 3 0 0 0 21 12",
+		key: "mv7ke4"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Download = createLucideIcon("download", [
+	["path", {
+		d: "M12 15V3",
+		key: "m9g1x1"
+	}],
+	["path", {
+		d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+		key: "ih7n3h"
+	}],
+	["path", {
+		d: "m7 10 5 5 5-5",
+		key: "brsn70"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var EyeOff = createLucideIcon("eye-off", [
+	["path", {
+		d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
+		key: "ct8e1f"
+	}],
+	["path", {
+		d: "M14.084 14.158a3 3 0 0 1-4.242-4.242",
+		key: "151rxh"
+	}],
+	["path", {
+		d: "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143",
+		key: "13bj9a"
+	}],
+	["path", {
+		d: "m2 2 20 20",
+		key: "1ooewy"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Eye = createLucideIcon("eye", [["path", {
+	d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
+	key: "1nclc0"
+}], ["circle", {
+	cx: "12",
+	cy: "12",
+	r: "3",
+	key: "1v7zrd"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var FileSpreadsheet = createLucideIcon("file-spreadsheet", [
+	["path", {
+		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+		key: "1rqfz7"
+	}],
+	["path", {
+		d: "M14 2v4a2 2 0 0 0 2 2h4",
+		key: "tnqrlb"
+	}],
+	["path", {
+		d: "M8 13h2",
+		key: "yr2amv"
+	}],
+	["path", {
+		d: "M14 13h2",
+		key: "un5t4a"
+	}],
+	["path", {
+		d: "M8 17h2",
+		key: "2yhykz"
+	}],
+	["path", {
+		d: "M14 17h2",
+		key: "10kma7"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var FileText = createLucideIcon("file-text", [
+	["path", {
+		d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z",
+		key: "1rqfz7"
+	}],
+	["path", {
+		d: "M14 2v4a2 2 0 0 0 2 2h4",
+		key: "tnqrlb"
+	}],
+	["path", {
+		d: "M10 9H8",
+		key: "b1mrlr"
+	}],
+	["path", {
+		d: "M16 13H8",
+		key: "t4e002"
+	}],
+	["path", {
+		d: "M16 17H8",
+		key: "z1uh3a"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Fingerprint = createLucideIcon("fingerprint", [
+	["path", {
+		d: "M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4",
+		key: "1nerag"
+	}],
+	["path", {
+		d: "M14 13.12c0 2.38 0 6.38-1 8.88",
+		key: "o46ks0"
+	}],
+	["path", {
+		d: "M17.29 21.02c.12-.6.43-2.3.5-3.02",
+		key: "ptglia"
+	}],
+	["path", {
+		d: "M2 12a10 10 0 0 1 18-6",
+		key: "ydlgp0"
+	}],
+	["path", {
+		d: "M2 16h.01",
+		key: "1gqxmh"
+	}],
+	["path", {
+		d: "M21.8 16c.2-2 .131-5.354 0-6",
+		key: "drycrb"
+	}],
+	["path", {
+		d: "M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2",
+		key: "1tidbn"
+	}],
+	["path", {
+		d: "M8.65 22c.21-.66.45-1.32.57-2",
+		key: "13wd9y"
+	}],
+	["path", {
+		d: "M9 6.8a6 6 0 0 1 9 5.2v2",
+		key: "1fr1j5"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var FolderPlus = createLucideIcon("folder-plus", [
+	["path", {
+		d: "M12 10v6",
+		key: "1bos4e"
+	}],
+	["path", {
+		d: "M9 13h6",
+		key: "1uhe8q"
+	}],
+	["path", {
+		d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+		key: "1kt360"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var FolderUp = createLucideIcon("folder-up", [
+	["path", {
+		d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
+		key: "1kt360"
+	}],
+	["path", {
+		d: "M12 10v6",
+		key: "1bos4e"
+	}],
+	["path", {
+		d: "m9 13 3-3 3 3",
+		key: "1pxg3c"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Funnel = createLucideIcon("funnel", [["path", {
+	d: "M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z",
+	key: "sc7q7i"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var GraduationCap = createLucideIcon("graduation-cap", [
+	["path", {
+		d: "M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z",
+		key: "j76jl0"
+	}],
+	["path", {
+		d: "M22 10v6",
+		key: "1lu8f3"
+	}],
+	["path", {
+		d: "M6 12.5V16a6 3 0 0 0 12 0v-3.5",
+		key: "1r8lef"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Hourglass = createLucideIcon("hourglass", [
+	["path", {
+		d: "M5 22h14",
+		key: "ehvnwv"
+	}],
+	["path", {
+		d: "M5 2h14",
+		key: "pdyrp9"
+	}],
+	["path", {
+		d: "M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22",
+		key: "1d314k"
+	}],
+	["path", {
+		d: "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2",
+		key: "1vvvr6"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Image = createLucideIcon("image", [
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		ry: "2",
+		key: "1m3agn"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "9",
+		r: "2",
+		key: "af1f0g"
+	}],
+	["path", {
+		d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21",
+		key: "1xmnt7"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var KeyRound = createLucideIcon("key-round", [["path", {
+	d: "M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z",
+	key: "1s6t7t"
+}], ["circle", {
+	cx: "16.5",
+	cy: "7.5",
+	r: ".5",
+	fill: "currentColor",
+	key: "w0ekpg"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Layers = createLucideIcon("layers", [
+	["path", {
+		d: "M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z",
+		key: "zw3jo"
+	}],
+	["path", {
+		d: "M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12",
+		key: "1wduqc"
+	}],
+	["path", {
+		d: "M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17",
+		key: "kqbvx6"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var LayoutDashboard = createLucideIcon("layout-dashboard", [
+	["rect", {
+		width: "7",
+		height: "9",
+		x: "3",
+		y: "3",
+		rx: "1",
+		key: "10lvy0"
+	}],
+	["rect", {
+		width: "7",
+		height: "5",
+		x: "14",
+		y: "3",
+		rx: "1",
+		key: "16une8"
+	}],
+	["rect", {
+		width: "7",
+		height: "9",
+		x: "14",
+		y: "12",
+		rx: "1",
+		key: "1hutg5"
+	}],
+	["rect", {
+		width: "7",
+		height: "5",
+		x: "3",
+		y: "16",
+		rx: "1",
+		key: "ldoo1y"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Link2 = createLucideIcon("link-2", [
+	["path", {
+		d: "M9 17H7A5 5 0 0 1 7 7h2",
+		key: "8i5ue5"
+	}],
+	["path", {
+		d: "M15 7h2a5 5 0 1 1 0 10h-2",
+		key: "1b9ql8"
+	}],
+	["line", {
+		x1: "8",
+		x2: "16",
+		y1: "12",
+		y2: "12",
+		key: "1jonct"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var LoaderCircle = createLucideIcon("loader-circle", [["path", {
+	d: "M21 12a9 9 0 1 1-6.219-8.56",
+	key: "13zald"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Lock = createLucideIcon("lock", [["rect", {
+	width: "18",
+	height: "11",
+	x: "3",
+	y: "11",
+	rx: "2",
+	ry: "2",
+	key: "1w4ew1"
+}], ["path", {
+	d: "M7 11V7a5 5 0 0 1 10 0v4",
+	key: "fwvmzm"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var LogIn = createLucideIcon("log-in", [
+	["path", {
+		d: "m10 17 5-5-5-5",
+		key: "1bsop3"
+	}],
+	["path", {
+		d: "M15 12H3",
+		key: "6jk70r"
+	}],
+	["path", {
+		d: "M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4",
+		key: "u53s6r"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var LogOut = createLucideIcon("log-out", [
+	["path", {
+		d: "m16 17 5-5-5-5",
+		key: "1bji2h"
+	}],
+	["path", {
+		d: "M21 12H9",
+		key: "dn1m92"
+	}],
+	["path", {
+		d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4",
+		key: "1uf3rs"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Mail = createLucideIcon("mail", [["path", {
+	d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7",
+	key: "132q7q"
+}], ["rect", {
+	x: "2",
+	y: "4",
+	width: "20",
+	height: "16",
+	rx: "2",
+	key: "izxlao"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Menu = createLucideIcon("menu", [
+	["path", {
+		d: "M4 5h16",
+		key: "1tepv9"
+	}],
+	["path", {
+		d: "M4 12h16",
+		key: "1lakjw"
+	}],
+	["path", {
+		d: "M4 19h16",
+		key: "1djgab"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var MessageCircle = createLucideIcon("message-circle", [["path", {
+	d: "M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719",
+	key: "1sd12s"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var MessageSquare = createLucideIcon("message-square", [["path", {
+	d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+	key: "18887p"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Palette = createLucideIcon("palette", [
+	["path", {
+		d: "M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z",
+		key: "e79jfc"
+	}],
+	["circle", {
+		cx: "13.5",
+		cy: "6.5",
+		r: ".5",
+		fill: "currentColor",
+		key: "1okk4w"
+	}],
+	["circle", {
+		cx: "17.5",
+		cy: "10.5",
+		r: ".5",
+		fill: "currentColor",
+		key: "f64h9f"
+	}],
+	["circle", {
+		cx: "6.5",
+		cy: "12.5",
+		r: ".5",
+		fill: "currentColor",
+		key: "qy21gx"
+	}],
+	["circle", {
+		cx: "8.5",
+		cy: "7.5",
+		r: ".5",
+		fill: "currentColor",
+		key: "fotxhn"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var PenLine = createLucideIcon("pen-line", [["path", {
+	d: "M13 21h8",
+	key: "1jsn5i"
+}], ["path", {
+	d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+	key: "1a8usu"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Pen = createLucideIcon("pen", [["path", {
+	d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+	key: "1a8usu"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Phone = createLucideIcon("phone", [["path", {
+	d: "M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384",
+	key: "9njp5v"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Pin = createLucideIcon("pin", [["path", {
+	d: "M12 17v5",
+	key: "bb1du9"
+}], ["path", {
+	d: "M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z",
+	key: "1nkz8b"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Plus = createLucideIcon("plus", [["path", {
+	d: "M5 12h14",
+	key: "1ays0h"
+}], ["path", {
+	d: "M12 5v14",
+	key: "s699le"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Printer = createLucideIcon("printer", [
+	["path", {
+		d: "M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2",
+		key: "143wyd"
+	}],
+	["path", {
+		d: "M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6",
+		key: "1itne7"
+	}],
+	["rect", {
+		x: "6",
+		y: "14",
+		width: "12",
+		height: "8",
+		rx: "1",
+		key: "1ue0tg"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var QrCode = createLucideIcon("qr-code", [
+	["rect", {
+		width: "5",
+		height: "5",
+		x: "3",
+		y: "3",
+		rx: "1",
+		key: "1tu5fj"
+	}],
+	["rect", {
+		width: "5",
+		height: "5",
+		x: "16",
+		y: "3",
+		rx: "1",
+		key: "1v8r4q"
+	}],
+	["rect", {
+		width: "5",
+		height: "5",
+		x: "3",
+		y: "16",
+		rx: "1",
+		key: "1x03jg"
+	}],
+	["path", {
+		d: "M21 16h-3a2 2 0 0 0-2 2v3",
+		key: "177gqh"
+	}],
+	["path", {
+		d: "M21 21v.01",
+		key: "ents32"
+	}],
+	["path", {
+		d: "M12 7v3a2 2 0 0 1-2 2H7",
+		key: "8crl2c"
+	}],
+	["path", {
+		d: "M3 12h.01",
+		key: "nlz23k"
+	}],
+	["path", {
+		d: "M12 3h.01",
+		key: "n36tog"
+	}],
+	["path", {
+		d: "M12 16v.01",
+		key: "133mhm"
+	}],
+	["path", {
+		d: "M16 12h1",
+		key: "1slzba"
+	}],
+	["path", {
+		d: "M21 12v.01",
+		key: "1lwtk9"
+	}],
+	["path", {
+		d: "M12 21v-1",
+		key: "1880an"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Radio = createLucideIcon("radio", [
+	["path", {
+		d: "M16.247 7.761a6 6 0 0 1 0 8.478",
+		key: "1fwjs5"
+	}],
+	["path", {
+		d: "M19.075 4.933a10 10 0 0 1 0 14.134",
+		key: "ehdyv1"
+	}],
+	["path", {
+		d: "M4.925 19.067a10 10 0 0 1 0-14.134",
+		key: "1q22gi"
+	}],
+	["path", {
+		d: "M7.753 16.239a6 6 0 0 1 0-8.478",
+		key: "r2q7qm"
+	}],
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "2",
+		key: "1c9p78"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Receipt = createLucideIcon("receipt", [
+	["path", {
+		d: "M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z",
+		key: "q3az6g"
+	}],
+	["path", {
+		d: "M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8",
+		key: "1h4pet"
+	}],
+	["path", {
+		d: "M12 17.5v-11",
+		key: "1jc1ny"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var RefreshCw = createLucideIcon("refresh-cw", [
+	["path", {
+		d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8",
+		key: "v9h5vc"
+	}],
+	["path", {
+		d: "M21 3v5h-5",
+		key: "1q7to0"
+	}],
+	["path", {
+		d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16",
+		key: "3uifl3"
+	}],
+	["path", {
+		d: "M8 16H3v5",
+		key: "1cv678"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var RotateCcw = createLucideIcon("rotate-ccw", [["path", {
+	d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
+	key: "1357e3"
+}], ["path", {
+	d: "M3 3v5h5",
+	key: "1xhq8a"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Save = createLucideIcon("save", [
+	["path", {
+		d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+		key: "1c8476"
+	}],
+	["path", {
+		d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7",
+		key: "1ydtos"
+	}],
+	["path", {
+		d: "M7 3v4a1 1 0 0 0 1 1h7",
+		key: "t51u73"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var School = createLucideIcon("school", [
+	["path", {
+		d: "M14 21v-3a2 2 0 0 0-4 0v3",
+		key: "1rgiei"
+	}],
+	["path", {
+		d: "M18 5v16",
+		key: "1ethyx"
+	}],
+	["path", {
+		d: "m4 6 7.106-3.79a2 2 0 0 1 1.788 0L20 6",
+		key: "zywc2d"
+	}],
+	["path", {
+		d: "m6 11-3.52 2.147a1 1 0 0 0-.48.854V19a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a1 1 0 0 0-.48-.853L18 11",
+		key: "1d4ql0"
+	}],
+	["path", {
+		d: "M6 5v16",
+		key: "1sn0nx"
+	}],
+	["circle", {
+		cx: "12",
+		cy: "9",
+		r: "2",
+		key: "1092wv"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Search = createLucideIcon("search", [["path", {
+	d: "m21 21-4.34-4.34",
+	key: "14j7rj"
+}], ["circle", {
+	cx: "11",
+	cy: "11",
+	r: "8",
+	key: "4ej97u"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Send = createLucideIcon("send", [["path", {
+	d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z",
+	key: "1ffxy3"
+}], ["path", {
+	d: "m21.854 2.147-10.94 10.939",
+	key: "12cjpa"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Settings = createLucideIcon("settings", [["path", {
+	d: "M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915",
+	key: "1i5ecw"
+}], ["circle", {
+	cx: "12",
+	cy: "12",
+	r: "3",
+	key: "1v7zrd"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ShieldAlert = createLucideIcon("shield-alert", [
+	["path", {
+		d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+		key: "oel41y"
+	}],
+	["path", {
+		d: "M12 8v4",
+		key: "1got3b"
+	}],
+	["path", {
+		d: "M12 16h.01",
+		key: "1drbdi"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var ShieldCheck = createLucideIcon("shield-check", [["path", {
+	d: "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z",
+	key: "oel41y"
+}], ["path", {
+	d: "m9 12 2 2 4-4",
+	key: "dzmm74"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var SlidersVertical = createLucideIcon("sliders-vertical", [
+	["path", {
+		d: "M10 8h4",
+		key: "1sr2af"
+	}],
+	["path", {
+		d: "M12 21v-9",
+		key: "17s77i"
+	}],
+	["path", {
+		d: "M12 8V3",
+		key: "13r4qs"
+	}],
+	["path", {
+		d: "M17 16h4",
+		key: "h1uq16"
+	}],
+	["path", {
+		d: "M19 12V3",
+		key: "o1uvq1"
+	}],
+	["path", {
+		d: "M19 21v-5",
+		key: "qua636"
+	}],
+	["path", {
+		d: "M3 14h4",
+		key: "bcjad9"
+	}],
+	["path", {
+		d: "M5 10V3",
+		key: "cb8scm"
+	}],
+	["path", {
+		d: "M5 21v-7",
+		key: "1w1uti"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var SlidersHorizontal = createLucideIcon("sliders-horizontal", [
+	["path", {
+		d: "M10 5H3",
+		key: "1qgfaw"
+	}],
+	["path", {
+		d: "M12 19H3",
+		key: "yhmn1j"
+	}],
+	["path", {
+		d: "M14 3v4",
+		key: "1sua03"
+	}],
+	["path", {
+		d: "M16 17v4",
+		key: "1q0r14"
+	}],
+	["path", {
+		d: "M21 12h-9",
+		key: "1o4lsq"
+	}],
+	["path", {
+		d: "M21 19h-5",
+		key: "1rlt1p"
+	}],
+	["path", {
+		d: "M21 5h-7",
+		key: "1oszz2"
+	}],
+	["path", {
+		d: "M8 10v4",
+		key: "tgpxqk"
+	}],
+	["path", {
+		d: "M8 12H3",
+		key: "a7s4jb"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Smartphone = createLucideIcon("smartphone", [["rect", {
+	width: "14",
+	height: "20",
+	x: "5",
+	y: "2",
+	rx: "2",
+	ry: "2",
+	key: "1yt0o3"
+}], ["path", {
+	d: "M12 18h.01",
+	key: "mhygvu"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Sparkles = createLucideIcon("sparkles", [
+	["path", {
+		d: "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z",
+		key: "1s2grr"
+	}],
+	["path", {
+		d: "M20 2v4",
+		key: "1rf3ol"
+	}],
+	["path", {
+		d: "M22 4h-4",
+		key: "gwowj6"
+	}],
+	["circle", {
+		cx: "4",
+		cy: "20",
+		r: "2",
+		key: "6kqj1y"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Sun = createLucideIcon("sun", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "4",
+		key: "4exip2"
+	}],
+	["path", {
+		d: "M12 2v2",
+		key: "tus03m"
+	}],
+	["path", {
+		d: "M12 20v2",
+		key: "1lh1kg"
+	}],
+	["path", {
+		d: "m4.93 4.93 1.41 1.41",
+		key: "149t6j"
+	}],
+	["path", {
+		d: "m17.66 17.66 1.41 1.41",
+		key: "ptbguv"
+	}],
+	["path", {
+		d: "M2 12h2",
+		key: "1t8f8n"
+	}],
+	["path", {
+		d: "M20 12h2",
+		key: "1q8mjw"
+	}],
+	["path", {
+		d: "m6.34 17.66-1.41 1.41",
+		key: "1m8zz5"
+	}],
+	["path", {
+		d: "m19.07 4.93-1.41 1.41",
+		key: "1shlcs"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Table = createLucideIcon("table", [
+	["path", {
+		d: "M12 3v18",
+		key: "108xh3"
+	}],
+	["rect", {
+		width: "18",
+		height: "18",
+		x: "3",
+		y: "3",
+		rx: "2",
+		key: "afitv7"
+	}],
+	["path", {
+		d: "M3 9h18",
+		key: "1pudct"
+	}],
+	["path", {
+		d: "M3 15h18",
+		key: "5xshup"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Terminal = createLucideIcon("terminal", [["path", {
+	d: "M12 19h8",
+	key: "baeox8"
+}], ["path", {
+	d: "m4 17 6-6-6-6",
+	key: "1yngyt"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Trash2 = createLucideIcon("trash-2", [
+	["path", {
+		d: "M10 11v6",
+		key: "nco0om"
+	}],
+	["path", {
+		d: "M14 11v6",
+		key: "outv1u"
+	}],
+	["path", {
+		d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
+		key: "miytrc"
+	}],
+	["path", {
+		d: "M3 6h18",
+		key: "d0wm0j"
+	}],
+	["path", {
+		d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+		key: "e791ji"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var TrendingUp = createLucideIcon("trending-up", [["path", {
+	d: "M16 7h6v6",
+	key: "box55l"
+}], ["path", {
+	d: "m22 7-8.5 8.5-5-5L2 17",
+	key: "1t1m79"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var TriangleAlert = createLucideIcon("triangle-alert", [
+	["path", {
+		d: "m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3",
+		key: "wmoenq"
+	}],
+	["path", {
+		d: "M12 9v4",
+		key: "juzpu7"
+	}],
+	["path", {
+		d: "M12 17h.01",
+		key: "p32p05"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Trophy = createLucideIcon("trophy", [
+	["path", {
+		d: "M10 14.66v1.626a2 2 0 0 1-.976 1.696A5 5 0 0 0 7 21.978",
+		key: "1n3hpd"
+	}],
+	["path", {
+		d: "M14 14.66v1.626a2 2 0 0 0 .976 1.696A5 5 0 0 1 17 21.978",
+		key: "rfe1zi"
+	}],
+	["path", {
+		d: "M18 9h1.5a1 1 0 0 0 0-5H18",
+		key: "7xy6bh"
+	}],
+	["path", {
+		d: "M4 22h16",
+		key: "57wxv0"
+	}],
+	["path", {
+		d: "M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z",
+		key: "1mhfuq"
+	}],
+	["path", {
+		d: "M6 9H4.5a1 1 0 0 1 0-5H6",
+		key: "tex48p"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Upload = createLucideIcon("upload", [
+	["path", {
+		d: "M12 3v12",
+		key: "1x0j5s"
+	}],
+	["path", {
+		d: "m17 8-5-5-5 5",
+		key: "7q97r8"
+	}],
+	["path", {
+		d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4",
+		key: "ih7n3h"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var UserCheck = createLucideIcon("user-check", [
+	["path", {
+		d: "m16 11 2 2 4-4",
+		key: "9rsbq5"
+	}],
+	["path", {
+		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+		key: "1yyitq"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "7",
+		r: "4",
+		key: "nufk8"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var UserCog = createLucideIcon("user-cog", [
+	["path", {
+		d: "M10 15H6a4 4 0 0 0-4 4v2",
+		key: "1nfge6"
+	}],
+	["path", {
+		d: "m14.305 16.53.923-.382",
+		key: "1itpsq"
+	}],
+	["path", {
+		d: "m15.228 13.852-.923-.383",
+		key: "eplpkm"
+	}],
+	["path", {
+		d: "m16.852 12.228-.383-.923",
+		key: "13v3q0"
+	}],
+	["path", {
+		d: "m16.852 17.772-.383.924",
+		key: "1i8mnm"
+	}],
+	["path", {
+		d: "m19.148 12.228.383-.923",
+		key: "1q8j1v"
+	}],
+	["path", {
+		d: "m19.53 18.696-.382-.924",
+		key: "vk1qj3"
+	}],
+	["path", {
+		d: "m20.772 13.852.924-.383",
+		key: "n880s0"
+	}],
+	["path", {
+		d: "m20.772 16.148.924.383",
+		key: "1g6xey"
+	}],
+	["circle", {
+		cx: "18",
+		cy: "15",
+		r: "3",
+		key: "gjjjvw"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "7",
+		r: "4",
+		key: "nufk8"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var UserPlus = createLucideIcon("user-plus", [
+	["path", {
+		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+		key: "1yyitq"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "7",
+		r: "4",
+		key: "nufk8"
+	}],
+	["line", {
+		x1: "19",
+		x2: "19",
+		y1: "8",
+		y2: "14",
+		key: "1bvyxn"
+	}],
+	["line", {
+		x1: "22",
+		x2: "16",
+		y1: "11",
+		y2: "11",
+		key: "1shjgl"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var UserMinus = createLucideIcon("user-minus", [
+	["path", {
+		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+		key: "1yyitq"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "7",
+		r: "4",
+		key: "nufk8"
+	}],
+	["line", {
+		x1: "22",
+		x2: "16",
+		y1: "11",
+		y2: "11",
+		key: "1shjgl"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var UserX = createLucideIcon("user-x", [
+	["path", {
+		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+		key: "1yyitq"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "7",
+		r: "4",
+		key: "nufk8"
+	}],
+	["line", {
+		x1: "17",
+		x2: "22",
+		y1: "8",
+		y2: "13",
+		key: "3nzzx3"
+	}],
+	["line", {
+		x1: "22",
+		x2: "17",
+		y1: "8",
+		y2: "13",
+		key: "1swrse"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var User = createLucideIcon("user", [["path", {
+	d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2",
+	key: "975kel"
+}], ["circle", {
+	cx: "12",
+	cy: "7",
+	r: "4",
+	key: "17ys0d"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Users = createLucideIcon("users", [
+	["path", {
+		d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2",
+		key: "1yyitq"
+	}],
+	["path", {
+		d: "M16 3.128a4 4 0 0 1 0 7.744",
+		key: "16gr8j"
+	}],
+	["path", {
+		d: "M22 21v-2a4 4 0 0 0-3-3.87",
+		key: "kshegd"
+	}],
+	["circle", {
+		cx: "9",
+		cy: "7",
+		r: "4",
+		key: "nufk8"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Wallet = createLucideIcon("wallet", [["path", {
+	d: "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1",
+	key: "18etb6"
+}], ["path", {
+	d: "M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4",
+	key: "xoc0q4"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var X = createLucideIcon("x", [["path", {
+	d: "M18 6 6 18",
+	key: "1bl5f8"
+}], ["path", {
+	d: "m6 6 12 12",
+	key: "d8bk6v"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Zap = createLucideIcon("zap", [["path", {
+	d: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
+	key: "1xq2db"
+}]]);
+//#endregion
+//#region src/components/Header.tsx
+var Header = () => {
+	const { isDrawerOpen, setIsDrawerOpen, userRole, setUserRole, showToast, institution, openDispatchModal, setActiveTab, academicSessions, activeAcademicYear, setActiveAcademicYear, setIsAcademicSessionModalOpen, setIsLoginModalOpen, hasAdminAccess, isSuperAdminSession, isReadOnly, permissions, notices, setPortalSection, logout } = useApp();
+	const [showRoleDropdown, setShowRoleDropdown] = (0, import_react.useState)(false);
+	const [showYearDropdown, setShowYearDropdown] = (0, import_react.useState)(false);
+	const [showNotifications, setShowNotifications] = (0, import_react.useState)(false);
+	const controlsRef = (0, import_react.useRef)(null);
+	const strictViewOnly = isReadOnly || isViewOnlyRole(userRole);
+	(0, import_react.useEffect)(() => {
+		const handleClickOutside = (event) => {
+			if (controlsRef.current && !controlsRef.current.contains(event.target)) {
+				setShowRoleDropdown(false);
+				setShowYearDropdown(false);
+				setShowNotifications(false);
+			}
+		};
+		document.addEventListener("mousedown", handleClickOutside);
+		return () => document.removeEventListener("mousedown", handleClickOutside);
+	}, []);
+	const rolesList = [
+		{
+			role: "Super Admin",
+			label: "Super Admin",
+			desc: "Full institutional control",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SlidersHorizontal, { className: "w-3.5 h-3.5 text-[#004ac6]" })
+		},
+		{
+			role: "Principal",
+			label: "Principal",
+			desc: "Institutional oversight",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Building2, { className: "w-3.5 h-3.5 text-[#1e3a8a]" })
+		},
+		{
+			role: "Teacher / Faculty",
+			label: "Teacher / Faculty",
+			desc: "Attendance, marks & syllabus",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-3.5 h-3.5 text-[#007d55]" })
+		},
+		{
+			role: "Student",
+			label: "Student Portal",
+			desc: "Strict read-only view",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-3.5 h-3.5 text-[#b78103]" })
+		},
+		{
+			role: "Parent",
+			label: "Parent Portal",
+			desc: "Strict read-only view",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, { className: "w-3.5 h-3.5 text-[#ba1a1a]" })
+		}
+	];
+	const latestNotices = notices.slice(0, 3);
+	const isLockedYear = userRole === "Teacher / Faculty" || userRole === "Principal" || strictViewOnly;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("header", {
+		className: "fixed top-0 left-0 lg:left-64 right-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#eaedff] pt-safe",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "h-14 sm:h-16 px-3 sm:px-5 flex items-center justify-between gap-2 max-w-[1600px] mx-auto",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-center gap-2 min-w-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					"aria-label": "Open menu",
+					onClick: () => setIsDrawerOpen(!isDrawerOpen),
+					className: "lg:hidden w-10 h-10 flex items-center justify-center rounded-xl text-[#131b2e] hover:bg-[#f2f3ff] transition-colors active:scale-95 shrink-0",
+					type: "button",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Menu, { className: "w-5 h-5 text-[#131b2e]" })
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					className: "flex items-center gap-2 min-w-0 text-left",
+					onClick: () => {
+						if (strictViewOnly) {
+							setPortalSection("overview");
+							setActiveTab("dashboard");
+						} else setActiveTab(hasAdminAccess ? "branding" : "dashboard");
+					},
+					title: hasAdminAccess ? "Customize School Branding" : institution.name,
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+						src: institution.logoUrl || "/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg",
+						alt: institution.name,
+						className: "lg:hidden w-8 h-8 rounded-full object-contain bg-[#050a14] ring-1 ring-[#dae2fd] shrink-0"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-col min-w-0",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "font-bold text-xs sm:text-sm text-[#131b2e] leading-tight truncate max-w-[140px] sm:max-w-[260px]",
+							children: institution.shortName
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[10px] sm:text-[11px] leading-3.5 text-[#737686] font-medium truncate max-w-[150px] sm:max-w-[280px]",
+							children: strictViewOnly ? `${userRole} Portal · Read-Only` : `${institution.boardName.split(" ")[0]} · ${userRole}`
+						})]
+					})]
+				})]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				ref: controlsRef,
+				className: "flex items-center gap-1.5 sm:gap-2 shrink-0 flex-nowrap",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "relative hidden sm:block",
+						children: isLockedYear ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-1.5 h-9 px-3 bg-[#f4f6ff] border border-[#e2e7ff] rounded-xl text-[#434655] text-xs font-semibold whitespace-nowrap shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3.5 h-3.5 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: activeAcademicYear })]
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => {
+								setShowYearDropdown((prev) => !prev);
+								setShowRoleDropdown(false);
+								setShowNotifications(false);
+							},
+							className: "flex items-center gap-1.5 h-9 px-3 bg-[#f4f6ff] hover:bg-[#eaedff] border border-[#e2e7ff] rounded-xl text-[#131b2e] transition-colors text-xs font-semibold whitespace-nowrap shrink-0",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3.5 h-3.5 text-[#004ac6] shrink-0" }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: activeAcademicYear }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-3.5 h-3.5 text-[#737686] shrink-0" })
+							]
+						}), showYearDropdown && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-[#dae2fd] py-1.5 z-50 text-left",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "px-3 py-1.5 text-[10px] uppercase font-bold text-[#737686] tracking-wider border-b border-[#eaedff]",
+									children: "Academic Year Filter"
+								}),
+								academicSessions.map((session) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										setActiveAcademicYear(session.name);
+										setShowYearDropdown(false);
+									},
+									className: `w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-[#f2f3ff] transition-colors ${activeAcademicYear === session.name ? "text-[#004ac6] font-bold bg-[#f2f3ff]" : "text-[#131b2e]"}`,
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "min-w-0",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "block font-semibold truncate",
+											children: session.name
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] text-[#737686] block truncate",
+											children: session.termName || session.status
+										})]
+									}), activeAcademicYear === session.name && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-4 h-4 text-[#004ac6] shrink-0" })]
+								}, session.id)),
+								hasAdminAccess && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "pt-1 border-t border-[#eaedff] px-2",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => {
+											setShowYearDropdown(false);
+											setIsAcademicSessionModalOpen(true);
+										},
+										className: "w-full py-2 text-center text-xs font-semibold text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg transition-colors",
+										children: "Manage Sessions"
+									})
+								})
+							]
+						})] })
+					}),
+					isSuperAdminSession ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "relative",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							onClick: () => {
+								setShowRoleDropdown((prev) => !prev);
+								setShowYearDropdown(false);
+								setShowNotifications(false);
+							},
+							className: "flex items-center gap-1.5 h-9 px-2.5 sm:px-3 bg-[#eaedff] hover:bg-[#dfe5ff] rounded-xl text-[#131b2e] transition-colors text-xs font-semibold whitespace-nowrap shrink-0",
+							type: "button",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "truncate max-w-[78px] sm:max-w-[120px]",
+								children: userRole
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-3.5 h-3.5 text-[#5f6377] shrink-0" })]
+						}), showRoleDropdown && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "absolute right-0 mt-2 w-60 bg-white rounded-2xl shadow-xl border border-[#dae2fd] py-1.5 z-50 text-left",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "px-3 py-1.5 text-[10px] uppercase font-bold text-[#737686] tracking-wider border-b border-[#eaedff]",
+									children: "Preview Role View (Admin)"
+								}),
+								rolesList.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										setUserRole(item.role);
+										setShowRoleDropdown(false);
+										showToast(`Previewing ${item.role} view`);
+									},
+									className: `w-full text-left px-3 py-2 text-xs flex items-center justify-between hover:bg-[#f2f3ff] transition-colors ${userRole === item.role ? "text-[#004ac6] font-bold bg-[#f2f3ff]" : "text-[#131b2e]"}`,
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2 min-w-0",
+										children: [item.icon, /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "min-w-0",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "block font-semibold truncate",
+												children: item.label
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "text-[10px] text-[#737686] block truncate",
+												children: item.desc
+											})]
+										})]
+									}), userRole === item.role && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-4 h-4 text-[#004ac6] shrink-0" })]
+								}, item.role)),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "pt-1 mt-1 border-t border-[#eaedff] px-2 space-y-0.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => {
+											setShowRoleDropdown(false);
+											setIsLoginModalOpen(true);
+										},
+										className: "w-full py-2 px-2 text-left text-xs font-semibold text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg flex items-center gap-1.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Switch Account" })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => {
+											setShowRoleDropdown(false);
+											logout();
+										},
+										className: "w-full py-2 px-2 text-left text-xs font-semibold text-[#ba1a1a] hover:bg-red-50 rounded-lg flex items-center gap-1.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Sign Out" })]
+									})]
+								})
+							]
+						})]
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-1.5 shrink-0",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "hidden md:inline-flex items-center gap-1 h-9 px-3 rounded-xl bg-[#f4f6ff] border border-[#e2e7ff] text-xs font-semibold text-[#434655] whitespace-nowrap shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "w-3.5 h-3.5 text-[#007d55] shrink-0" }), strictViewOnly ? `${userRole} · Read-Only` : userRole]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: logout,
+							className: "flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-xl bg-[#f4f6ff] hover:bg-red-50 hover:text-[#ba1a1a] border border-[#e2e7ff] text-[#434655] text-xs font-semibold transition-colors whitespace-nowrap shrink-0",
+							title: "Sign Out",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "hidden sm:inline",
+								children: "Sign Out"
+							})]
+						})]
+					}),
+					!strictViewOnly && permissions.canSendMessages && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						onClick: () => openDispatchModal({
+							title: "Instant Document & WhatsApp Dispatch",
+							reportCategory: "master-audit",
+							defaultFormat: "sheets",
+							defaultRecipientType: "principal"
+						}),
+						className: "hidden xl:flex items-center gap-1.5 h-9 px-3 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors whitespace-nowrap shrink-0",
+						type: "button",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Push Report" })]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "relative",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							"aria-label": "School notices",
+							onClick: () => {
+								setShowNotifications((prev) => !prev);
+								setShowRoleDropdown(false);
+								setShowYearDropdown(false);
+							},
+							className: "relative w-9 h-9 flex items-center justify-center rounded-xl text-[#434655] hover:bg-[#f2f3ff] transition-colors shrink-0",
+							type: "button",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Bell, { className: "w-[18px] h-[18px] text-[#131b2e]" }), latestNotices.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#004ac6]" })]
+						}), showNotifications && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl shadow-xl border border-[#dae2fd] py-2 z-50 text-left",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "px-4 py-1.5 border-b border-[#eaedff] flex items-center justify-between",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xs font-bold text-[#131b2e]",
+									children: "Recent Notices"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => {
+										setShowNotifications(false);
+										if (strictViewOnly) {
+											setPortalSection("notices");
+											setActiveTab("dashboard");
+										} else setActiveTab("notices");
+									},
+									className: "text-[11px] font-semibold text-[#004ac6] hover:underline",
+									children: "View all"
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "divide-y divide-[#eaedff] max-h-64 overflow-y-auto",
+								children: latestNotices.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "p-4 text-xs text-[#737686] text-center",
+									children: "No recent notices"
+								}) : latestNotices.map((n) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-3 hover:bg-[#f4f6ff] transition-colors text-xs",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center justify-between gap-2",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-bold text-[#131b2e] truncate",
+											children: n.title
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] text-[#737686] shrink-0",
+											children: n.publishedAt
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[11px] text-[#434655] mt-0.5 line-clamp-2 leading-snug",
+										children: n.content
+									})]
+								}, n.id))
+							})]
+						})]
+					})
+				]
+			})]
+		})
+	});
+};
+//#endregion
+//#region src/components/NavigationDrawer.tsx
+var PORTAL_NAV_ITEMS = [
+	{
+		id: "overview",
+		label: "Overview",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutDashboard, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "profile",
+		label: "Student Profile",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleUserRound, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "attendance",
+		label: "Daily Attendance",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "marks",
+		label: "Marks & Results",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Award, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "report-card",
+		label: "Report Card",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "fees",
+		label: "Fee Status",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wallet, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "notices",
+		label: "School Notices",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellRing, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "homework",
+		label: "Homework & Syllabus",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpen, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "timetable",
+		label: "Class Timetable",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Clock, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "teachers",
+		label: "Teachers Directory",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-[18px] h-[18px]" })
+	},
+	{
+		id: "updates",
+		label: "School Updates",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "w-[18px] h-[18px]" })
+	}
+];
+var NavigationDrawer = () => {
+	const { isDrawerOpen, setIsDrawerOpen, activeTab, setActiveTab, setIsClassModalOpen, setIsSubjectModalOpen, institution, openDispatchModal, openFeeReminderModal, activeAcademicYear, setIsAcademicSessionModalOpen, userRole, permissions, isReadOnly, portalSection, setPortalSection, loggedInUser, logout } = useApp();
+	const strictViewOnly = isReadOnly || isViewOnlyRole(userRole);
+	const allowedTabs = ALLOWED_TABS_BY_ROLE[userRole] || /* @__PURE__ */ new Set(["dashboard", "login"]);
+	const navItems = [
+		{
+			id: "dashboard",
+			label: userRole === "Principal" ? "Principal Overview" : userRole === "Teacher / Faculty" ? "Faculty Dashboard" : "Executive Dashboard",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutDashboard, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "students",
+			label: "Students Database",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "teachers",
+			label: "Faculty & Staff Roster",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "attendance",
+			label: "Daily Attendance Ledger",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "fees",
+			label: "Student Fees & Accounts",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wallet, { className: "w-[18px] h-[18px]" }),
+			badge: "INR"
+		},
+		{
+			id: "calendar",
+			label: "Academic Calendar",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "notices",
+			label: "Notice Board & Broadcast",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellRing, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "syllabus",
+			label: "Curriculum & Syllabus",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpen, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "exams",
+			label: "Marks & Report Cards",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Award, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "sync",
+			label: "Google Sheets & Webhook",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "branding",
+			label: "Schools & Campuses",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Palette, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "settings",
+			label: "System Settings",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Settings, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "login",
+			label: "Switch Portal / Login",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-[18px] h-[18px]" })
+		}
+	].filter((item) => allowedTabs.has(item.id));
+	const handleStaffNav = (tab) => {
+		setActiveTab(tab);
+		setIsDrawerOpen(false);
+	};
+	const handlePortalNav = (section) => {
+		setPortalSection(section);
+		setActiveTab("dashboard");
+		setIsDrawerOpen(false);
+	};
+	const canManageClasses = !strictViewOnly && permissions.canManageStudents;
+	const canManageSubjects = !strictViewOnly && permissions.canManageSyllabus;
+	const canManageSessions = !strictViewOnly && permissions.canManageSettings;
+	const canManageFees = !strictViewOnly && permissions.canManageFees;
+	const canDispatchReports = !strictViewOnly && permissions.canSendMessages;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: `fixed inset-0 bg-[#131b2e]/45 backdrop-blur-[2px] z-50 transition-opacity duration-300 lg:hidden ${isDrawerOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"}`,
+		onClick: () => setIsDrawerOpen(false)
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("aside", {
+		className: `fixed inset-y-0 left-0 w-[280px] max-w-[85vw] lg:w-64 bg-white z-50 lg:z-30 shadow-2xl lg:shadow-none border-r border-[#eaedff] transition-transform duration-300 ease-in-out flex flex-col pt-safe ${isDrawerOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}`,
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "h-14 sm:h-16 px-4 flex items-center justify-between border-b border-[#eaedff] shrink-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2.5 min-w-0",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+						src: institution.logoUrl || "/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg",
+						alt: institution.name,
+						className: "w-9 h-9 rounded-full object-contain bg-[#050a14] ring-1 ring-[#dae2fd] shrink-0"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-col min-w-0",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "font-bold text-sm text-[#131b2e] truncate",
+							children: institution.shortName
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "text-[11px] text-[#737686] truncate",
+							children: [institution.boardName.split(" ")[0], " · Versions AI"]
+						})]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					"aria-label": "Close menu",
+					onClick: () => setIsDrawerOpen(false),
+					className: "lg:hidden w-9 h-9 flex items-center justify-center rounded-xl text-[#737686] hover:bg-[#f2f3ff] transition-colors shrink-0",
+					type: "button",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-5 h-5" })
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "px-3 pt-3 pb-2 shrink-0",
+				children: canManageSessions ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => {
+						setIsDrawerOpen(false);
+						setIsAcademicSessionModalOpen(true);
+					},
+					className: "w-full text-left bg-[#f4f6ff] hover:bg-[#eaedff] p-2.5 rounded-xl border border-[#e2e7ff] transition-colors",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between mb-0.5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[10px] font-semibold uppercase tracking-wider text-[#737686]",
+							children: "Academic Year"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[10px] text-[#004ac6] font-semibold",
+							children: "Manage"
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-1.5 text-xs font-bold text-[#131b2e]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "truncate",
+							children: activeAcademicYear
+						})]
+					})]
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "bg-[#f4f6ff] p-2.5 rounded-xl border border-[#e2e7ff]",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center justify-between mb-0.5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[10px] font-semibold uppercase tracking-wider text-[#737686]",
+							children: "Academic Year"
+						}), strictViewOnly && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "inline-flex items-center gap-1 text-[10px] font-semibold text-[#007d55]",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "w-3 h-3" }), "View Only"]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-1.5 text-xs font-bold text-[#131b2e]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "truncate",
+							children: activeAcademicYear
+						})]
+					})]
+				})
+			}),
+			!strictViewOnly && (canManageClasses || canManageSubjects || canManageFees || canDispatchReports) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "px-3 pb-2 space-y-1.5 shrink-0",
+				children: [
+					(canManageClasses || canManageSubjects) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: `grid gap-1.5 ${canManageClasses && canManageSubjects ? "grid-cols-2" : "grid-cols-1"}`,
+						children: [canManageClasses && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							onClick: () => {
+								setIsDrawerOpen(false);
+								setIsClassModalOpen(true);
+							},
+							className: "flex items-center justify-center gap-1.5 min-h-[38px] bg-[#f4f6ff] hover:bg-[#eaedff] text-[#004ac6] rounded-xl text-[11px] font-semibold border border-[#e2e7ff] active:scale-[0.98] transition-all px-2",
+							type: "button",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layers, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "truncate",
+								children: "Classes"
+							})]
+						}), canManageSubjects && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							onClick: () => {
+								setIsDrawerOpen(false);
+								setIsSubjectModalOpen(true);
+							},
+							className: "flex items-center justify-center gap-1.5 min-h-[38px] bg-[#f4f6ff] hover:bg-[#eaedff] text-[#007d55] rounded-xl text-[11px] font-semibold border border-[#e2e7ff] active:scale-[0.98] transition-all px-2",
+							type: "button",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookmarkCheck, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "truncate",
+								children: "Subjects"
+							})]
+						})]
+					}),
+					canManageFees && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						onClick: () => {
+							setIsDrawerOpen(false);
+							openFeeReminderModal(void 0, "parents");
+						},
+						className: "w-full flex items-center justify-center gap-2 min-h-[38px] rounded-xl bg-rose-50 hover:bg-rose-100 text-[#ba1a1a] text-xs font-semibold border border-rose-200 active:scale-[0.98] transition-all",
+						type: "button",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellRing, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Fee Reminders" })]
+					}),
+					canDispatchReports && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						onClick: () => {
+							setIsDrawerOpen(false);
+							openDispatchModal({
+								title: "Push Report & Dispatch",
+								reportCategory: "master-audit",
+								defaultFormat: "pdf",
+								defaultRecipientType: "principal"
+							});
+						},
+						className: "w-full flex items-center justify-center gap-2 min-h-[38px] rounded-xl bg-[#004ac6] hover:bg-[#1e3a8a] text-white text-xs font-semibold shadow-xs active:scale-[0.98] transition-all",
+						type: "button",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Push Report" })]
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", {
+				className: "flex-1 overflow-y-auto px-2.5 py-1 space-y-0.5",
+				children: strictViewOnly ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "px-2.5 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#737686]",
+					children: userRole === "Parent" ? "Parent Portal (Read-Only)" : "Student Portal (Read-Only)"
+				}), PORTAL_NAV_ITEMS.map((item) => {
+					const isActive = activeTab === "dashboard" && portalSection === item.id;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => handlePortalNav(item.id),
+						className: `w-full flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl text-[13px] font-medium transition-colors text-left ${isActive ? "bg-[#e8eeff] text-[#004ac6] font-semibold" : "text-[#434655] hover:bg-[#f4f6ff] hover:text-[#131b2e]"}`,
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: isActive ? "text-[#004ac6]" : "text-[#737686]",
+							children: item.icon
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "truncate",
+							children: item.label
+						})]
+					}, item.id);
+				})] }) : navItems.map((item) => {
+					const isActive = activeTab === item.id;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => handleStaffNav(item.id),
+						className: `w-full flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl text-[13px] font-medium transition-colors text-left ${isActive ? "bg-[#e8eeff] text-[#004ac6] font-semibold" : "text-[#434655] hover:bg-[#f4f6ff] hover:text-[#131b2e]"}`,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: isActive ? "text-[#004ac6]" : "text-[#737686]",
+								children: item.icon
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "truncate",
+								children: item.label
+							}),
+							item.badge && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "ml-auto text-[10px] font-semibold text-[#007d55] bg-[#ecfdf5] px-1.5 py-0.5 rounded-md shrink-0",
+								children: item.badge
+							}),
+							item.id === "sync" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "ml-auto w-2 h-2 rounded-full bg-[#007d55] shrink-0",
+								title: "Google Sheets Sync"
+							})
+						]
+					}, item.id);
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "p-3 border-t border-[#eaedff] pb-safe bg-[#faf8ff] shrink-0",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2.5 p-2 rounded-xl bg-white border border-[#eaedff]",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "w-9 h-9 rounded-full bg-[#e8eeff] text-[#004ac6] font-bold text-xs flex items-center justify-center shrink-0",
+							children: (loggedInUser || userRole).slice(0, 2).toUpperCase()
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-col flex-1 min-w-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "text-xs font-bold text-[#131b2e] truncate",
+								children: loggedInUser || userRole
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "text-[11px] text-[#737686] truncate",
+								children: [userRole, strictViewOnly ? " · Read-Only" : ""]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							"aria-label": "Sign out",
+							title: "Sign out",
+							onClick: logout,
+							className: "w-9 h-9 flex items-center justify-center rounded-lg text-[#737686] hover:bg-red-50 hover:text-[#ba1a1a] transition-colors shrink-0",
+							type: "button",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-4 h-4" })
+						})
+					]
+				})
+			})
+		]
+	})] });
+};
+//#endregion
+//#region src/components/BottomNav.tsx
+var BottomNav = () => {
+	const { activeTab, setActiveTab, userRole, isReadOnly, permissions, portalSection, setPortalSection } = useApp();
+	if (isReadOnly || isViewOnlyRole(userRole)) return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", {
+		className: "lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md border-t border-[#eaedff]",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "flex justify-around items-center h-15 px-1 max-w-xl mx-auto",
+			children: [
+				{
+					id: "overview",
+					label: "Home",
+					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutDashboard, { className: "w-[18px] h-[18px]" })
+				},
+				{
+					id: "attendance",
+					label: "Attendance",
+					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-[18px] h-[18px]" })
+				},
+				{
+					id: "marks",
+					label: "Marks",
+					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Award, { className: "w-[18px] h-[18px]" })
+				},
+				{
+					id: "fees",
+					label: "Fees",
+					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wallet, { className: "w-[18px] h-[18px]" })
+				},
+				{
+					id: "notices",
+					label: "Notices",
+					icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BellRing, { className: "w-[18px] h-[18px]" })
+				}
+			].map((tab) => {
+				const isActive = activeTab === "dashboard" && portalSection === tab.id;
+				return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => {
+						setPortalSection(tab.id);
+						setActiveTab("dashboard");
+					},
+					className: `flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 px-1 rounded-xl transition-colors ${isActive ? "text-[#004ac6] bg-[#eef2ff]" : "text-[#5f6377] hover:text-[#131b2e]"}`,
+					children: [tab.icon, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: `text-[10px] leading-tight mt-0.5 whitespace-nowrap ${isActive ? "font-bold" : "font-medium"}`,
+						children: tab.label
+					})]
+				}, tab.id);
+			})
+		})
+	});
+	const staffTabs = [
+		{
+			id: "dashboard",
+			label: "Home",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(LayoutDashboard, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "students",
+			label: "Students",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "attendance",
+			label: "Attendance",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-[18px] h-[18px]" })
+		},
+		permissions.canManageFees ? {
+			id: "fees",
+			label: "Fees",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Wallet, { className: "w-[18px] h-[18px]" })
+		} : {
+			id: "syllabus",
+			label: "Syllabus",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BookOpen, { className: "w-[18px] h-[18px]" })
+		},
+		{
+			id: "exams",
+			label: "Exams",
+			icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Award, { className: "w-[18px] h-[18px]" })
+		}
+	];
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", {
+		className: "lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md border-t border-[#eaedff]",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+			className: "flex justify-around items-center h-15 px-1 max-w-xl mx-auto",
+			children: staffTabs.map((tab) => {
+				const isActive = activeTab === tab.id;
+				return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => setActiveTab(tab.id),
+					className: `flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 px-1 rounded-xl transition-colors ${isActive ? "text-[#004ac6] bg-[#eef2ff]" : "text-[#5f6377] hover:text-[#131b2e]"}`,
+					children: [tab.icon, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						className: `text-[10px] leading-tight mt-0.5 whitespace-nowrap ${isActive ? "font-bold" : "font-medium"}`,
+						children: tab.label
+					})]
+				}, tab.id);
+			})
+		})
+	});
+};
+//#endregion
+//#region src/components/Toast.tsx
+var Toast = () => {
+	const { toast } = useApp();
+	if (!toast) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "fixed bottom-20 left-4 right-4 max-w-md mx-auto z-50 bg-[#283044] text-[#eef0ff] px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between border border-white/10 animate-in fade-in slide-in-from-bottom-4 duration-300",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "flex items-center gap-2.5",
+			children: [toast.type === "error" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "w-5 h-5 text-[#ffb4ab] shrink-0" }) : toast.type === "warning" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, { className: "w-5 h-5 text-[#ffba28] shrink-0" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "w-5 h-5 text-[#6ffbbe] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+				className: "text-xs font-medium text-left",
+				children: toast.message
+			})]
+		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+			className: "text-[10px] text-white/60 shrink-0 font-medium ml-2",
+			children: "Just now"
+		})]
+	});
+};
+//#endregion
+//#region src/components/ScheduleSyncModal.tsx
+var ScheduleSyncModal = () => {
+	const { scheduleSyncModalData, setScheduleSyncModalData, showToast } = useApp();
+	const [meetingDate, setMeetingDate] = (0, import_react.useState)("2024-10-25");
+	const [meetingTime, setMeetingTime] = (0, import_react.useState)("03:30 PM");
+	const [agenda, setAgenda] = (0, import_react.useState)("Review lagging chapter milestones & schedule weekend remedial sessions.");
+	if (!scheduleSyncModalData) return null;
+	const handleSchedule = (e) => {
+		e.preventDefault();
+		showToast(`Meeting invitation dispatched to ${scheduleSyncModalData.teacherName} for ${meetingDate} at ${meetingTime}`);
+		setScheduleSyncModalData(null);
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#283044]/40 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 space-y-3 sm:space-y-4 border border-[#eaedff]",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-center justify-between pb-2 border-b border-[#eaedff]",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2.5",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#ffdad6] text-[#ba1a1a] flex items-center justify-center shrink-0",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarCheck, { className: "w-4 h-4 sm:w-5 sm:h-5" })
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+						className: "font-bold text-xs sm:text-sm text-[#131b2e]",
+						children: "Schedule Teacher Sync"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "text-[10px] sm:text-[11px] text-[#737686]",
+						children: [
+							scheduleSyncModalData.classSec,
+							" • ",
+							scheduleSyncModalData.subject
+						]
+					})] })]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					onClick: () => setScheduleSyncModalData(null),
+					className: "w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:bg-[#dae2fd] active:scale-95",
+					type: "button",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
+				})]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+				onSubmit: handleSchedule,
+				className: "space-y-2.5 sm:space-y-3 text-left",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "p-2.5 sm:p-3 rounded-xl bg-[#f2f3ff] text-xs text-[#131b2e] space-y-1",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "font-semibold text-[#004ac6] block text-[11px]",
+							children: "Teacher Selected:"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "font-medium",
+							children: scheduleSyncModalData.teacherName
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid grid-cols-2 gap-2 sm:gap-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#434655]",
+								children: "Meeting Date"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "date",
+								required: true,
+								value: meetingDate,
+								onChange: (e) => setMeetingDate(e.target.value),
+								className: "w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#434655]",
+								children: "Time Slot"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "text",
+								required: true,
+								value: meetingTime,
+								onChange: (e) => setMeetingTime(e.target.value),
+								placeholder: "e.g. 03:30 PM",
+								className: "w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
+							})]
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "space-y-1",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+							className: "text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#434655]",
+							children: "Agenda / Memo"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("textarea", {
+							rows: 3,
+							required: true,
+							value: agenda,
+							onChange: (e) => setAgenda(e.target.value),
+							className: "w-full p-2.5 sm:p-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2 sm:gap-3 pt-1",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: () => setScheduleSyncModalData(null),
+							className: "flex-1 h-10 sm:h-11 bg-[#eaedff] rounded-xl text-xs font-semibold text-[#131b2e] active:scale-95",
+							children: "Cancel"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "submit",
+							className: "flex-2 h-10 sm:h-11 px-3 sm:px-4 bg-[#004ac6] text-white rounded-xl text-xs font-semibold shadow-xs hover:bg-[#2563eb] flex items-center justify-center gap-1.5 active:scale-95",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Confirm & Send" })]
+						})]
+					})
+				]
+			})]
+		})
+	});
+};
+//#endregion
+//#region src/hooks/useOnlineStatus.ts
+function useOnlineStatus() {
+	const [isOnline, setIsOnline] = (0, import_react.useState)(typeof navigator !== "undefined" ? navigator.onLine : true);
+	(0, import_react.useEffect)(() => {
+		const handleOnline = () => setIsOnline(true);
+		const handleOffline = () => setIsOnline(false);
+		window.addEventListener("online", handleOnline);
+		window.addEventListener("offline", handleOffline);
+		return () => {
+			window.removeEventListener("online", handleOnline);
+			window.removeEventListener("offline", handleOffline);
+		};
+	}, []);
+	return isOnline;
+}
+//#endregion
+//#region src/components/OfflineIndicator.tsx
+var OfflineIndicator = () => {
+	if (useOnlineStatus()) return null;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "fixed bottom-20 left-4 z-50 flex items-center gap-2 rounded-xl bg-[#ba1a1a] px-3.5 py-2 text-xs font-bold text-white shadow-xl animate-bounce",
+		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "h-2 w-2 rounded-full bg-white animate-pulse" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Offline Mode — Cached student database active" })]
+	});
+};
+//#endregion
 //#region src/utils/exportUtils.ts
 var exportUtils_exports = /* @__PURE__ */ __exportAll({
 	buildEmailDispatch: () => buildEmailDispatch,
@@ -62373,7 +64236,7 @@ var ExportDispatchModal = () => {
 						onClick: closeDispatchModal,
 						className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors text-white shrink-0 ml-2 active:scale-95",
 						type: "button",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -62720,7 +64583,7 @@ var ClassManageModal = () => {
 						onClick: () => setIsClassModalOpen(false),
 						className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 ml-2 active:scale-95",
 						type: "button",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -63116,7 +64979,7 @@ var SubjectManageModal = () => {
 						onClick: () => setIsSubjectModalOpen(false),
 						className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 ml-2 active:scale-95",
 						type: "button",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -63512,7 +65375,7 @@ var FeeReminderModal = () => {
 						onClick: () => setIsFeeReminderModalOpen(false),
 						className: "w-9 h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white shrink-0",
 						type: "button",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-5 h-5" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-5 h-5" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -64151,7 +66014,7 @@ var FeeReminderModal = () => {
 							type: "button",
 							onClick: () => setShowSimulatedPopup(false),
 							className: "w-8 h-8 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686]",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
@@ -64346,7 +66209,7 @@ var AcademicSessionModal = () => {
 						onClick: () => setIsAcademicSessionModalOpen(false),
 						className: "w-9 h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white shrink-0 ml-2",
 						type: "button",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-5 h-5" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-5 h-5" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -64636,6 +66499,17 @@ var LoginModal = ({ isOpen, onClose }) => {
 	const [showPassword, setShowPassword] = (0, import_react.useState)(false);
 	const [isLoading, setIsLoading] = (0, import_react.useState)(false);
 	const [errorMessage, setErrorMessage] = (0, import_react.useState)(null);
+	const [setupStatus, setSetupStatus] = (0, import_react.useState)(null);
+	(0, import_react.useEffect)(() => {
+		if (!isOpen) return;
+		let mounted = true;
+		fetchAuthSetupStatus().then((status) => {
+			if (mounted && status) setSetupStatus(status);
+		});
+		return () => {
+			mounted = false;
+		};
+	}, [isOpen]);
 	if (!isOpen) return null;
 	const handlePortalSelect = (role) => {
 		setSelectedPortal(role);
@@ -64646,24 +66520,22 @@ var LoginModal = ({ isOpen, onClose }) => {
 	const handleLogin = async (e) => {
 		e.preventDefault();
 		setErrorMessage(null);
-		if (!identifier.trim()) {
-			setErrorMessage("Please enter your registered mobile number or email ID.");
-			return;
-		}
 		if (!password.trim()) {
 			setErrorMessage("Please enter your access password.");
 			return;
 		}
+		const effectiveIdentifier = identifier.trim() || selectedPortal;
 		setIsLoading(true);
 		try {
-			const result = await loginWithServer(selectedPortal, identifier.trim(), password);
+			const result = await loginWithServer(selectedPortal, effectiveIdentifier, password);
 			if (result.ok && result.role && result.identifier) {
 				login(result.role, result.identifier, result.token, result.permissions);
 				showToast(`Signed in as ${result.role}.`);
 				setPassword("");
 				onClose();
 			} else {
-				setErrorMessage(result.error || "Access denied. Invalid credentials for the selected portal.");
+				const setupHint = setupStatus?.needsAdminSetup && selectedPortal === "Super Admin" ? " Sign out to the login screen to set your initial Admin password." : "";
+				setErrorMessage((result.error || "Access denied. Invalid credentials for the selected portal.") + setupHint);
 				showToast("Authentication failed", "error");
 			}
 		} catch {
@@ -64686,7 +66558,7 @@ var LoginModal = ({ isOpen, onClose }) => {
 						onClick: onClose,
 						"aria-label": "Close Login Modal",
 						className: "absolute top-4 right-4 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "w-20 h-20 mx-auto mb-2.5 rounded-full bg-[#050a14] p-0.5 shadow-[0_0_22px_rgba(56,189,248,0.45)] ring-2 ring-sky-400/70 overflow-hidden",
@@ -64767,14 +66639,13 @@ var LoginModal = ({ isOpen, onClose }) => {
 									className: "relative",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Smartphone, { className: "w-4 h-4 text-[#737686] absolute left-3 top-1/2 -translate-y-1/2" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 										type: "text",
-										required: true,
 										autoComplete: "username",
 										value: identifier,
 										onChange: (e) => {
 											setIdentifier(e.target.value);
 											setErrorMessage(null);
 										},
-										placeholder: "Enter registered email or mobile",
+										placeholder: "Email, mobile, or name (optional)",
 										className: "w-full h-10 pl-9 pr-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white outline-none"
 									})]
 								})]
@@ -78007,7 +79878,7 @@ var CameraCaptureModal = ({ isOpen, onClose, onCapture, title = "Student Live Ph
 						onClick: onClose,
 						"aria-label": "Close camera",
 						className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white active:scale-95 transition-all shrink-0",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -78319,7 +80190,7 @@ var StudentDetailModal = ({ student, onClose }) => {
 						onClick: onClose,
 						className: "w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:bg-[#dae2fd] active:scale-95 transition-all",
 						type: "button",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -78577,7 +80448,7 @@ var SchoolLogoModal = ({ isOpen, onClose }) => {
 						onClick: onClose,
 						"aria-label": "Close school logo modal",
 						className: "w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors shrink-0",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -79439,6 +81310,2013 @@ var DashboardView = () => {
 	});
 };
 //#endregion
+//#region src/components/Attendance30DayReport.tsx
+var STATUS_STYLES = {
+	Present: {
+		badgeClass: "bg-emerald-50 text-emerald-800 border-emerald-200",
+		rowTint: "",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "w-3.5 h-3.5 text-emerald-600 shrink-0" })
+	},
+	Absent: {
+		badgeClass: "bg-red-50 text-red-800 border-red-200",
+		rowTint: "bg-red-50/25",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleX, { className: "w-3.5 h-3.5 text-red-600 shrink-0" })
+	},
+	Leave: {
+		badgeClass: "bg-indigo-50 text-indigo-800 border-indigo-200",
+		rowTint: "",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Clock, { className: "w-3.5 h-3.5 text-indigo-600 shrink-0" })
+	},
+	"Half-Day": {
+		badgeClass: "bg-sky-50 text-sky-800 border-sky-200",
+		rowTint: "",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleMinus, { className: "w-3.5 h-3.5 text-sky-600 shrink-0" })
+	},
+	"On Duty": {
+		badgeClass: "bg-blue-50 text-blue-800 border-blue-200",
+		rowTint: "",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Briefcase, { className: "w-3.5 h-3.5 text-blue-600 shrink-0" })
+	},
+	Sunday: {
+		badgeClass: "bg-slate-100 text-slate-700 border-slate-300",
+		rowTint: "bg-slate-50/90",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "w-3.5 h-3.5 text-amber-600 shrink-0" })
+	},
+	Holiday: {
+		badgeClass: "bg-amber-50 text-amber-900 border-amber-200",
+		rowTint: "bg-amber-50/35",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "w-3.5 h-3.5 text-amber-600 shrink-0" })
+	},
+	"Not Marked": {
+		badgeClass: "bg-slate-50 text-slate-500 border-slate-200",
+		rowTint: "",
+		icon: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleMinus, { className: "w-3.5 h-3.5 text-slate-400 shrink-0" })
+	}
+};
+var Attendance30DayReport = ({ mode, canEdit, canToggleWorkingDay = false, lockedStudentId, initialPersonId, monthValue, onMonthChange }) => {
+	const { students, teachers, classes, institution, todayDateStr, studentAttendanceHistory, studentAttendanceAudit, studentAttendanceLogs, facultyAttendanceLogs, calendarEvents, workingDayOverrides, setWorkingDayOverride, updateStudentAttendance, syncStudentMonthlyDatabase, recordFacultyAttendance, userRole, loggedInUser, showToast } = useApp();
+	const [localMonth, setLocalMonth] = (0, import_react.useState)(getCurrentMonthValue);
+	const selectedMonth = monthValue || localMonth;
+	const setMonth = (next) => {
+		const val = next || getCurrentMonthValue();
+		if (onMonthChange) onMonthChange(val);
+		else setLocalMonth(val);
+	};
+	const [selectedYearPart, selectedMonthPart] = (0, import_react.useMemo)(() => {
+		const parts = selectedMonth.split("-");
+		const now = /* @__PURE__ */ new Date();
+		return [parts[0] || String(now.getFullYear()), parts[1] || String(now.getMonth() + 1).padStart(2, "0")];
+	}, [selectedMonth]);
+	const [searchQuery, setSearchQuery] = (0, import_react.useState)("");
+	const [classFilter, setClassFilter] = (0, import_react.useState)("ALL");
+	const [sectionFilter, setSectionFilter] = (0, import_react.useState)("ALL");
+	const [statusFilter, setStatusFilter] = (0, import_react.useState)("ALL");
+	const [isSyncingMonthDb, setIsSyncingMonthDb] = (0, import_react.useState)(false);
+	const isTeacherSelfLocked = mode === "teacher" && userRole === "Teacher / Faculty" && !canEdit;
+	const matchedTeacherId = (0, import_react.useMemo)(() => {
+		if (mode !== "teacher") return "";
+		const q = (loggedInUser || "").trim().toLowerCase();
+		const digits = q.replace(/\D/g, "");
+		if (!q) return teachers[0]?.id || "";
+		return teachers.find((t) => t.name.toLowerCase().includes(q) || t.email.toLowerCase() === q || t.id.toLowerCase() === q || digits && (t.phone || "").replace(/\D/g, "").includes(digits))?.id || teachers[0]?.id || "";
+	}, [
+		mode,
+		loggedInUser,
+		teachers
+	]);
+	const isLockedPerson = Boolean(lockedStudentId) || isTeacherSelfLocked;
+	const [selectedPersonId, setSelectedPersonId] = (0, import_react.useState)(() => {
+		if (mode === "student") return lockedStudentId || initialPersonId || students[0]?.id || "";
+		if (isTeacherSelfLocked) return matchedTeacherId || teachers[0]?.id || "";
+		return initialPersonId || matchedTeacherId || teachers[0]?.id || "";
+	});
+	(0, import_react.useEffect)(() => {
+		if (lockedStudentId) {
+			setSelectedPersonId(lockedStudentId);
+			return;
+		}
+		if (isTeacherSelfLocked && matchedTeacherId) {
+			setSelectedPersonId(matchedTeacherId);
+			return;
+		}
+		if (initialPersonId) setSelectedPersonId(initialPersonId);
+	}, [
+		lockedStudentId,
+		isTeacherSelfLocked,
+		matchedTeacherId,
+		initialPersonId
+	]);
+	const studentClassOptions = (0, import_react.useMemo)(() => {
+		if (mode !== "student") return [];
+		const set = /* @__PURE__ */ new Set();
+		classes.forEach((c) => {
+			const parsed = parseClassAndSection(c.name);
+			if (parsed.className && parsed.className !== "—") set.add(parsed.className);
+		});
+		students.forEach((s) => {
+			const parsed = parseClassAndSection(s.classSec);
+			if (parsed.className && parsed.className !== "—") set.add(parsed.className);
+		});
+		return Array.from(set).sort((a, b) => a.localeCompare(b, void 0, { numeric: true }));
+	}, [
+		mode,
+		classes,
+		students
+	]);
+	const studentSectionOptions = (0, import_react.useMemo)(() => {
+		if (mode !== "student") return [];
+		const set = /* @__PURE__ */ new Set();
+		students.forEach((s) => {
+			const parsed = parseClassAndSection(s.classSec);
+			if (classFilter === "ALL" || parsed.className === classFilter) {
+				if (parsed.section && parsed.section !== "—") set.add(parsed.section);
+			}
+		});
+		classes.forEach((c) => {
+			const parsed = parseClassAndSection(c.name);
+			if (classFilter === "ALL" || parsed.className === classFilter) {
+				if (c.section) set.add(c.section.toUpperCase());
+				if (parsed.section && parsed.section !== "—") set.add(parsed.section);
+			}
+		});
+		return Array.from(set).sort();
+	}, [
+		mode,
+		students,
+		classes,
+		classFilter
+	]);
+	const filteredStudents = (0, import_react.useMemo)(() => {
+		if (mode !== "student") return [];
+		const q = searchQuery.trim().toLowerCase();
+		return students.filter((s) => {
+			const parsed = parseClassAndSection(s.classSec);
+			if (classFilter !== "ALL" && parsed.className !== classFilter) return false;
+			if (sectionFilter !== "ALL" && parsed.section !== sectionFilter) return false;
+			if (!q) return true;
+			return s.name.toLowerCase().includes(q) || s.rollNo.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || s.classSec.toLowerCase().includes(q);
+		});
+	}, [
+		mode,
+		students,
+		classFilter,
+		sectionFilter,
+		searchQuery
+	]);
+	const filteredTeachers = (0, import_react.useMemo)(() => {
+		if (mode !== "teacher") return [];
+		const q = searchQuery.trim().toLowerCase();
+		if (!q) return teachers;
+		return teachers.filter((t) => t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q) || t.subject.toLowerCase().includes(q) || t.designation.toLowerCase().includes(q));
+	}, [
+		mode,
+		teachers,
+		searchQuery
+	]);
+	(0, import_react.useEffect)(() => {
+		if (isLockedPerson) return;
+		if (mode === "student") {
+			if (filteredStudents.length > 0 && !filteredStudents.some((s) => s.id === selectedPersonId)) setSelectedPersonId(filteredStudents[0].id);
+		} else if (filteredTeachers.length > 0 && !filteredTeachers.some((t) => t.id === selectedPersonId)) setSelectedPersonId(filteredTeachers[0].id);
+	}, [
+		mode,
+		isLockedPerson,
+		filteredStudents,
+		filteredTeachers,
+		selectedPersonId
+	]);
+	const activeStudent = (0, import_react.useMemo)(() => mode === "student" ? students.find((s) => s.id === (lockedStudentId || selectedPersonId)) || filteredStudents[0] || students[0] || null : null, [
+		mode,
+		students,
+		lockedStudentId,
+		selectedPersonId,
+		filteredStudents
+	]);
+	const activeTeacher = (0, import_react.useMemo)(() => mode === "teacher" ? teachers.find((t) => t.id === (isTeacherSelfLocked ? matchedTeacherId : selectedPersonId)) || filteredTeachers[0] || teachers[0] || null : null, [
+		mode,
+		teachers,
+		isTeacherSelfLocked,
+		matchedTeacherId,
+		selectedPersonId,
+		filteredTeachers
+	]);
+	const summary = (0, import_react.useMemo)(() => {
+		if (mode === "student" && activeStudent) return buildStudentMonthlyReport({
+			student: activeStudent,
+			monthValue: selectedMonth,
+			studentAttendanceHistory,
+			studentAttendanceAudit,
+			studentAttendanceLogs,
+			calendarEvents,
+			workingDayOverrides,
+			todayDateStr
+		});
+		if (mode === "teacher" && activeTeacher) return buildTeacherMonthlyReport({
+			teacher: activeTeacher,
+			monthValue: selectedMonth,
+			facultyAttendanceLogs,
+			calendarEvents,
+			workingDayOverrides
+		});
+		return null;
+	}, [
+		mode,
+		activeStudent,
+		activeTeacher,
+		selectedMonth,
+		studentAttendanceHistory,
+		studentAttendanceAudit,
+		studentAttendanceLogs,
+		facultyAttendanceLogs,
+		calendarEvents,
+		workingDayOverrides,
+		todayDateStr
+	]);
+	const visibleRows = (0, import_react.useMemo)(() => {
+		if (!summary) return [];
+		if (statusFilter === "ALL") return summary.rows;
+		return summary.rows.filter((r) => r.status === statusFilter);
+	}, [summary, statusFilter]);
+	const handleMarkStudentDay = (row, code) => {
+		if (!canEdit || !activeStudent) return;
+		updateStudentAttendance(activeStudent.id, code, row.dateStr);
+	};
+	const handleMarkTeacherDay = (row, code) => {
+		if (!canEdit || !activeTeacher) return;
+		const editorName = loggedInUser || userRole;
+		recordFacultyAttendance(activeTeacher.id, code, `Marked ${code} for ${row.dateStr} (${row.dayName})`, true, `${editorName} (${userRole})`, row.dateStr);
+	};
+	const handleToggleWorkingDay = (row) => {
+		if (!canToggleWorkingDay) return;
+		if (row.isWorkingOverride) setWorkingDayOverride(row.dateStr, "default");
+		else setWorkingDayOverride(row.dateStr, "working");
+	};
+	const handleExportPDF = () => {
+		if (!summary) return;
+		if (mode === "student" && activeStudent) {
+			const file = exportIndividual30DayPDF({
+				personType: "student",
+				personName: activeStudent.name,
+				personCode: `Roll #${activeStudent.rollNo} · ${activeStudent.id}`,
+				subtitle: activeStudent.classSec,
+				summary,
+				institution
+			});
+			showToast(`Exported PDF: ${file}`);
+		} else if (mode === "teacher" && activeTeacher) {
+			const file = exportIndividual30DayPDF({
+				personType: "teacher",
+				personName: activeTeacher.name,
+				personCode: activeTeacher.id,
+				subtitle: `${activeTeacher.subject} · ${activeTeacher.designation}`,
+				summary,
+				institution
+			});
+			showToast(`Exported PDF: ${file}`);
+		}
+	};
+	const handleExportExcel = () => {
+		if (!summary) return;
+		if (mode === "student" && activeStudent) {
+			const file = exportIndividual30DayExcel({
+				personType: "student",
+				personName: activeStudent.name,
+				personCode: `Roll #${activeStudent.rollNo} · ${activeStudent.id}`,
+				subtitle: activeStudent.classSec,
+				summary,
+				institution
+			});
+			showToast(`Exported Excel: ${file}`);
+		} else if (mode === "teacher" && activeTeacher) {
+			const file = exportIndividual30DayExcel({
+				personType: "teacher",
+				personName: activeTeacher.name,
+				personCode: activeTeacher.id,
+				subtitle: `${activeTeacher.subject} · ${activeTeacher.designation}`,
+				summary,
+				institution
+			});
+			showToast(`Exported Excel: ${file}`);
+		}
+	};
+	if (!summary || mode === "student" && !activeStudent || mode === "teacher" && !activeTeacher) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500",
+		children: [
+			"No ",
+			mode === "student" ? "student" : "teacher",
+			" records available to display."
+		]
+	});
+	const personAvatar = mode === "student" ? activeStudent?.avatarUrl || "/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg" : activeTeacher?.avatarUrl || "/assets/aistudio/WhatsApp_Image_2026-09-29_at_11.47.43_PM_971f4a04.jpeg";
+	const personName = mode === "student" ? activeStudent.name : activeTeacher.name;
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "space-y-4 text-left",
+		children: [
+			!canEdit && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:px-4 flex items-start sm:items-center gap-2.5 text-xs text-slate-700",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-4 h-4 text-[#1e3a8a] shrink-0 mt-0.5 sm:mt-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+						className: "text-slate-900",
+						children: "View-Only Report:"
+					}),
+					" ",
+					mode === "teacher" ? "Only Admin and Principal can mark or modify teacher attendance. You can view and export attendance records." : "Attendance records are strictly read-only for Students and Parents."
+				] })]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-3",
+				children: mode === "student" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5",
+					children: [
+						!isLockedPerson && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "space-y-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 block",
+									children: "Class"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+									value: classFilter,
+									onChange: (e) => {
+										setClassFilter(e.target.value);
+										setSectionFilter("ALL");
+									},
+									className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "ALL",
+										children: [
+											"All Classes (",
+											students.length,
+											")"
+										]
+									}), studentClassOptions.map((cls) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+										value: cls,
+										children: cls
+									}, cls))]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "space-y-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 block",
+									children: "Section"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+									value: sectionFilter,
+									onChange: (e) => setSectionFilter(e.target.value),
+									className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+										value: "ALL",
+										children: "All Sections"
+									}), studentSectionOptions.map((sec) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: sec,
+										children: ["Section ", sec]
+									}, sec))]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "space-y-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+									className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "w-3.5 h-3.5 text-[#1e3a8a]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Student" })]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+									value: activeStudent?.id || "",
+									onChange: (e) => setSelectedPersonId(e.target.value),
+									className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+									children: filteredStudents.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: s.id,
+										children: [
+											s.name,
+											" (Roll #",
+											s.rollNo,
+											" · ",
+											s.classSec,
+											")"
+										]
+									}, s.id))
+								})]
+							})
+						] }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3.5 h-3.5 text-[#1e3a8a]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Month" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+								value: selectedMonthPart,
+								onChange: (e) => setMonth(`${selectedYearPart}-${e.target.value}`),
+								"aria-label": "Select attendance month",
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+								children: [
+									{
+										v: "01",
+										l: "January"
+									},
+									{
+										v: "02",
+										l: "February"
+									},
+									{
+										v: "03",
+										l: "March"
+									},
+									{
+										v: "04",
+										l: "April"
+									},
+									{
+										v: "05",
+										l: "May"
+									},
+									{
+										v: "06",
+										l: "June"
+									},
+									{
+										v: "07",
+										l: "July"
+									},
+									{
+										v: "08",
+										l: "August"
+									},
+									{
+										v: "09",
+										l: "September"
+									},
+									{
+										v: "10",
+										l: "October"
+									},
+									{
+										v: "11",
+										l: "November"
+									},
+									{
+										v: "12",
+										l: "December"
+									}
+								].map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: m.v,
+									children: m.l
+								}, m.v))
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 block",
+								children: "Year"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+								value: selectedYearPart,
+								onChange: (e) => setMonth(`${e.target.value}-${selectedMonthPart}`),
+								"aria-label": "Select attendance year",
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+								children: [
+									Number(selectedYearPart) - 2,
+									Number(selectedYearPart) - 1,
+									Number(selectedYearPart),
+									Number(selectedYearPart) + 1,
+									Number(selectedYearPart) + 2
+								].filter((v, idx, arr) => arr.indexOf(v) === idx).map((yr) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: String(yr),
+									children: yr
+								}, yr))
+							})]
+						}),
+						!isLockedPerson && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "w-3.5 h-3.5 text-[#1e3a8a]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Search Student / Roll No" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "search",
+								value: searchQuery,
+								onChange: (e) => setSearchQuery(e.target.value),
+								placeholder: "Name or roll number...",
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 block",
+								children: "Day Status Filter"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+								value: statusFilter,
+								onChange: (e) => setStatusFilter(e.target.value),
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "ALL",
+										children: [
+											"All Days (",
+											summary.daysInMonth,
+											" Days)"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Present",
+										children: [
+											"Present (",
+											summary.totalPresentDays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Absent",
+										children: [
+											"Absent (",
+											summary.totalAbsentDays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Sunday",
+										children: [
+											"Sundays (",
+											summary.totalSundays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Holiday",
+										children: [
+											"Holidays (",
+											summary.totalHolidays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Not Marked",
+										children: [
+											"Not Marked (",
+											summary.totalNotMarkedDays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Leave",
+										children: [
+											"Leave (",
+											summary.totalLeaveDays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Half-Day",
+										children: [
+											"Half-Day (",
+											summary.totalHalfDays,
+											")"
+										]
+									})
+								]
+							})]
+						})
+					]
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3.5 h-3.5 text-[#1e3a8a]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Month & Year" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "month",
+								value: selectedMonth,
+								onChange: (e) => setMonth(e.target.value),
+								"aria-label": "Select attendance month and year",
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+							})]
+						}),
+						!isLockedPerson && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "w-3.5 h-3.5 text-[#1e3a8a]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Search Teacher / ID" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "search",
+								value: searchQuery,
+								onChange: (e) => setSearchQuery(e.target.value),
+								placeholder: "Name, ID, department...",
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+							})]
+						}),
+						!isLockedPerson && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(User, { className: "w-3.5 h-3.5 text-[#1e3a8a]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Select Teacher" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+								value: activeTeacher?.id || "",
+								onChange: (e) => setSelectedPersonId(e.target.value),
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+								children: filteredTeachers.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+									value: t.id,
+									children: [
+										t.name,
+										" (",
+										t.id,
+										" · ",
+										t.subject,
+										")"
+									]
+								}, t.id))
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 block",
+								children: "Day Status Filter"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+								value: statusFilter,
+								onChange: (e) => setStatusFilter(e.target.value),
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "ALL",
+										children: [
+											"All Days (",
+											summary.daysInMonth,
+											" Days)"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Present",
+										children: [
+											"Present (",
+											summary.totalPresentDays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Absent",
+										children: [
+											"Absent (",
+											summary.totalAbsentDays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Sunday",
+										children: [
+											"Sundays (",
+											summary.totalSundays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Holiday",
+										children: [
+											"Holidays (",
+											summary.totalHolidays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Not Marked",
+										children: [
+											"Not Marked (",
+											summary.totalNotMarkedDays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Leave",
+										children: [
+											"Leave (",
+											summary.totalLeaveDays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "Half-Day",
+										children: [
+											"Half-Day (",
+											summary.totalHalfDays,
+											")"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: "On Duty",
+										children: [
+											"On Duty (",
+											summary.totalOnDutyDays,
+											")"
+										]
+									})
+								]
+							})]
+						})
+					]
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-3.5 min-w-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+								src: personAvatar,
+								alt: personName,
+								referrerPolicy: "no-referrer",
+								className: "w-14 h-14 rounded-2xl object-cover border border-slate-200 bg-slate-50 shrink-0"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "min-w-0 space-y-0.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+									className: "text-base sm:text-lg font-bold text-slate-900 truncate",
+									children: personName
+								}), mode === "student" && activeStudent ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "text-xs text-slate-600 truncate",
+									children: [
+										"Roll Number: ",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "font-mono font-semibold text-slate-900",
+											children: ["#", activeStudent.rollNo]
+										}),
+										" · ",
+										"ID: ",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-mono text-slate-700",
+											children: activeStudent.id
+										}),
+										" · ",
+										"Class & Section: ",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-semibold text-slate-900",
+											children: activeStudent.classSec
+										})
+									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "text-xs text-slate-500",
+									children: [
+										"Selected Month & Year: ",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-semibold text-[#1e3a8a]",
+											children: summary.monthLabel
+										}),
+										" · ",
+										summary.daysInMonth,
+										" Calendar Days"
+									]
+								})] }) : activeTeacher && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "text-xs text-slate-600 truncate",
+									children: [
+										"Teacher ID: ",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-mono font-semibold text-slate-900",
+											children: activeTeacher.id
+										}),
+										" · ",
+										"Department: ",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-semibold text-slate-900",
+											children: activeTeacher.subject
+										}),
+										" · ",
+										"Designation: ",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-semibold text-slate-900",
+											children: activeTeacher.designation
+										})
+									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: "text-xs text-slate-500",
+									children: [
+										"Selected Month & Year: ",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-semibold text-[#1e3a8a]",
+											children: summary.monthLabel
+										}),
+										" · ",
+										summary.daysInMonth,
+										" Calendar Days"
+									]
+								})] })]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center gap-2 shrink-0",
+							children: [
+								mode === "student" && canEdit && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									disabled: isSyncingMonthDb,
+									onClick: async () => {
+										setIsSyncingMonthDb(true);
+										const targetIds = filteredStudents.length > 0 ? filteredStudents.map((s) => s.id) : activeStudent ? [activeStudent.id] : [];
+										await syncStudentMonthlyDatabase(selectedMonth, targetIds);
+										setIsSyncingMonthDb(false);
+									},
+									className: "min-h-[40px] px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 transition-all",
+									title: "Save Day 1 to Day 30/31 daily records (including Sundays and Holidays) into the Student Attendance Database",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Database, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: isSyncingMonthDb ? "Saving..." : "Save Month DB" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: handleExportExcel,
+									className: "min-h-[40px] px-3.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 transition-all",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Export Excel" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: handleExportPDF,
+									className: "min-h-[40px] px-3.5 rounded-xl bg-[#1e3a8a] hover:bg-[#1e40af] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 transition-all",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Export PDF" })]
+								})
+							]
+						})]
+					}),
+					mode === "student" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-slate-50 border border-slate-200/80",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-slate-500 block",
+									children: "Calendar Days"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-slate-900 font-mono tabular-nums mt-1 block",
+									children: summary.daysInMonth
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-slate-100 border border-slate-200",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-slate-700 block",
+									children: "Total Sundays"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-slate-800 font-mono tabular-nums mt-1 block",
+									children: summary.totalSundays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-amber-50/70 border border-amber-200/80",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-amber-900 block",
+									children: "Total Holidays"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-amber-900 font-mono tabular-nums mt-1 block",
+									children: summary.totalHolidays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-slate-50 border border-slate-200/80",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-slate-600 block",
+									children: "Working Days"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-slate-900 font-mono tabular-nums mt-1 block",
+									children: summary.totalWorkingDays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-emerald-800 block",
+									children: "Present Days"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-emerald-800 font-mono tabular-nums mt-1 block",
+									children: summary.totalPresentDays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-red-50/70 border border-red-200/80",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-red-800 block",
+									children: "Absent Days"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-red-800 font-mono tabular-nums mt-1 block",
+									children: summary.totalAbsentDays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-blue-50/80 border border-blue-200/80 col-span-2 sm:col-span-2 lg:col-span-1",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[11px] font-medium text-[#1e3a8a] block",
+										children: "Attendance %"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-xl font-bold text-[#1e3a8a] font-mono tabular-nums mt-1 block",
+										children: [summary.attendancePercentage, "%"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-[10px] text-slate-600 tabular-nums",
+										children: [
+											summary.totalPresentDays,
+											" / ",
+											summary.totalWorkingDays,
+											" working days"
+										]
+									})
+								]
+							})
+						]
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 sm:gap-3",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-slate-50 border border-slate-200/80",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-slate-500 block",
+									children: "Total Working Days"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-slate-900 font-mono tabular-nums mt-1 block",
+									children: summary.totalWorkingDays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[11px] font-medium text-emerald-800 block",
+										children: "Total Present Days"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-xl font-bold text-emerald-800 font-mono tabular-nums mt-1 block",
+										children: summary.totalPresentDays + summary.totalOnDutyDays
+									}),
+									summary.totalOnDutyDays > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-[10px] text-emerald-700 tabular-nums",
+										children: [
+											"incl. ",
+											summary.totalOnDutyDays,
+											" On Duty"
+										]
+									})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-red-50/70 border border-red-200/80",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-red-800 block",
+									children: "Total Absent Days"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-red-800 font-mono tabular-nums mt-1 block",
+									children: summary.totalAbsentDays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-slate-100 border border-slate-200",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-slate-700 block",
+									children: "Sundays"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-slate-800 font-mono tabular-nums mt-1 block",
+									children: summary.totalSundays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-amber-50/70 border border-amber-200/80",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-medium text-amber-900 block",
+									children: "Official Holidays"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xl font-bold text-amber-900 font-mono tabular-nums mt-1 block",
+									children: summary.totalHolidays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 rounded-xl bg-blue-50/80 border border-blue-200/80",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[11px] font-medium text-[#1e3a8a] block",
+										children: "Attendance %"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-xl font-bold text-[#1e3a8a] font-mono tabular-nums mt-1 block",
+										children: [summary.attendancePercentage, "%"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-[10px] text-slate-600 tabular-nums",
+										children: [
+											summary.markedDays,
+											" of ",
+											summary.totalWorkingDays,
+											" days marked"
+										]
+									})
+								]
+							})
+						]
+					}),
+					(() => {
+						const presentList = summary.rows.filter((r) => r.status === "Present" || r.status === "On Duty" || r.status === "Half-Day");
+						const absentList = summary.rows.filter((r) => r.status === "Absent");
+						const sundayList = summary.rows.filter((r) => r.status === "Sunday");
+						const holidayList = summary.rows.filter((r) => r.status === "Holiday");
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-3 rounded-xl bg-emerald-50/50 border border-emerald-200/70 space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-semibold text-emerald-900 block",
+										children: [
+											"Present Dates (",
+											presentList.length,
+											")"
+										]
+									}), presentList.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex flex-wrap gap-1.5",
+										children: presentList.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-800 font-mono tabular-nums text-[11px]",
+											children: [
+												r.dayNumber,
+												" (",
+												r.shortDayName,
+												")"
+											]
+										}, r.dateStr))
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-slate-500",
+										children: [
+											"No present dates marked in ",
+											summary.monthLabel,
+											"."
+										]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-3 rounded-xl bg-red-50/50 border border-red-200/70 space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-semibold text-red-900 block",
+										children: [
+											"Absent Dates (",
+											absentList.length,
+											")"
+										]
+									}), absentList.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex flex-wrap gap-1.5",
+										children: absentList.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "px-2 py-0.5 rounded-md bg-white border border-red-200 text-red-800 font-mono tabular-nums text-[11px]",
+											children: [
+												r.dayNumber,
+												" (",
+												r.shortDayName,
+												")"
+											]
+										}, r.dateStr))
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-slate-500",
+										children: [
+											"Zero absent dates recorded in ",
+											summary.monthLabel,
+											"."
+										]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-semibold text-slate-800 block",
+										children: [
+											"Sundays (",
+											sundayList.length,
+											")"
+										]
+									}), sundayList.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex flex-wrap gap-1.5",
+										children: sundayList.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-700 font-mono tabular-nums text-[11px]",
+											children: [
+												r.dayNumber,
+												" (",
+												r.dateStr,
+												")"
+											]
+										}, r.dateStr))
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-slate-500",
+										children: "All Sundays configured as working days."
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "p-3 rounded-xl bg-amber-50/50 border border-amber-200/70 space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-semibold text-amber-900 block",
+										children: [
+											"Official Holidays (",
+											holidayList.length,
+											")"
+										]
+									}), holidayList.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex flex-wrap gap-1.5",
+										children: holidayList.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "px-2 py-0.5 rounded-md bg-white border border-amber-200 text-amber-900 text-[11px]",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "font-mono tabular-nums font-semibold",
+													children: r.dayNumber
+												}),
+												" ",
+												"· ",
+												r.holidayTitle || "Official Holiday"
+											]
+										}, r.dateStr))
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-slate-500",
+										children: [
+											"No official holidays in ",
+											summary.monthLabel,
+											"."
+										]
+									})]
+								})
+							]
+						});
+					})()
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "bg-white rounded-2xl border border-slate-200 overflow-hidden",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
+						className: "text-sm font-bold text-slate-900",
+						children: [
+							"Complete ",
+							summary.daysInMonth,
+							"-Day Attendance Register (",
+							summary.monthLabel,
+							")"
+						]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "text-xs text-slate-500",
+						children: "Sundays and official calendar holidays are excluded from working days unless configured as a working day."
+					})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "text-xs font-mono tabular-nums text-slate-600",
+						children: [
+							"Showing ",
+							visibleRows.length,
+							" of ",
+							summary.daysInMonth,
+							" days"
+						]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "responsive-table-container",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+						className: "w-full text-left border-collapse text-xs sm:text-sm min-w-[540px]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+							className: "bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-600",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-4 w-28",
+									children: "Date"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3 w-32",
+									children: "Day"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Attendance Status"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Recorded Info"
+								}),
+								(canEdit || canToggleWorkingDay) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-4 text-right whitespace-nowrap",
+									children: "Update"
+								})
+							]
+						}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", {
+							className: "divide-y divide-slate-100",
+							children: visibleRows.map((row) => {
+								const style = STATUS_STYLES[row.status];
+								const isOffDay = row.status === "Sunday" || row.status === "Holiday";
+								const isToday = row.dateStr === todayDateStr;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+									className: `${style.rowTint} ${isToday ? "ring-1 ring-inset ring-[#1e3a8a]/30" : ""} hover:bg-slate-50/80 transition-colors`,
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+											className: "py-2.5 px-4 font-mono tabular-nums whitespace-nowrap",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "font-bold text-slate-900 mr-1.5",
+												children: row.dayNumber
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "text-[11px] text-slate-500",
+												children: [
+													"(",
+													row.dateStr,
+													")"
+												]
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+											className: "py-2.5 px-3 font-medium text-slate-800 whitespace-nowrap",
+											children: [row.dayName, isToday && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "ml-1.5 text-[10px] font-semibold text-[#1e3a8a]",
+												children: "· Today"
+											})]
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+											className: "py-2.5 px-3",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "flex flex-wrap items-center gap-2",
+												children: [
+													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+														className: `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-semibold whitespace-nowrap ${style.badgeClass}`,
+														children: [style.icon, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: row.status })]
+													}),
+													row.holidayTitle && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+														className: "text-xs text-slate-600",
+														children: row.holidayTitle
+													}),
+													row.isWorkingOverride && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+														className: "text-[11px] font-medium text-[#1e3a8a]",
+														children: "Configured as Working Day"
+													})
+												]
+											})
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+											className: "py-2.5 px-3 text-xs text-slate-500",
+											children: row.updatedBy ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "block truncate max-w-[220px]",
+												title: `${row.updatedBy} · ${row.updatedAt || ""}`,
+												children: [
+													"By ",
+													row.updatedBy,
+													row.updatedAt ? ` · ${row.updatedAt}` : ""
+												]
+											}) : isOffDay ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "text-slate-400",
+												children: "Calendar Non-Working Day"
+											}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "text-slate-400",
+												children: "—"
+											})
+										}),
+										(canEdit || canToggleWorkingDay) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+											className: "py-2 px-4 text-right whitespace-nowrap",
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												className: "inline-flex items-center justify-end gap-1",
+												children: [canEdit && !isOffDay && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(import_jsx_runtime.Fragment, { children: (mode === "student" ? [
+													"P",
+													"A",
+													"L",
+													"HD"
+												] : [
+													"P",
+													"A",
+													"OD",
+													"HD",
+													"L"
+												]).map((code) => {
+													const isActive = row.rawCode === code;
+													return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+														type: "button",
+														onClick: () => mode === "student" ? handleMarkStudentDay(row, code) : handleMarkTeacherDay(row, code),
+														className: `min-h-[34px] min-w-[34px] px-2 rounded-lg text-[11px] font-bold transition-all active:scale-95 ${isActive ? code === "P" ? "bg-emerald-700 text-white" : code === "A" ? "bg-red-700 text-white" : "bg-[#1e3a8a] text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-700"}`,
+														title: `Mark ${code} on ${row.dateStr}`,
+														children: code
+													}, code);
+												}) }), canToggleWorkingDay && (row.isSunday || row.isOfficialHoliday || row.isWorkingOverride) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+													type: "button",
+													onClick: () => handleToggleWorkingDay(row),
+													className: "min-h-[34px] px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold whitespace-nowrap shrink-0",
+													children: row.isWorkingOverride ? "Restore Holiday" : "Set Working Day"
+												})]
+											})
+										})
+									]
+								}, row.dateStr);
+							})
+						})]
+					})
+				})]
+			})
+		]
+	});
+};
+//#endregion
+//#region src/components/MonthlyAbsentDashboardPanel.tsx
+var MonthlyAbsentDashboardPanel = ({ mode = "full", lockedStudentId, lockedTeacherId, showSummarySection = true, defaultMonth }) => {
+	const { students, teachers, classes, institution, todayDateStr, studentAttendanceHistory, studentAttendanceAudit, studentAttendanceLogs, facultyAttendanceLogs, calendarEvents, workingDayOverrides, updateStudentAttendance, recordFacultyAttendance, permissions, userRole, loggedInUser, showToast } = useApp();
+	const isReadOnlyPortal = permissions.readOnly;
+	const canViewTeachers = !isReadOnlyPortal && mode !== "student-only";
+	const canViewStudents = mode !== "teacher-only";
+	const canEditStudents = permissions.canManageAttendance && !isReadOnlyPortal;
+	const canEditTeachers = permissions.canManageFaculty && !isReadOnlyPortal;
+	const isTeacherSelfOnly = userRole === "Teacher / Faculty" && !permissions.canManageFaculty;
+	const effectiveLockedStudentId = (0, import_react.useMemo)(() => {
+		if (lockedStudentId) return lockedStudentId;
+		if (!isReadOnlyPortal) return void 0;
+		const q = (loggedInUser || "").trim().toLowerCase();
+		const digits = q.replace(/\D/g, "");
+		return students.find((s) => s.name.toLowerCase().includes(q) || (s.parentEmail || "").toLowerCase() === q || digits && (s.parentPhone || "").replace(/\D/g, "").includes(digits) || s.rollNo.toLowerCase() === q)?.id || students[0]?.id;
+	}, [
+		lockedStudentId,
+		isReadOnlyPortal,
+		loggedInUser,
+		students
+	]);
+	const effectiveLockedTeacherId = (0, import_react.useMemo)(() => {
+		if (lockedTeacherId) return lockedTeacherId;
+		if (!isTeacherSelfOnly) return void 0;
+		const q = (loggedInUser || "").trim().toLowerCase();
+		const digits = q.replace(/\D/g, "");
+		return teachers.find((t) => t.email.toLowerCase() === q || t.name.toLowerCase().includes(q) || t.id.toLowerCase() === q || digits && (t.phone || "").replace(/\D/g, "").includes(digits))?.id || teachers[0]?.id;
+	}, [
+		lockedTeacherId,
+		isTeacherSelfOnly,
+		loggedInUser,
+		teachers
+	]);
+	const [selectedMonth, setSelectedMonth] = (0, import_react.useState)(defaultMonth || getCurrentMonthValue);
+	const [dateFilter, setDateFilter] = (0, import_react.useState)("");
+	const [studentNameQuery, setStudentNameQuery] = (0, import_react.useState)("");
+	const [teacherNameQuery, setTeacherNameQuery] = (0, import_react.useState)("");
+	const [classFilter, setClassFilter] = (0, import_react.useState)("ALL");
+	const [sectionFilter, setSectionFilter] = (0, import_react.useState)("ALL");
+	const handleDateFilterChange = (val) => {
+		setDateFilter(val);
+		if (val && val.length >= 7) setSelectedMonth(val.slice(0, 7));
+	};
+	const availableClasses = (0, import_react.useMemo)(() => {
+		const set = /* @__PURE__ */ new Set();
+		classes.forEach((c) => {
+			const parsed = parseClassAndSection(c.name);
+			if (parsed.className && parsed.className !== "—") set.add(parsed.className);
+		});
+		students.forEach((s) => {
+			const parsed = parseClassAndSection(s.classSec);
+			if (parsed.className && parsed.className !== "—") set.add(parsed.className);
+		});
+		return Array.from(set);
+	}, [classes, students]);
+	const availableSections = (0, import_react.useMemo)(() => {
+		const set = /* @__PURE__ */ new Set();
+		classes.forEach((c) => {
+			if (c.section) set.add(c.section.toUpperCase());
+			const parsed = parseClassAndSection(c.name);
+			if (parsed.section && parsed.section !== "—") set.add(parsed.section);
+		});
+		students.forEach((s) => {
+			const parsed = parseClassAndSection(s.classSec);
+			if (parsed.section && parsed.section !== "—") set.add(parsed.section);
+		});
+		return Array.from(set);
+	}, [classes, students]);
+	const computed = (0, import_react.useMemo)(() => buildMonthlyAbsentAndSummaryData({
+		monthValue: selectedMonth,
+		students,
+		teachers,
+		studentAttendanceHistory,
+		studentAttendanceAudit,
+		studentAttendanceLogs,
+		facultyAttendanceLogs,
+		calendarEvents,
+		workingDayOverrides,
+		todayDateStr,
+		lockedStudentId: effectiveLockedStudentId,
+		lockedTeacherId: effectiveLockedTeacherId
+	}), [
+		selectedMonth,
+		students,
+		teachers,
+		studentAttendanceHistory,
+		studentAttendanceAudit,
+		studentAttendanceLogs,
+		facultyAttendanceLogs,
+		calendarEvents,
+		workingDayOverrides,
+		todayDateStr,
+		effectiveLockedStudentId,
+		effectiveLockedTeacherId
+	]);
+	const filteredAbsentStudents = (0, import_react.useMemo)(() => {
+		if (!canViewStudents) return [];
+		const sq = studentNameQuery.trim().toLowerCase();
+		return computed.absentStudents.filter((rec) => {
+			if (dateFilter && rec.absentDate !== dateFilter) return false;
+			if (!effectiveLockedStudentId) {
+				if (classFilter !== "ALL" && rec.className.toLowerCase() !== classFilter.toLowerCase()) return false;
+				if (sectionFilter !== "ALL" && rec.section.toUpperCase() !== sectionFilter.toUpperCase()) return false;
+				if (sq && !rec.studentName.toLowerCase().includes(sq) && !rec.rollNo.toLowerCase().includes(sq)) return false;
+			}
+			return true;
+		});
+	}, [
+		canViewStudents,
+		computed.absentStudents,
+		dateFilter,
+		effectiveLockedStudentId,
+		classFilter,
+		sectionFilter,
+		studentNameQuery
+	]);
+	const filteredAbsentTeachers = (0, import_react.useMemo)(() => {
+		if (!canViewTeachers) return [];
+		const tq = teacherNameQuery.trim().toLowerCase();
+		return computed.absentTeachers.filter((rec) => {
+			if (dateFilter && rec.absentDate !== dateFilter) return false;
+			if (!effectiveLockedTeacherId && tq && !rec.teacherName.toLowerCase().includes(tq) && !rec.teacherId.toLowerCase().includes(tq) && !rec.department.toLowerCase().includes(tq)) return false;
+			return true;
+		});
+	}, [
+		canViewTeachers,
+		computed.absentTeachers,
+		dateFilter,
+		effectiveLockedTeacherId,
+		teacherNameQuery
+	]);
+	const displayStats = (0, import_react.useMemo)(() => {
+		const ov = computed.overview;
+		if (dateFilter) return {
+			presentStudents: computed.presentStudentsOnDate(dateFilter),
+			absentStudents: computed.absentStudentsOnDate(dateFilter),
+			presentTeachers: computed.presentTeachersOnDate(dateFilter),
+			absentTeachers: computed.absentTeachersOnDate(dateFilter),
+			isDateScoped: true
+		};
+		return {
+			presentStudents: ov.presentStudentsCount,
+			absentStudents: ov.absentStudentsCount,
+			presentTeachers: ov.presentTeachersCount,
+			absentTeachers: ov.absentTeachersCount,
+			isDateScoped: false
+		};
+	}, [computed, dateFilter]);
+	const handleExportExcel = () => {
+		const file = exportAbsentRecordsExcel({
+			monthLabel: computed.overview.monthLabel,
+			monthValue: computed.overview.monthValue,
+			absentStudents: canViewStudents ? filteredAbsentStudents : void 0,
+			absentTeachers: canViewTeachers ? filteredAbsentTeachers : void 0
+		});
+		showToast(`Exported Excel: ${file}`);
+	};
+	const handleExportPDF = () => {
+		const file = exportAbsentRecordsPDF({
+			monthLabel: computed.overview.monthLabel,
+			monthValue: computed.overview.monthValue,
+			institution,
+			absentStudents: canViewStudents ? filteredAbsentStudents : void 0,
+			absentTeachers: canViewTeachers ? filteredAbsentTeachers : void 0
+		});
+		showToast(`Exported PDF: ${file}`);
+	};
+	const ov = computed.overview;
+	const hasActiveFilters = Boolean(dateFilter || studentNameQuery || teacherNameQuery || classFilter !== "ALL" || sectionFilter !== "ALL");
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "space-y-4 text-left",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-3",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center justify-between gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Funnel, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
+							className: "text-sm font-bold text-slate-900",
+							children: [
+								"Absent Records Filter & Monthly Overview (",
+								ov.monthLabel,
+								")"
+							]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-wrap items-center gap-2",
+						children: [
+							hasActiveFilters && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => {
+									setDateFilter("");
+									setStudentNameQuery("");
+									setTeacherNameQuery("");
+									setClassFilter("ALL");
+									setSectionFilter("ALL");
+								},
+								className: "min-h-[36px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Reset Filters" })]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: handleExportExcel,
+								className: "min-h-[38px] px-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Export Excel" })]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: handleExportPDF,
+								className: "min-h-[38px] px-3 rounded-xl bg-[#1e3a8a] hover:bg-[#1e40af] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Export PDF" })]
+							})
+						]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2.5",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3.5 h-3.5 text-[#1e3a8a]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Month" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "month",
+								value: selectedMonth,
+								onChange: (e) => {
+									const next = e.target.value || getCurrentMonthValue();
+									setSelectedMonth(next);
+									if (dateFilter && !dateFilter.startsWith(next)) setDateFilter("");
+								},
+								"aria-label": "Filter absent list by month",
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 block",
+								children: "Specific Date"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "date",
+								value: dateFilter,
+								onChange: (e) => handleDateFilterChange(e.target.value),
+								"aria-label": "Filter absent list by exact date",
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+							})]
+						}),
+						canViewStudents && !effectiveLockedStudentId && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "w-3.5 h-3.5 text-[#1e3a8a]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Student Name" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "search",
+								value: studentNameQuery,
+								onChange: (e) => setStudentNameQuery(e.target.value),
+								placeholder: "Search student or roll...",
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+							})]
+						}),
+						canViewStudents && !effectiveLockedStudentId && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 block",
+								children: "Class"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+								value: classFilter,
+								onChange: (e) => setClassFilter(e.target.value),
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: "ALL",
+									children: "All Classes"
+								}), availableClasses.map((cls) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: cls,
+									children: cls
+								}, cls))]
+							})]
+						}),
+						canViewStudents && !effectiveLockedStudentId && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 block",
+								children: "Section"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+								value: sectionFilter,
+								onChange: (e) => setSectionFilter(e.target.value),
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+									value: "ALL",
+									children: "All Sections"
+								}), availableSections.map((sec) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+									value: sec,
+									children: ["Section ", sec]
+								}, sec))]
+							})]
+						}),
+						canViewTeachers && !effectiveLockedTeacherId && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "space-y-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
+								className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "w-3.5 h-3.5 text-[#007d55]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Teacher Name" })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "search",
+								value: teacherNameQuery,
+								onChange: (e) => setTeacherNameQuery(e.target.value),
+								placeholder: "Search teacher or ID...",
+								className: "w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#007d55]/25"
+							})]
+						})
+					]
+				})]
+			}),
+			showSummarySection && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "space-y-2.5",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex items-center justify-between px-1",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
+						className: "text-sm font-bold text-slate-900",
+						children: [
+							"Monthly Attendance Summary — ",
+							ov.monthLabel,
+							displayStats.isDateScoped ? ` (Date: ${dateFilter})` : ""
+						]
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5",
+					children: [
+						canViewStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "bg-white rounded-2xl border border-emerald-200/80 p-3.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between text-[11px] font-semibold text-emerald-800",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: effectiveLockedStudentId ? "Present Days" : "Present Students" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, { className: "w-4 h-4 text-emerald-600 shrink-0" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 text-xl font-bold font-mono tabular-nums text-emerald-800",
+									children: effectiveLockedStudentId ? ov.presentStudentDays : displayStats.presentStudents
+								}),
+								!effectiveLockedStudentId && !displayStats.isDateScoped && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-[10px] text-slate-500 tabular-nums",
+									children: [ov.presentStudentDays, " present marks"]
+								})
+							]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "bg-white rounded-2xl border border-red-200/80 p-3.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between text-[11px] font-semibold text-red-800",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: effectiveLockedStudentId ? "Absent Days" : "Absent Students" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserX, { className: "w-4 h-4 text-red-600 shrink-0" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 text-xl font-bold font-mono tabular-nums text-red-800",
+									children: effectiveLockedStudentId ? ov.absentStudentDays : displayStats.absentStudents
+								}),
+								!effectiveLockedStudentId && !displayStats.isDateScoped && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-[10px] text-slate-500 tabular-nums",
+									children: [ov.absentStudentDays, " absent marks"]
+								})
+							]
+						})] }),
+						canViewTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "bg-white rounded-2xl border border-emerald-200/80 p-3.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between text-[11px] font-semibold text-emerald-800",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: effectiveLockedTeacherId ? "Your Present Days" : "Present Teachers" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-4 h-4 text-emerald-600 shrink-0" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 text-xl font-bold font-mono tabular-nums text-emerald-800",
+									children: effectiveLockedTeacherId ? ov.presentTeacherDays : displayStats.presentTeachers
+								}),
+								!effectiveLockedTeacherId && !displayStats.isDateScoped && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-[10px] text-slate-500 tabular-nums",
+									children: [ov.presentTeacherDays, " present marks"]
+								})
+							]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "bg-white rounded-2xl border border-rose-200/80 p-3.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between text-[11px] font-semibold text-rose-800",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: effectiveLockedTeacherId ? "Your Absent Days" : "Absent Teachers" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserX, { className: "w-4 h-4 text-rose-600 shrink-0" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 text-xl font-bold font-mono tabular-nums text-rose-800",
+									children: effectiveLockedTeacherId ? ov.absentTeacherDays : displayStats.absentTeachers
+								}),
+								!effectiveLockedTeacherId && !displayStats.isDateScoped && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-[10px] text-slate-500 tabular-nums",
+									children: [ov.absentTeacherDays, " absent marks"]
+								})
+							]
+						})] }),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "bg-white rounded-2xl border border-slate-200 p-3.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between text-[11px] font-semibold text-slate-600",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Total Sundays" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "w-4 h-4 text-amber-600 shrink-0" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 text-xl font-bold font-mono tabular-nums text-slate-900",
+									children: ov.totalSundays
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[10px] text-slate-500",
+									children: "Calendar Sundays"
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "bg-white rounded-2xl border border-amber-200/80 p-3.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between text-[11px] font-semibold text-amber-900",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Total Holidays" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "w-4 h-4 text-amber-600 shrink-0" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 text-xl font-bold font-mono tabular-nums text-amber-900",
+									children: ov.totalHolidays
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[10px] text-slate-500",
+									children: "Official Holidays"
+								})
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "bg-white rounded-2xl border border-blue-200/80 p-3.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between text-[11px] font-semibold text-[#1e3a8a]",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Total Working Days" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Briefcase, { className: "w-4 h-4 text-[#1e3a8a] shrink-0" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "mt-1.5 text-xl font-bold font-mono tabular-nums text-[#1e3a8a]",
+									children: ov.totalWorkingDays
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[10px] text-slate-500",
+									children: "Excluding off days"
+								})
+							]
+						})
+					]
+				})]
+			}),
+			canViewStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "bg-white rounded-2xl border border-slate-200 overflow-hidden",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "px-4 py-3 border-b border-slate-200 bg-red-50/40 flex flex-wrap items-center justify-between gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserX, { className: "w-4 h-4 text-red-700 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
+							className: "text-sm font-bold text-slate-900",
+							children: [
+								"Student Absent List (",
+								ov.monthLabel,
+								")"
+							]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs text-slate-500",
+							children: effectiveLockedStudentId ? "Showing absent dates for your linked student profile only (view-only)." : "All students marked Absent in the selected month with total absent days."
+						})] })]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "text-xs font-mono font-bold tabular-nums text-red-800 bg-red-100/80 px-2.5 py-1 rounded-lg",
+						children: [
+							filteredAbsentStudents.length,
+							" absent ",
+							filteredAbsentStudents.length === 1 ? "record" : "records"
+						]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "responsive-table-container",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+						className: "w-full text-left border-collapse text-xs sm:text-sm min-w-[680px]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+							className: "bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-600",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-4",
+									children: "Student Name"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Roll Number"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Class"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Section"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Absent Date"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Day Name"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3 text-right",
+									children: "Total Absent Days"
+								}),
+								canEditStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-4 text-right",
+									children: "Update Status"
+								})
+							]
+						}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tbody", {
+							className: "divide-y divide-slate-100",
+							children: [filteredAbsentStudents.map((rec) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+								className: "hover:bg-red-50/20 transition-colors",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-4 font-semibold text-slate-900 whitespace-nowrap",
+										children: rec.studentName
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+										className: "py-2.5 px-3 font-mono font-semibold text-[#1e3a8a] tabular-nums whitespace-nowrap",
+										children: ["#", rec.rollNo]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-3 text-slate-700 whitespace-nowrap",
+										children: rec.className
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-3 text-slate-700 font-medium whitespace-nowrap",
+										children: rec.section
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-3 font-mono tabular-nums text-red-800 font-semibold whitespace-nowrap",
+										children: rec.absentDate
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-3 text-slate-700 whitespace-nowrap",
+										children: rec.dayName
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+										className: "py-2.5 px-3 text-right font-mono tabular-nums font-bold text-red-700 whitespace-nowrap",
+										children: [
+											rec.totalAbsentDays,
+											" ",
+											rec.totalAbsentDays === 1 ? "day" : "days"
+										]
+									}),
+									canEditStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2 px-4 text-right whitespace-nowrap",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "inline-flex items-center gap-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => updateStudentAttendance(rec.studentId, "P", rec.absentDate),
+												className: "min-h-[32px] px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold active:scale-95 transition-all",
+												title: `Mark ${rec.studentName} Present on ${rec.absentDate}`,
+												children: "Mark Present"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => updateStudentAttendance(rec.studentId, "L", rec.absentDate),
+												className: "min-h-[32px] px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold",
+												title: `Change ${rec.studentName} to Leave on ${rec.absentDate}`,
+												children: "Leave"
+											})]
+										})
+									})
+								]
+							}, `${rec.studentId}-${rec.absentDate}`)), filteredAbsentStudents.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+								colSpan: canEditStudents ? 8 : 7,
+								className: "py-8 px-4 text-center text-xs text-slate-500",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "w-5 h-5 text-emerald-600 mx-auto mb-1.5" }),
+									"No absent student records found for ",
+									dateFilter || ov.monthLabel,
+									"."
+								]
+							}) })]
+						})]
+					})
+				})]
+			}),
+			canViewTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
+				className: "bg-white rounded-2xl border border-slate-200 overflow-hidden",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "px-4 py-3 border-b border-slate-200 bg-amber-50/45 flex flex-wrap items-center justify-between gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserX, { className: "w-4 h-4 text-amber-800 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
+							className: "text-sm font-bold text-slate-900",
+							children: [
+								"Teacher Absent List (",
+								ov.monthLabel,
+								")"
+							]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs text-slate-500",
+							children: isTeacherSelfOnly ? "Showing your own teacher absent records in view-only mode." : "All teachers marked Absent in the selected month with total absent days."
+						})] })]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2",
+						children: [!canEditTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "inline-flex items-center gap-1 text-[11px] font-semibold text-amber-900 bg-amber-100 px-2.5 py-1 rounded-lg",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-3 h-3" }), "Read-Only"]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "text-xs font-mono font-bold tabular-nums text-amber-900 bg-amber-100/80 px-2.5 py-1 rounded-lg",
+							children: [
+								filteredAbsentTeachers.length,
+								" absent ",
+								filteredAbsentTeachers.length === 1 ? "record" : "records"
+							]
+						})]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "responsive-table-container",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+						className: "w-full text-left border-collapse text-xs sm:text-sm min-w-[640px]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+							className: "bg-slate-50 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-600",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-4",
+									children: "Teacher Name"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Teacher ID"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Department"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Absent Date"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3",
+									children: "Day Name"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-3 text-right",
+									children: "Total Absent Days"
+								}),
+								canEditTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "py-3 px-4 text-right",
+									children: "Update Status"
+								})
+							]
+						}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tbody", {
+							className: "divide-y divide-slate-100",
+							children: [filteredAbsentTeachers.map((rec) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+								className: "hover:bg-amber-50/25 transition-colors",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-4 font-semibold text-slate-900 whitespace-nowrap",
+										children: rec.teacherName
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-3 font-mono font-semibold text-[#1e3a8a] whitespace-nowrap",
+										children: rec.teacherId
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-3 text-slate-700 whitespace-nowrap",
+										children: rec.department
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-3 font-mono tabular-nums text-red-800 font-semibold whitespace-nowrap",
+										children: rec.absentDate
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2.5 px-3 text-slate-700 whitespace-nowrap",
+										children: rec.dayName
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+										className: "py-2.5 px-3 text-right font-mono tabular-nums font-bold text-red-700 whitespace-nowrap",
+										children: [
+											rec.totalAbsentDays,
+											" ",
+											rec.totalAbsentDays === 1 ? "day" : "days"
+										]
+									}),
+									canEditTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "py-2 px-4 text-right whitespace-nowrap",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "inline-flex items-center gap-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => recordFacultyAttendance(rec.teacherId, "P", `Corrected from Absent to Present for ${rec.absentDate}`, true, `${loggedInUser || userRole} (${userRole})`, rec.absentDate),
+												className: "min-h-[32px] px-2.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold active:scale-95 transition-all",
+												title: `Mark ${rec.teacherName} Present on ${rec.absentDate}`,
+												children: "Mark Present"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => recordFacultyAttendance(rec.teacherId, "L", `Changed to Leave for ${rec.absentDate}`, true, `${loggedInUser || userRole} (${userRole})`, rec.absentDate),
+												className: "min-h-[32px] px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold",
+												title: `Change ${rec.teacherName} to Leave on ${rec.absentDate}`,
+												children: "Leave"
+											})]
+										})
+									})
+								]
+							}, `${rec.teacherId}-${rec.absentDate}`)), filteredAbsentTeachers.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+								colSpan: canEditTeachers ? 7 : 6,
+								className: "py-8 px-4 text-center text-xs text-slate-500",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "w-5 h-5 text-emerald-600 mx-auto mb-1.5" }),
+									"No absent teacher records found for ",
+									dateFilter || ov.monthLabel,
+									"."
+								]
+							}) })]
+						})]
+					})
+				})]
+			})
+		]
+	});
+};
+//#endregion
 //#region src/views/StudentParentDashboardView.tsx
 Chart.register(...registerables);
 function getGrade(pct) {
@@ -79635,13 +83513,6 @@ var StudentParentDashboardView = () => {
 		return parseFloat((marksRows.reduce((acc, row) => acc + row.weightedPct, 0) / marksRows.length).toFixed(1));
 	}, [marksRows]);
 	const overallStanding = getGrade(overallPct);
-	const recentAttendanceEntries = (0, import_react.useMemo)(() => {
-		if (!student) return [];
-		return Object.entries(studentAttendanceHistory).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 14).map(([date, map]) => ({
-			date,
-			status: map[student.id] || "—"
-		}));
-	}, [student, studentAttendanceHistory]);
 	const visibleNotices = (0, import_react.useMemo)(() => {
 		return notices.filter((n) => {
 			const aud = (n.targetAudience || "").toLowerCase();
@@ -80340,54 +84211,25 @@ var StudentParentDashboardView = () => {
 						]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "grid grid-cols-1 lg:grid-cols-3 gap-4",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "bg-white rounded-2xl border border-slate-200 p-4 sm:p-5",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-								className: "text-sm font-semibold text-slate-900 mb-3",
-								children: "Term Attendance Split"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "relative h-52",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", { ref: attendanceChartRef })
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-								className: "text-sm font-semibold text-slate-900",
-								children: "Recent Daily Log (View-Only)"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "responsive-table-container",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
-									className: "w-full text-left text-xs sm:text-sm border-collapse",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
-										className: "border-b border-slate-200 text-xs text-slate-500",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
-											className: "py-2.5 pr-4 font-medium",
-											children: "Date"
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
-											className: "py-2.5 pr-4 font-medium",
-											children: "Recorded Status"
-										})]
-									}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tbody", {
-										className: "divide-y divide-slate-100",
-										children: [recentAttendanceEntries.map((entry) => {
-											const info = statusMeta(entry.status);
-											return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-												className: "py-2.5 pr-4 font-mono tabular-nums text-slate-700",
-												children: entry.date
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
-												className: `py-2.5 pr-4 font-medium flex items-center gap-1.5 ${info.cls}`,
-												children: [info.icon, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: info.label })]
-											})] }, entry.date);
-										}), recentAttendanceEntries.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-											colSpan: 2,
-											className: "py-6 text-slate-500 text-center",
-											children: "No dated attendance records logged yet."
-										}) })]
-									})]
-								})
-							})]
+						className: "bg-white rounded-2xl border border-slate-200 p-4 sm:p-5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+							className: "text-sm font-semibold text-slate-900 mb-3",
+							children: "Overall Term Attendance Split"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "relative h-48 max-w-xs mx-auto",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", { ref: attendanceChartRef })
 						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Attendance30DayReport, {
+						mode: "student",
+						canEdit: false,
+						canToggleWorkingDay: false,
+						lockedStudentId: student.id
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyAbsentDashboardPanel, {
+						mode: "student-only",
+						lockedStudentId: student.id,
+						showSummarySection: true
 					})
 				]
 			}),
@@ -81208,7 +85050,7 @@ var StudentEditModal = ({ student, isOpen, onClose, isNew = false, defaultClassS
 					onClick: onClose,
 					className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 ml-2 active:scale-95",
 					type: "button",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 				})]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 				onSubmit: handleSubmit,
@@ -81666,7 +85508,7 @@ var ProfilePhotoModal = ({ isOpen, onClose, title, subtitle, personName, avatarU
 						onClick: onClose,
 						"aria-label": "Close photo options",
 						className: "w-8 h-8 rounded-full bg-[#f2f3ff] hover:bg-[#dae2fd] flex items-center justify-center text-[#737686] shrink-0 active:scale-95 transition-all",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -81732,112 +85574,98 @@ var ProfilePhotoModal = ({ isOpen, onClose, title, subtitle, personName, avatarU
 };
 //#endregion
 //#region src/components/MonthlyAttendanceReportModal.tsx
-var getCurrentMonthValue = () => {
-	const now = /* @__PURE__ */ new Date();
-	return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-};
-var formatMonthLabel = (monthValue) => {
-	const [y, m] = monthValue.split("-").map(Number);
-	if (!y || !m) return monthValue;
-	return new Date(y, m - 1, 1).toLocaleDateString("en-US", {
-		month: "long",
-		year: "numeric"
-	});
-};
 var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) => {
-	const { students, teachers, classes, institution, studentAttendanceHistory, facultyAttendanceLogs, saveAllData, exportFullDataBackup, lastSavedAt, showToast } = useApp();
+	const { students, teachers, classes, institution, todayDateStr, studentAttendanceHistory, studentAttendanceAudit, studentAttendanceLogs, facultyAttendanceLogs, calendarEvents, workingDayOverrides, saveAllData, exportFullDataBackup, lastSavedAt, showToast, permissions } = useApp();
 	const [selectedMonth, setSelectedMonth] = (0, import_react.useState)(getCurrentMonthValue);
 	const [scope, setScope] = (0, import_react.useState)(defaultScope);
 	const [classFilter, setClassFilter] = (0, import_react.useState)("ALL");
-	const monthLabel = (0, import_react.useMemo)(() => formatMonthLabel(selectedMonth), [selectedMonth]);
+	const monthLabel = (0, import_react.useMemo)(() => formatMonthYearLabel(selectedMonth), [selectedMonth]);
 	const studentRows = (0, import_react.useMemo)(() => {
-		const monthDates = Object.keys(studentAttendanceHistory).filter((d) => d.startsWith(selectedMonth));
 		return (classFilter === "ALL" ? students : students.filter((s) => s.classSec.toLowerCase().trim() === classFilter.toLowerCase().trim())).map((s) => {
-			let monthP = 0;
-			let monthA = 0;
-			let monthL = 0;
-			let monthHD = 0;
-			monthDates.forEach((dateStr) => {
-				const st = studentAttendanceHistory[dateStr]?.[s.id];
-				if (st === "P") monthP += 1;
-				else if (st === "A") monthA += 1;
-				else if (st === "L") monthL += 1;
-				else if (st === "HD") monthHD += 1;
+			const report = buildStudentMonthlyReport({
+				student: s,
+				monthValue: selectedMonth,
+				studentAttendanceHistory,
+				studentAttendanceAudit,
+				studentAttendanceLogs,
+				calendarEvents,
+				workingDayOverrides,
+				todayDateStr
 			});
-			const loggedDays = monthP + monthA + monthL + monthHD;
-			const monthPct = loggedDays > 0 ? parseFloat(((monthP + monthHD * .5) / loggedDays * 100).toFixed(1)) : s.attendancePct;
-			const standing = s.attendancePct < institution.defaulterThreshold ? "Below Limit" : "Good";
+			const standing = report.attendancePercentage < institution.defaulterThreshold ? "Below Limit" : "Good";
 			return {
 				id: s.id,
 				rollNo: s.rollNo,
 				name: s.name,
 				classSec: s.classSec,
-				monthP,
-				monthA,
-				monthL,
-				monthHD,
-				loggedDays,
-				monthPct,
-				totalPresent: s.totalPresent,
-				totalWorkingDays: s.totalWorkingDays,
-				overallPct: s.attendancePct,
+				workingDays: report.totalWorkingDays,
+				monthP: report.totalPresentDays,
+				monthA: report.totalAbsentDays,
+				monthL: report.totalLeaveDays,
+				monthHD: report.totalHalfDays,
+				sundaysHolidays: report.totalSundaysAndHolidays,
+				markedDays: report.markedDays,
+				monthPct: report.attendancePercentage,
 				standing
 			};
 		});
 	}, [
 		students,
 		studentAttendanceHistory,
+		studentAttendanceAudit,
+		studentAttendanceLogs,
+		calendarEvents,
+		workingDayOverrides,
 		selectedMonth,
 		classFilter,
+		todayDateStr,
 		institution.defaulterThreshold
 	]);
 	const facultyRows = (0, import_react.useMemo)(() => {
-		const logsInMonth = facultyAttendanceLogs.filter((l) => l.date.startsWith(selectedMonth));
 		return teachers.map((t) => {
-			const byDate = {};
-			if (t.monthlyAttendanceHistory) Object.entries(t.monthlyAttendanceHistory).forEach(([dateStr, entry]) => {
-				if (dateStr.startsWith(selectedMonth)) byDate[dateStr] = entry.status;
+			const report = buildTeacherMonthlyReport({
+				teacher: t,
+				monthValue: selectedMonth,
+				facultyAttendanceLogs,
+				calendarEvents,
+				workingDayOverrides
 			});
-			[...logsInMonth].reverse().filter((l) => l.teacherId === t.id).forEach((l) => {
-				byDate[l.date] = l.status;
-			});
-			const values = Object.values(byDate);
-			const countP = values.filter((v) => v === "P").length;
-			const countOD = values.filter((v) => v === "OD").length;
-			const countHD = values.filter((v) => v === "HD").length;
-			const countL = values.filter((v) => v === "L").length;
-			const countA = values.filter((v) => v === "A").length;
-			const totalLogged = values.length;
-			const attendancePct = totalLogged > 0 ? parseFloat(((countP + countOD + countHD * .5) / totalLogged * 100).toFixed(1)) : t.status === "On Leave" ? 0 : 100;
 			return {
 				id: t.id,
 				name: t.name,
 				designation: t.designation,
 				subject: t.subject,
-				countP,
-				countOD,
-				countHD,
-				countL,
-				countA,
-				totalLogged,
-				attendancePct,
+				workingDays: report.totalWorkingDays,
+				countP: report.totalPresentDays,
+				countOD: report.totalOnDutyDays,
+				countHD: report.totalHalfDays,
+				countL: report.totalLeaveDays,
+				countA: report.totalAbsentDays,
+				sundays: report.totalSundays,
+				holidays: report.totalHolidays,
+				markedDays: report.markedDays,
+				attendancePct: report.attendancePercentage,
 				currentStatus: t.status
 			};
 		});
 	}, [
 		teachers,
 		facultyAttendanceLogs,
+		calendarEvents,
+		workingDayOverrides,
 		selectedMonth
 	]);
 	const avgStudentPct = (0, import_react.useMemo)(() => {
-		if (!studentRows.length) return 0;
-		const sum = studentRows.reduce((acc, r) => acc + r.overallPct, 0);
-		return parseFloat((sum / studentRows.length).toFixed(1));
+		const withMarks = studentRows.filter((r) => r.markedDays > 0);
+		if (!withMarks.length) return 0;
+		const sum = withMarks.reduce((acc, r) => acc + r.monthPct, 0);
+		return parseFloat((sum / withMarks.length).toFixed(1));
 	}, [studentRows]);
 	const avgFacultyPct = (0, import_react.useMemo)(() => {
-		if (!facultyRows.length) return 0;
-		const sum = facultyRows.reduce((acc, r) => acc + r.attendancePct, 0);
-		return parseFloat((sum / facultyRows.length).toFixed(1));
+		const withMarks = facultyRows.filter((r) => r.markedDays > 0);
+		if (!withMarks.length) return 0;
+		const sum = withMarks.reduce((acc, r) => acc + r.attendancePct, 0);
+		return parseFloat((sum / withMarks.length).toFixed(1));
 	}, [facultyRows]);
 	if (!isOpen) return null;
 	const handleExportPDF = () => {
@@ -81865,7 +85693,7 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 		doc.setFontSize(10);
 		doc.setFont("helvetica", "normal");
 		doc.setTextColor(186, 230, 253);
-		doc.text(`Month: ${monthLabel}  |  Generated: ${(/* @__PURE__ */ new Date()).toLocaleString()}  |  Versions AI EduTrack Pro`, textX, 50);
+		doc.text(`Month: ${monthLabel}  |  Generated: ${(/* @__PURE__ */ new Date()).toLocaleString()}`, textX, 50);
 		let y = 90;
 		if (scope === "both" || scope === "students") {
 			doc.setTextColor(19, 27, 46);
@@ -81878,27 +85706,27 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 					"Roll",
 					"Student Name",
 					"Class",
-					"Mo. P",
-					"Mo. A",
-					"Mo. L",
-					"Mo. HD",
-					"Logged",
-					"Total P/W",
-					"Overall %",
-					"Standing"
+					"School Days",
+					"Present",
+					"Absent",
+					"Leave",
+					"Half-Day",
+					"Sun/Hol",
+					"Marked",
+					"Month %"
 				]],
 				body: studentRows.map((r) => [
 					r.rollNo,
 					r.name,
 					r.classSec,
+					r.workingDays,
 					r.monthP,
 					r.monthA,
 					r.monthL,
 					r.monthHD,
-					r.loggedDays,
-					`${r.totalPresent}/${r.totalWorkingDays}`,
-					`${r.overallPct}%`,
-					r.standing
+					r.sundaysHolidays,
+					r.markedDays,
+					`${r.monthPct}%`
 				]),
 				headStyles: {
 					fillColor: [
@@ -81927,34 +85755,36 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 			doc.setTextColor(19, 27, 46);
 			doc.setFontSize(12);
 			doc.setFont("helvetica", "bold");
-			doc.text(`Faculty & Staff Monthly Attendance — Avg: ${avgFacultyPct}%`, 32, y);
+			doc.text(`Teacher & Staff Monthly Attendance — Avg: ${avgFacultyPct}%`, 32, y);
 			autoTable(doc, {
 				startY: y + 10,
 				head: [[
-					"Faculty / Staff Name",
-					"Designation",
-					"Subject",
-					"Present (P)",
-					"On Duty (OD)",
-					"Half Day (HD)",
-					"Leave (L)",
-					"Absent (A)",
-					"Logged Days",
-					"Monthly %",
-					"Current Status"
+					"Teacher Name",
+					"ID",
+					"Department",
+					"Working Days",
+					"Present",
+					"OD",
+					"Half-Day",
+					"Leave",
+					"Absent",
+					"Sun",
+					"Holidays",
+					"Month %"
 				]],
 				body: facultyRows.map((r) => [
 					r.name,
-					r.designation,
+					r.id,
 					r.subject,
+					r.workingDays,
 					r.countP,
 					r.countOD,
 					r.countHD,
 					r.countL,
 					r.countA,
-					r.totalLogged,
-					`${r.attendancePct}%`,
-					r.currentStatus
+					r.sundays,
+					r.holidays,
+					`${r.attendancePct}%`
 				]),
 				headStyles: {
 					fillColor: [
@@ -81998,15 +85828,15 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 				Value: studentRows.length
 			},
 			{
-				Metric: "Avg Student Attendance (%)",
+				Metric: "Avg Student Monthly %",
 				Value: avgStudentPct
 			},
 			{
-				Metric: "Total Faculty & Staff",
+				Metric: "Total Teachers & Staff",
 				Value: facultyRows.length
 			},
 			{
-				Metric: "Avg Faculty Attendance (%)",
+				Metric: "Avg Teacher Monthly %",
 				Value: avgFacultyPct
 			}
 		];
@@ -82016,48 +85846,35 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 				Roll_No: r.rollNo,
 				Student_Name: r.name,
 				Class: r.classSec,
-				Month_Present: r.monthP,
-				Month_Absent: r.monthA,
-				Month_Leave: r.monthL,
-				Month_HalfDay: r.monthHD,
-				Month_Logged_Days: r.loggedDays,
-				Month_Attendance_Pct: r.monthPct,
-				Cumulative_Present: r.totalPresent,
-				Cumulative_Working_Days: r.totalWorkingDays,
-				Overall_Attendance_Pct: r.overallPct,
-				Standing: r.standing
+				Total_School_Days: r.workingDays,
+				Present_Days: r.monthP,
+				Absent_Days: r.monthA,
+				Leave_Days: r.monthL,
+				Half_Days: r.monthHD,
+				Sundays_Holidays: r.sundaysHolidays,
+				Marked_Days: r.markedDays,
+				Monthly_Attendance_Pct: r.monthPct
 			}));
 			utils.book_append_sheet(wb, utils.json_to_sheet(studentSheet), "Student Attendance");
 		}
 		if (scope === "both" || scope === "faculty") {
 			const facultySheet = facultyRows.map((r) => ({
-				Faculty_Name: r.name,
+				Teacher_ID: r.id,
+				Teacher_Name: r.name,
+				Department: r.subject,
 				Designation: r.designation,
-				Subject: r.subject,
-				Present_P: r.countP,
-				On_Duty_OD: r.countOD,
-				Half_Day_HD: r.countHD,
-				Leave_L: r.countL,
-				Absent_A: r.countA,
-				Logged_Days: r.totalLogged,
-				Monthly_Pct: r.attendancePct,
-				Current_Status: r.currentStatus
+				Working_Days: r.workingDays,
+				Present: r.countP,
+				On_Duty: r.countOD,
+				Half_Day: r.countHD,
+				Leave: r.countL,
+				Absent: r.countA,
+				Sundays: r.sundays,
+				Official_Holidays: r.holidays,
+				Marked_Days: r.markedDays,
+				Monthly_Pct: r.attendancePct
 			}));
-			utils.book_append_sheet(wb, utils.json_to_sheet(facultySheet), "Faculty Attendance");
-			const auditSheet = facultyAttendanceLogs.filter((l) => l.date.startsWith(selectedMonth)).map((l) => ({
-				Date: l.date,
-				Faculty_Name: l.teacherName,
-				Status: l.status,
-				Entry_Time: l.inTime || "",
-				Exit_Time: l.outTime || "",
-				Authorized_By: l.principalName || "",
-				Note: l.principalNote || "",
-				Timestamp: l.timestamp
-			}));
-			utils.book_append_sheet(wb, utils.json_to_sheet(auditSheet.length ? auditSheet : [{
-				Date: selectedMonth,
-				Note: "No logs recorded for this month yet"
-			}]), "Faculty Audit Logs");
+			utils.book_append_sheet(wb, utils.json_to_sheet(facultySheet), "Teacher Attendance");
 		}
 		const fileName = `Monthly_Attendance_${selectedMonth}_${scope}.xlsx`;
 		writeFileSync(wb, fileName);
@@ -82087,9 +85904,9 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 								className: "text-[11px] sm:text-xs text-sky-200/80 truncate",
 								children: [
 									institution.shortName,
-									" • ",
+									" · ",
 									monthLabel,
-									" • Students & Faculty / Staff"
+									" · Calendar-Verified Sundays & Holidays"
 								]
 							})]
 						})]
@@ -82098,7 +85915,7 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 						onClick: onClose,
 						"aria-label": "Close report modal",
 						className: "w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 active:scale-95 transition-all",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -82108,12 +85925,12 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 							className: "space-y-1",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
 								className: "text-[10px] font-bold uppercase text-[#737686] flex items-center gap-1",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3 h-3 text-[#004ac6]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Select Month" })]
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-3 h-3 text-[#004ac6]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Select Month & Year" })]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 								type: "month",
 								value: selectedMonth,
 								onChange: (e) => setSelectedMonth(e.target.value || getCurrentMonthValue()),
-								className: "w-full h-9 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+								className: "w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
 							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -82124,11 +85941,11 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
 								value: scope,
 								onChange: (e) => setScope(e.target.value),
-								className: "w-full h-9 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]",
+								className: "w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
 										value: "both",
-										children: "Both (Students + Faculty)"
+										children: "Both (Students + Teachers)"
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
 										value: "students",
@@ -82136,7 +85953,7 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
 										value: "faculty",
-										children: "Faculty & Staff Only"
+										children: "Teachers & Staff Only"
 									})
 								]
 							})]
@@ -82150,7 +85967,7 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 								value: classFilter,
 								disabled: scope === "faculty",
 								onChange: (e) => setClassFilter(e.target.value),
-								className: "w-full h-9 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd] disabled:opacity-50",
+								className: "w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd] disabled:opacity-50",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
 									value: "ALL",
 									children: [
@@ -82178,7 +85995,7 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 										className: "text-[10px] font-bold uppercase text-[#737686] flex items-center gap-1",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, { className: "w-3 h-3 text-[#004ac6]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Students" })]
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "text-lg sm:text-xl font-black text-[#131b2e] mt-1",
+										className: "text-lg sm:text-xl font-black tabular-nums text-[#131b2e] mt-1",
 										children: studentRows.length
 									})]
 								}),
@@ -82188,7 +86005,7 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 										className: "text-[10px] font-bold uppercase text-[#737686]",
 										children: "Avg Student %"
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "text-lg sm:text-xl font-black text-[#004ac6] mt-1",
+										className: "text-lg sm:text-xl font-black tabular-nums text-[#004ac6] mt-1",
 										children: [avgStudentPct, "%"]
 									})]
 								}),
@@ -82196,9 +86013,9 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 									className: "p-3 rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 										className: "text-[10px] font-bold uppercase text-[#737686] flex items-center gap-1",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-3 h-3 text-[#007d55]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Faculty & Staff" })]
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-3 h-3 text-[#007d55]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Teachers & Staff" })]
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "text-lg sm:text-xl font-black text-[#131b2e] mt-1",
+										className: "text-lg sm:text-xl font-black tabular-nums text-[#131b2e] mt-1",
 										children: facultyRows.length
 									})]
 								}),
@@ -82206,9 +86023,9 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 									className: "p-3 rounded-2xl bg-[#bdffdb]/50 border border-[#007d55]/20",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-[10px] font-bold uppercase text-[#737686]",
-										children: "Avg Faculty %"
+										children: "Avg Teacher %"
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "text-lg sm:text-xl font-black text-[#007d55] mt-1",
+										className: "text-lg sm:text-xl font-black tabular-nums text-[#007d55] mt-1",
 										children: [avgFacultyPct, "%"]
 									})]
 								})
@@ -82219,14 +86036,14 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
 								className: "font-bold text-xs sm:text-sm text-[#131b2e] flex items-center gap-1.5",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Users, { className: "w-4 h-4 text-[#004ac6]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-									"Student Monthly Attendance (",
+									"Student Monthly Attendance Summary (",
 									monthLabel,
 									")"
 								] })]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "border border-[#eaedff] rounded-2xl overflow-x-auto",
+								className: "border border-[#eaedff] rounded-2xl responsive-table-container",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
-									className: "w-full text-left border-collapse text-xs",
+									className: "w-full text-left border-collapse text-xs min-w-[640px]",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
 										className: "bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] font-bold uppercase text-[#737686]",
 										children: [
@@ -82241,6 +86058,10 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 												className: "py-2.5 px-2",
 												children: "Class"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+												className: "py-2.5 px-2 text-center",
+												children: "School Days"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 												className: "py-2.5 px-2 text-center",
@@ -82260,11 +86081,11 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 												className: "py-2.5 px-2 text-center",
-												children: "Total"
+												children: "Sun/Hol"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 												className: "py-2.5 px-3 text-right",
-												children: "Overall %"
+												children: "Month %"
 											})
 										]
 									}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", {
@@ -82273,7 +86094,7 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 											className: "hover:bg-[#faf8ff]",
 											children: [
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-3 font-mono font-bold text-[#004ac6]",
+													className: "py-2 px-3 font-mono font-bold text-[#004ac6] tabular-nums",
 													children: r.rollNo
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
@@ -82285,35 +86106,32 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 													children: r.classSec
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-bold text-[#007d55]",
+													className: "py-2 px-2 text-center font-mono tabular-nums text-[#434655]",
+													children: r.workingDays
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+													className: "py-2 px-2 text-center font-bold tabular-nums text-[#007d55]",
 													children: r.monthP
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-bold text-[#ba1a1a]",
+													className: "py-2 px-2 text-center font-bold tabular-nums text-[#ba1a1a]",
 													children: r.monthA
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-bold text-[#4648d4]",
+													className: "py-2 px-2 text-center font-bold tabular-nums text-[#4648d4]",
 													children: r.monthL
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-bold text-[#004ac6]",
+													className: "py-2 px-2 text-center font-bold tabular-nums text-[#004ac6]",
 													children: r.monthHD
 												}),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
-													className: "py-2 px-2 text-center font-mono text-[#737686]",
-													children: [
-														r.totalPresent,
-														"/",
-														r.totalWorkingDays
-													]
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+													className: "py-2 px-2 text-center font-mono tabular-nums text-[#737686]",
+													children: r.sundaysHolidays
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-3 text-right",
-													children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-														className: `px-2 py-0.5 rounded-full text-[10px] font-bold ${r.standing === "Below Limit" ? "bg-[#ffdad6] text-[#ba1a1a]" : "bg-[#bdffdb] text-[#002113]"}`,
-														children: [r.overallPct, "%"]
-													})
+													className: "py-2 px-3 text-right font-mono tabular-nums font-bold text-[#131b2e]",
+													children: r.markedDays > 0 ? `${r.monthPct}%` : "Not Marked"
 												})
 											]
 										}, r.id))
@@ -82326,24 +86144,28 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h4", {
 								className: "font-bold text-xs sm:text-sm text-[#131b2e] flex items-center gap-1.5",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-4 h-4 text-[#007d55]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
-									"Faculty & Staff Monthly Attendance (",
+									"Teacher & Staff Monthly Attendance Summary (",
 									monthLabel,
 									")"
 								] })]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "border border-[#eaedff] rounded-2xl overflow-x-auto",
+								className: "border border-[#eaedff] rounded-2xl responsive-table-container",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
-									className: "w-full text-left border-collapse text-xs",
+									className: "w-full text-left border-collapse text-xs min-w-[680px]",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
 										className: "bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] font-bold uppercase text-[#737686]",
 										children: [
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 												className: "py-2.5 px-3",
-												children: "Faculty / Staff"
+												children: "Teacher"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 												className: "py-2.5 px-2",
-												children: "Designation"
+												children: "Dept."
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+												className: "py-2.5 px-2 text-center",
+												children: "Working Days"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 												className: "py-2.5 px-2 text-center",
@@ -82367,11 +86189,11 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 												className: "py-2.5 px-2 text-center",
-												children: "Logged"
+												children: "Sun / Hol"
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 												className: "py-2.5 px-3 text-right",
-												children: "Monthly %"
+												children: "Month %"
 											})
 										]
 									}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", {
@@ -82379,44 +86201,56 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 										children: facultyRows.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
 											className: "hover:bg-[#faf8ff]",
 											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
 													className: "py-2 px-3 font-semibold text-[#131b2e] whitespace-nowrap",
-													children: r.name
+													children: [r.name, /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+														className: "block text-[10px] text-[#737686] font-normal",
+														children: [
+															r.id,
+															" · ",
+															r.designation
+														]
+													})]
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 													className: "py-2 px-2 text-[#434655] whitespace-nowrap",
-													children: r.designation
+													children: r.subject
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-bold text-[#007d55]",
+													className: "py-2 px-2 text-center font-mono tabular-nums text-[#434655]",
+													children: r.workingDays
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+													className: "py-2 px-2 text-center font-bold tabular-nums text-[#007d55]",
 													children: r.countP
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-bold text-[#004ac6]",
+													className: "py-2 px-2 text-center font-bold tabular-nums text-[#004ac6]",
 													children: r.countOD
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-bold text-[#4648d4]",
+													className: "py-2 px-2 text-center font-bold tabular-nums text-[#4648d4]",
 													children: r.countHD
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-bold text-[#b78103]",
+													className: "py-2 px-2 text-center font-bold tabular-nums text-[#b78103]",
 													children: r.countL
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-bold text-[#ba1a1a]",
+													className: "py-2 px-2 text-center font-bold tabular-nums text-[#ba1a1a]",
 													children: r.countA
 												}),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-2 text-center font-mono text-[#737686]",
-													children: r.totalLogged
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+													className: "py-2 px-2 text-center font-mono tabular-nums text-[#737686]",
+													children: [
+														r.sundays,
+														" / ",
+														r.holidays
+													]
 												}),
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
-													className: "py-2 px-3 text-right",
-													children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-														className: "px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#bdffdb] text-[#002113]",
-														children: [r.attendancePct, "%"]
-													})
+													className: "py-2 px-3 text-right font-mono tabular-nums font-bold text-[#007d55]",
+													children: r.markedDays > 0 ? `${r.attendancePct}%` : "Not Marked"
 												})
 											]
 										}, r.id))
@@ -82432,33 +86266,33 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 						className: "flex items-center gap-1.5 text-[11px] text-[#737686]",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "w-3.5 h-3.5 text-[#007d55] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "truncate",
-							children: lastSavedAt ? `Last saved: ${lastSavedAt}` : "Auto-saving all records locally"
+							children: lastSavedAt ? `Last saved: ${lastSavedAt}` : "Calendar-synced attendance records"
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "grid grid-cols-2 sm:flex sm:items-center gap-2",
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							permissions.canEditData && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								type: "button",
 								onClick: saveAllData,
-								className: "h-9 px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all",
+								className: "min-h-[40px] px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Save, { className: "w-3.5 h-3.5 text-[#004ac6]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Save All" })]
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							permissions.canManageSettings && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								type: "button",
 								onClick: exportFullDataBackup,
-								className: "h-9 px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all",
+								className: "min-h-[40px] px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Download, { className: "w-3.5 h-3.5 text-[#434655]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Backup JSON" })]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								type: "button",
 								onClick: handleExportExcel,
-								className: "h-9 px-3.5 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all",
+								className: "min-h-[40px] px-3.5 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs active:scale-95 transition-all",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Excel Report" })]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								type: "button",
 								onClick: handleExportPDF,
-								className: "h-9 px-3.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all",
+								className: "min-h-[40px] px-3.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs active:scale-95 transition-all",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "PDF Report" })]
 							})
 						]
@@ -82469,11 +86303,1260 @@ var MonthlyAttendanceReportModal = ({ isOpen, onClose, defaultScope = "both" }) 
 	});
 };
 //#endregion
+//#region src/components/ClassWiseMonthlyRegister.tsx
+var MONTH_OPTIONS = [
+	{
+		value: "01",
+		label: "January"
+	},
+	{
+		value: "02",
+		label: "February"
+	},
+	{
+		value: "03",
+		label: "March"
+	},
+	{
+		value: "04",
+		label: "April"
+	},
+	{
+		value: "05",
+		label: "May"
+	},
+	{
+		value: "06",
+		label: "June"
+	},
+	{
+		value: "07",
+		label: "July"
+	},
+	{
+		value: "08",
+		label: "August"
+	},
+	{
+		value: "09",
+		label: "September"
+	},
+	{
+		value: "10",
+		label: "October"
+	},
+	{
+		value: "11",
+		label: "November"
+	},
+	{
+		value: "12",
+		label: "December"
+	}
+];
+var CODE_CELL_STYLE = {
+	P: "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100",
+	A: "bg-red-50 text-red-800 border-red-200 hover:bg-red-100",
+	S: "bg-slate-100 text-slate-700 border-slate-300",
+	H: "bg-amber-50 text-amber-900 border-amber-200",
+	L: "bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100",
+	HD: "bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100",
+	NM: "bg-white text-slate-400 border-slate-200 hover:bg-[#f2f3ff]"
+};
+var ClassWiseMonthlyRegister = () => {
+	const { students, classes, selectedClass, institution, todayDateStr, studentAttendanceHistory, studentAttendanceAudit, studentAttendanceLogs, calendarEvents, workingDayOverrides, setWorkingDayOverride, addCalendarEvent, deleteCalendarEvent, updateStudentAttendance, syncStudentMonthlyDatabase, permissions, showToast } = useApp();
+	const canEdit = permissions.canManageAttendance && !permissions.readOnly;
+	const canConfigureHolidays = permissions.canManageCalendar && !permissions.readOnly;
+	const [defaultYearStr, defaultMonthStr] = getCurrentMonthValue().split("-");
+	const [selectedYear, setSelectedYear] = (0, import_react.useState)(defaultYearStr || "2026");
+	const [selectedMonthNum, setSelectedMonthNum] = (0, import_react.useState)(defaultMonthStr || "01");
+	const monthValue = `${selectedYear}-${selectedMonthNum}`;
+	const [classFilter, setClassFilter] = (0, import_react.useState)(() => {
+		if (selectedClass && selectedClass !== "ALL") return parseClassAndSection(selectedClass).className;
+		return "ALL";
+	});
+	const [sectionFilter, setSectionFilter] = (0, import_react.useState)("ALL");
+	const [searchQuery, setSearchQuery] = (0, import_react.useState)("");
+	const [absentDate, setAbsentDate] = (0, import_react.useState)(todayDateStr);
+	const [holidayDate, setHolidayDate] = (0, import_react.useState)(todayDateStr);
+	const [holidayTitle, setHolidayTitle] = (0, import_react.useState)("");
+	const [detailStudentId, setDetailStudentId] = (0, import_react.useState)(null);
+	const [isSyncingDb, setIsSyncingDb] = (0, import_react.useState)(false);
+	const yearOptions = (0, import_react.useMemo)(() => {
+		const base = Number(defaultYearStr) || (/* @__PURE__ */ new Date()).getFullYear();
+		return [
+			String(base - 2),
+			String(base - 1),
+			String(base),
+			String(base + 1),
+			String(base + 2)
+		];
+	}, [defaultYearStr]);
+	const classOptions = (0, import_react.useMemo)(() => {
+		const set = /* @__PURE__ */ new Set();
+		classes.forEach((c) => {
+			const parsed = parseClassAndSection(c.name);
+			if (parsed.className && parsed.className !== "—") set.add(parsed.className);
+		});
+		students.forEach((s) => {
+			const parsed = parseClassAndSection(s.classSec);
+			if (parsed.className && parsed.className !== "—") set.add(parsed.className);
+		});
+		return Array.from(set).sort((a, b) => a.localeCompare(b, void 0, { numeric: true }));
+	}, [classes, students]);
+	const sectionOptions = (0, import_react.useMemo)(() => {
+		const set = /* @__PURE__ */ new Set();
+		students.forEach((s) => {
+			const parsed = parseClassAndSection(s.classSec);
+			if (classFilter === "ALL" || parsed.className === classFilter) {
+				if (parsed.section && parsed.section !== "—") set.add(parsed.section);
+			}
+		});
+		classes.forEach((c) => {
+			const parsed = parseClassAndSection(c.name);
+			if (classFilter === "ALL" || parsed.className === classFilter) {
+				if (c.section) set.add(c.section.toUpperCase());
+				if (parsed.section && parsed.section !== "—") set.add(parsed.section);
+			}
+		});
+		return Array.from(set).sort();
+	}, [
+		students,
+		classes,
+		classFilter
+	]);
+	const filteredStudents = (0, import_react.useMemo)(() => {
+		const q = searchQuery.trim().toLowerCase();
+		return students.filter((s) => {
+			const parsed = parseClassAndSection(s.classSec);
+			if (classFilter !== "ALL" && parsed.className !== classFilter) return false;
+			if (sectionFilter !== "ALL" && parsed.section !== sectionFilter) return false;
+			if (q) {
+				if (!(s.name.toLowerCase().includes(q) || s.rollNo.toLowerCase().includes(q) || s.classSec.toLowerCase().includes(q))) return false;
+			}
+			return true;
+		});
+	}, [
+		students,
+		classFilter,
+		sectionFilter,
+		searchQuery
+	]);
+	const classLabel = (0, import_react.useMemo)(() => {
+		if (classFilter === "ALL" && sectionFilter === "ALL") return "All Classes";
+		if (classFilter !== "ALL" && sectionFilter !== "ALL") return `${classFilter} (${sectionFilter})`;
+		if (classFilter !== "ALL") return `${classFilter} — All Sections`;
+		return `Section ${sectionFilter}`;
+	}, [classFilter, sectionFilter]);
+	const register = (0, import_react.useMemo)(() => buildClassWiseStudentRegister({
+		students: filteredStudents,
+		monthValue,
+		studentAttendanceHistory,
+		studentAttendanceAudit,
+		studentAttendanceLogs,
+		calendarEvents,
+		workingDayOverrides,
+		todayDateStr
+	}), [
+		filteredStudents,
+		monthValue,
+		studentAttendanceHistory,
+		studentAttendanceAudit,
+		studentAttendanceLogs,
+		calendarEvents,
+		workingDayOverrides,
+		todayDateStr
+	]);
+	const dateWiseSnapshot = (0, import_react.useMemo)(() => {
+		const targetMonth = absentDate.slice(0, 7);
+		const targetRegister = targetMonth === monthValue ? register : buildClassWiseStudentRegister({
+			students: filteredStudents,
+			monthValue: targetMonth,
+			studentAttendanceHistory,
+			studentAttendanceAudit,
+			studentAttendanceLogs,
+			calendarEvents,
+			workingDayOverrides,
+			todayDateStr
+		});
+		const header = targetRegister.headers.find((h) => h.dateStr === absentDate);
+		let presentCount = 0;
+		let absentCount = 0;
+		let leaveOrHalfCount = 0;
+		let notMarkedCount = 0;
+		const absentRows = [];
+		targetRegister.rows.forEach((row) => {
+			const code = row.dayCodes[absentDate] || "NM";
+			if (code === "P") presentCount += 1;
+			else if (code === "A") {
+				absentCount += 1;
+				absentRows.push(row);
+			} else if (code === "L" || code === "HD") {
+				leaveOrHalfCount += 1;
+				if (code === "HD") presentCount += 1;
+			} else if (code === "NM") notMarkedCount += 1;
+		});
+		const totalStudents = targetRegister.rows.length;
+		const markedTotal = presentCount + absentCount + (leaveOrHalfCount > 0 ? 0 : 0);
+		const attendancePct = markedTotal > 0 ? parseFloat((presentCount / markedTotal * 100).toFixed(1)) : 0;
+		const dateObj = parseLocalDateStr(absentDate);
+		return {
+			formattedDate: dateObj.toLocaleDateString("en-GB", {
+				day: "2-digit",
+				month: "long",
+				year: "numeric"
+			}),
+			dayName: dateObj.toLocaleDateString("en-US", { weekday: "long" }),
+			header,
+			totalStudents,
+			presentCount,
+			absentCount,
+			notMarkedCount,
+			attendancePct,
+			absentRows
+		};
+	}, [
+		absentDate,
+		monthValue,
+		register,
+		filteredStudents,
+		studentAttendanceHistory,
+		studentAttendanceAudit,
+		studentAttendanceLogs,
+		calendarEvents,
+		workingDayOverrides,
+		todayDateStr
+	]);
+	const monthHolidays = (0, import_react.useMemo)(() => register.headers.filter((h) => h.isOfficialHoliday || h.isWorkingOverride), [register.headers]);
+	const selectedDetailRow = (0, import_react.useMemo)(() => detailStudentId ? register.rows.find((r) => r.student.id === detailStudentId) || null : null, [detailStudentId, register.rows]);
+	const handleCellClick = (row, header) => {
+		if (!canEdit) return;
+		const code = row.dayCodes[header.dateStr] || "NM";
+		if (code === "S" || code === "H") {
+			showToast(`${header.dateStr} is a ${code === "S" ? "Sunday" : "Official Holiday"}. Configure it as a Working Day first if school was open.`, "warning");
+			return;
+		}
+		const nextCode = code === "P" ? "A" : "P";
+		updateStudentAttendance(row.student.id, nextCode, header.dateStr, `Marked ${nextCode === "P" ? "Present" : "Absent"} in Class Register`);
+	};
+	const handleAddHoliday = () => {
+		if (!canConfigureHolidays || !holidayDate) return;
+		const title = holidayTitle.trim() || "Official School Holiday";
+		addCalendarEvent({
+			title,
+			date: holidayDate,
+			type: "holiday",
+			isGazetted: false
+		});
+		setWorkingDayOverride(holidayDate, "holiday");
+		setHolidayTitle("");
+		const [y, m] = holidayDate.split("-");
+		if (y && m) {
+			setSelectedYear(y);
+			setSelectedMonthNum(m);
+		}
+	};
+	const handleMarkWorkingDay = () => {
+		if (!canConfigureHolidays || !holidayDate) return;
+		setWorkingDayOverride(holidayDate, "working");
+		const [y, m] = holidayDate.split("-");
+		if (y && m) {
+			setSelectedYear(y);
+			setSelectedMonthNum(m);
+		}
+	};
+	const handleResetDateRule = (dateStr) => {
+		if (!canConfigureHolidays || !dateStr) return;
+		setWorkingDayOverride(dateStr, "default");
+		calendarEvents.filter((ev) => ev.date === dateStr && ev.type === "holiday" && !ev.isGazetted).forEach((ev) => deleteCalendarEvent(ev.id));
+	};
+	const handleExportRegisterExcel = () => {
+		const file = exportClassWiseRegisterExcel({
+			register,
+			classLabel,
+			institution
+		});
+		showToast(`Downloaded ${file}`);
+	};
+	const handleExportRegisterPDF = () => {
+		const file = exportClassWiseRegisterPDF({
+			register,
+			classLabel,
+			institution
+		});
+		showToast(`Downloaded ${file}`);
+	};
+	const formatShortDateChip = (dateStr, shortDay) => {
+		return `${parseLocalDateStr(dateStr).toLocaleDateString("en-GB", {
+			day: "numeric",
+			month: "short"
+		})} (${shortDay})`;
+	};
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "flex flex-col gap-4 pb-24 w-full text-left",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "bg-white rounded-2xl border border-[#eaedff] shadow-xs p-3.5 sm:p-4 space-y-3",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h2", {
+							className: "text-base sm:text-lg font-extrabold text-[#131b2e] flex items-center gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarDays, { className: "w-5 h-5 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Class-Wise Monthly Student Attendance Register" })]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "text-xs text-[#737686] mt-0.5",
+							children: [
+								"Day-by-day calendar register for ",
+								classLabel,
+								" · ",
+								register.monthLabel,
+								". Click any student's name for full attendance details."
+							]
+						})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center gap-2 shrink-0",
+							children: [
+								canEdit && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									disabled: isSyncingDb || filteredStudents.length === 0,
+									onClick: async () => {
+										setIsSyncingDb(true);
+										try {
+											await syncStudentMonthlyDatabase(monthValue, filteredStudents.map((s) => s.id));
+										} finally {
+											setIsSyncingDb(false);
+										}
+									},
+									className: "min-h-[40px] px-3.5 rounded-xl bg-[#007d55] hover:bg-[#006644] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all shadow-xs",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Database, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: isSyncingDb ? "Saving DB..." : "Save Month DB" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: handleExportRegisterExcel,
+									className: "min-h-[40px] px-3.5 rounded-xl bg-white border border-[#dae2fd] hover:bg-[#f2f3ff] text-[#131b2e] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-4 h-4 text-[#007d55] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Register Excel" })]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: handleExportRegisterPDF,
+									className: "min-h-[40px] px-3.5 rounded-xl bg-[#004ac6] hover:bg-[#1e3a8a] text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all shadow-xs",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Register PDF" })]
+								})
+							]
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-col bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "text-[10px] font-bold uppercase text-[#737686] mb-0.5",
+									children: "Class"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+									value: classFilter,
+									onChange: (e) => {
+										setClassFilter(e.target.value);
+										setSectionFilter("ALL");
+									},
+									className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+										value: "ALL",
+										children: "All Classes"
+									}), classOptions.map((cls) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+										value: cls,
+										children: cls
+									}, cls))]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-col bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "text-[10px] font-bold uppercase text-[#737686] mb-0.5",
+									children: "Section"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+									value: sectionFilter,
+									onChange: (e) => setSectionFilter(e.target.value),
+									className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+										value: "ALL",
+										children: "All Sections"
+									}), sectionOptions.map((sec) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+										value: sec,
+										children: ["Section ", sec]
+									}, sec))]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-col bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "text-[10px] font-bold uppercase text-[#737686] mb-0.5",
+									children: "Month"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+									value: selectedMonthNum,
+									onChange: (e) => setSelectedMonthNum(e.target.value),
+									className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full",
+									children: MONTH_OPTIONS.map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+										value: m.value,
+										children: m.label
+									}, m.value))
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-col bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "text-[10px] font-bold uppercase text-[#737686] mb-0.5",
+									children: "Year"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("select", {
+									value: selectedYear,
+									onChange: (e) => setSelectedYear(e.target.value),
+									className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full tabular-nums",
+									children: yearOptions.map((yr) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+										value: yr,
+										children: yr
+									}, yr))
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "col-span-2 sm:col-span-2 lg:col-span-1 flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex flex-col flex-1 min-w-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+										className: "text-[10px] font-bold uppercase text-[#737686] mb-0.5",
+										children: "Find Student"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "search",
+										value: searchQuery,
+										onChange: (e) => setSearchQuery(e.target.value),
+										placeholder: "Name or roll no...",
+										className: "bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686]/70 outline-none w-full"
+									})]
+								})]
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-semibold text-[#737686] block",
+									children: "Students in Register"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-lg font-extrabold text-[#131b2e] tabular-nums",
+									children: register.rows.length
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-[11px] font-semibold text-[#737686] block",
+									children: [
+										"Working Days (",
+										register.monthLabel,
+										")"
+									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-lg font-extrabold text-[#004ac6] tabular-nums",
+									children: register.totalWorkingDays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-semibold text-[#737686] block",
+									children: "Sundays (S)"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-lg font-extrabold text-slate-700 tabular-nums",
+									children: register.totalSundays
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-semibold text-[#737686] block",
+									children: "Official Holidays (H)"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-lg font-extrabold text-amber-800 tabular-nums",
+									children: register.totalHolidays
+								})]
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[#434655] border-t border-[#eaedff]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center gap-2",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "px-2 py-0.5 rounded-md border bg-emerald-50 text-emerald-800 border-emerald-200",
+									children: "P = Present"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "px-2 py-0.5 rounded-md border bg-red-50 text-red-800 border-red-200",
+									children: "A = Absent"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "px-2 py-0.5 rounded-md border bg-slate-100 text-slate-700 border-slate-300",
+									children: "S = Sunday"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "px-2 py-0.5 rounded-md border bg-amber-50 text-amber-900 border-amber-200",
+									children: "H = Official Holiday"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "px-2 py-0.5 rounded-md border bg-white text-slate-500 border-slate-200",
+									children: "NM = Not Marked"
+								})
+							]
+						}), canEdit && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-[#004ac6] font-bold",
+							children: "Tip: Click any working-day cell to toggle Present (P) / Absent (A)"
+						})]
+					})
+				]
+			}),
+			canConfigureHolidays && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "bg-white rounded-2xl border border-[#eaedff] shadow-xs p-3.5 sm:p-4 space-y-2.5",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
+							className: "text-xs sm:text-sm font-extrabold text-[#131b2e] flex items-center gap-1.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "w-4 h-4 text-amber-600 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Sunday & School Holiday Calendar Rules" })]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-[11px] text-[#737686]",
+							children: "Sundays and official holidays never count as absent days unless explicitly marked as a school working day."
+						})] })
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid grid-cols-1 sm:grid-cols-12 gap-2 items-end",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "sm:col-span-3 flex flex-col bg-[#f2f3ff] px-3 py-1.5 rounded-xl border border-[#dae2fd]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "text-[10px] font-bold uppercase text-[#737686]",
+									children: "Calendar Date"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "date",
+									value: holidayDate,
+									onChange: (e) => setHolidayDate(e.target.value || todayDateStr),
+									className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "sm:col-span-4 flex flex-col bg-[#f2f3ff] px-3 py-1.5 rounded-xl border border-[#dae2fd]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "text-[10px] font-bold uppercase text-[#737686]",
+									children: "Holiday Title (Optional)"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+									type: "text",
+									value: holidayTitle,
+									onChange: (e) => setHolidayTitle(e.target.value),
+									placeholder: "e.g. Founders Day / Festival",
+									className: "bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686]/70 outline-none"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "sm:col-span-5 flex flex-wrap items-center gap-2",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: handleAddHoliday,
+										className: "min-h-[40px] px-3 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold whitespace-nowrap active:scale-95 transition-all",
+										children: "Mark Holiday (H)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: handleMarkWorkingDay,
+										className: "min-h-[40px] px-3 rounded-xl bg-[#007d55] hover:bg-[#006644] text-white text-xs font-bold whitespace-nowrap active:scale-95 transition-all",
+										children: "Mark Working Day"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => handleResetDateRule(holidayDate),
+										className: "min-h-[40px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-bold whitespace-nowrap active:scale-95 transition-all",
+										children: "Reset Date"
+									})
+								]
+							})
+						]
+					}),
+					monthHolidays.length > 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-wrap items-center gap-1.5 pt-1",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "text-[11px] font-bold text-[#737686]",
+							children: [
+								"Active ",
+								register.monthLabel,
+								" Rules:"
+							]
+						}), monthHolidays.map((h) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: `inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${h.isWorkingOverride ? "bg-emerald-50 text-emerald-800 border-emerald-200" : "bg-amber-50 text-amber-900 border-amber-200"}`,
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+								h.dayNumber,
+								" ",
+								h.shortDayName,
+								":",
+								" ",
+								h.isWorkingOverride ? "Configured Working Day" : h.holidayTitle || "Official Holiday"
+							] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => handleResetDateRule(h.dateStr),
+								className: "hover:opacity-70",
+								title: "Reset rule for this date",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-3 h-3" })
+							})]
+						}, h.dateStr))]
+					})
+				]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "bg-white rounded-2xl border border-[#eaedff] shadow-xs overflow-hidden",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "px-4 py-3 border-b border-[#eaedff] flex flex-wrap items-center justify-between gap-2 bg-[#fafbff]",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-4 h-4 text-[#004ac6]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
+							className: "text-sm font-extrabold text-[#131b2e]",
+							children: [
+								classLabel,
+								" — ",
+								register.monthLabel,
+								" Register"
+							]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+						className: "text-[11px] font-semibold text-[#737686]",
+						children: [
+							"Showing ",
+							register.rows.length,
+							" student",
+							register.rows.length === 1 ? "" : "s",
+							" across ",
+							register.daysInMonth,
+							" calendar days"
+						]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "responsive-table-container overflow-x-auto",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+						className: "w-full border-collapse text-xs",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+							className: "bg-[#f2f3ff] border-b border-[#dae2fd] text-[#434655]",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "sticky left-0 z-20 bg-[#f2f3ff] px-2.5 py-2.5 text-left font-bold border-r border-[#dae2fd] w-[58px] min-w-[58px]",
+									children: "Roll"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "sticky left-[58px] z-20 bg-[#f2f3ff] px-3 py-2.5 text-left font-bold border-r border-[#dae2fd] min-w-[165px]",
+									children: "Student Name"
+								}),
+								register.headers.map((h) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("th", {
+									title: h.isOfficialHoliday ? `${h.dateStr} (${h.dayName}) — ${h.holidayTitle || "Official Holiday"}` : `${h.dateStr} (${h.dayName})`,
+									className: `px-1 py-2 text-center font-bold border-r border-[#eaedff] min-w-[34px] tabular-nums ${h.isOfficialHoliday ? "bg-amber-50 text-amber-900" : h.isSunday && !h.isWorkingOverride ? "bg-slate-100 text-slate-700" : ""}`,
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "text-[11px] leading-tight",
+										children: h.dayNumber
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "text-[9px] font-semibold opacity-80 leading-tight",
+										children: h.shortDayName.slice(0, 2)
+									})]
+								}, h.dateStr)),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "px-2.5 py-2.5 text-center font-bold text-emerald-800 bg-emerald-50/70 border-r border-[#eaedff] min-w-[52px]",
+									children: "Present"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "px-2.5 py-2.5 text-center font-bold text-red-800 bg-red-50/70 border-r border-[#eaedff] min-w-[52px]",
+									children: "Absent"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+									className: "px-2.5 py-2.5 text-center font-bold text-[#004ac6] bg-[#eef2ff] min-w-[52px]",
+									children: "%"
+								})
+							]
+						}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tbody", { children: [register.rows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+							className: "border-b border-[#eaedff] hover:bg-[#fafbff] transition-colors",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "sticky left-0 z-10 bg-white px-2.5 py-2 font-mono font-bold text-[#131b2e] border-r border-[#eaedff] tabular-nums",
+									children: row.rollNo
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "sticky left-[58px] z-10 bg-white px-3 py-2 border-r border-[#eaedff]",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+										type: "button",
+										onClick: () => setDetailStudentId(row.student.id),
+										className: "text-left group w-full",
+										title: `View detailed attendance dates for ${row.student.name}`,
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "font-bold text-[#004ac6] group-hover:underline block truncate max-w-[155px]",
+											children: row.student.name
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] text-[#737686] block truncate max-w-[155px]",
+											children: row.student.classSec
+										})]
+									})
+								}),
+								register.headers.map((h) => {
+									const code = row.dayCodes[h.dateStr] || "NM";
+									return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+										className: "p-0.5 text-center border-r border-[#eaedff]",
+										children: canEdit && !(code === "S" || code === "H") ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											onClick: () => handleCellClick(row, h),
+											title: `${row.student.name} • ${h.dateStr} (${h.dayName}): ${code} — Click to toggle P/A`,
+											className: `w-7 h-7 rounded-md border text-[10px] font-extrabold tabular-nums transition-colors ${CODE_CELL_STYLE[code]}`,
+											children: code
+										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											title: h.isOfficialHoliday ? `${h.dateStr} — ${h.holidayTitle || "Official Holiday"}` : `${row.student.name} • ${h.dateStr}: ${code}`,
+											className: `inline-flex items-center justify-center w-7 h-7 rounded-md border text-[10px] font-extrabold tabular-nums ${CODE_CELL_STYLE[code]}`,
+											children: code
+										})
+									}, h.dateStr);
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "px-2.5 py-2 text-center font-extrabold text-emerald-700 bg-emerald-50/40 border-r border-[#eaedff] tabular-nums",
+									children: row.summary.totalPresentDays
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+									className: "px-2.5 py-2 text-center font-extrabold text-red-700 bg-red-50/40 border-r border-[#eaedff] tabular-nums",
+									children: row.summary.totalAbsentDays
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+									className: "px-2.5 py-2 text-center font-extrabold text-[#131b2e] bg-[#f8f9ff] tabular-nums",
+									children: [row.summary.attendancePercentage, "%"]
+								})
+							]
+						}, row.student.id)), register.rows.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tr", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+							colSpan: register.headers.length + 5,
+							className: "px-4 py-10 text-center text-xs text-[#737686]",
+							children: [
+								"No students found for ",
+								classLabel,
+								". Adjust Class, Section, or Search filter."
+							]
+						}) })] })]
+					})
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "bg-white rounded-2xl border border-[#eaedff] shadow-xs p-3.5 sm:p-4 space-y-3.5",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-col sm:flex-row sm:items-center justify-between gap-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
+							className: "text-sm sm:text-base font-extrabold text-[#131b2e] flex items-center gap-2",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserX, { className: "w-4 h-4 text-[#ba1a1a] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Date-Wise Absent Student List" })]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "text-xs text-[#737686] mt-0.5",
+							children: [
+								"Inspect attendance totals and every student marked absent on a specific date for ",
+								classLabel,
+								"."
+							]
+						})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-col bg-[#f2f3ff] px-3 py-1.5 rounded-xl border border-[#dae2fd] shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+								className: "text-[10px] font-bold uppercase text-[#737686]",
+								children: "Select Specific Date"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "date",
+								value: absentDate,
+								onChange: (e) => setAbsentDate(e.target.value || todayDateStr),
+								className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none"
+							})]
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#fafbff] border border-[#eaedff]",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-wrap items-center gap-2 text-xs font-bold text-[#131b2e]",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-4 h-4 text-[#004ac6] shrink-0" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+										"Date: ",
+										dateWiseSnapshot.formattedDate,
+										" (",
+										dateWiseSnapshot.dayName,
+										")"
+									] }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[#737686]",
+										children: "·"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-[#004ac6]",
+										children: ["Class: ", classLabel]
+									})
+								]
+							}),
+							dateWiseSnapshot.header?.isOfficialHoliday && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold",
+								children: ["Official Holiday: ", dateWiseSnapshot.header.holidayTitle || "Holiday"]
+							}),
+							dateWiseSnapshot.header?.isSunday && !dateWiseSnapshot.header?.isWorkingOverride && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold",
+								children: "Sunday (Weekly Holiday)"
+							})
+						]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid grid-cols-2 sm:grid-cols-4 gap-2",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-semibold text-[#737686] block",
+									children: "Total Students"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-lg font-extrabold text-[#131b2e] tabular-nums",
+									children: dateWiseSnapshot.totalStudents
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-semibold text-emerald-800 block",
+									children: "Present Students"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-lg font-extrabold text-emerald-800 tabular-nums",
+									children: dateWiseSnapshot.presentCount
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-red-50/70 border border-red-200 rounded-xl p-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-semibold text-red-800 block",
+									children: "Absent Students"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-lg font-extrabold text-red-800 tabular-nums",
+									children: dateWiseSnapshot.absentCount
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-[#eef2ff] border border-[#c4d1ff] rounded-xl p-2.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[11px] font-semibold text-[#004ac6] block",
+									children: "Attendance %"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-lg font-extrabold text-[#004ac6] tabular-nums",
+									children: [dateWiseSnapshot.attendancePct, "%"]
+								})]
+							})
+						]
+					}),
+					dateWiseSnapshot.absentRows.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "divide-y divide-[#eaedff] border border-[#eaedff] rounded-xl overflow-hidden",
+						children: dateWiseSnapshot.absentRows.map((row) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 bg-white hover:bg-[#fffafa]",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2.5 min-w-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "px-2 py-1 rounded-lg bg-red-50 text-red-800 border border-red-200 font-mono text-xs font-bold tabular-nums shrink-0",
+									children: ["Roll No. ", row.rollNo]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "min-w-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => {
+											const [y, m] = absentDate.split("-");
+											if (y && m) {
+												setSelectedYear(y);
+												setSelectedMonthNum(m);
+											}
+											setDetailStudentId(row.student.id);
+										},
+										className: "font-bold text-xs sm:text-sm text-[#004ac6] hover:underline truncate block text-left",
+										children: row.student.name
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-[11px] text-[#737686] block truncate",
+										children: [
+											row.student.classSec,
+											" · Parent: ",
+											row.student.parentName,
+											" (",
+											row.student.parentPhone,
+											")"
+										]
+									})]
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2 shrink-0",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => {
+										const [y, m] = absentDate.split("-");
+										if (y && m) {
+											setSelectedYear(y);
+											setSelectedMonthNum(m);
+										}
+										setDetailStudentId(row.student.id);
+									},
+									className: "h-8 px-2.5 rounded-lg bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] text-[11px] font-bold",
+									children: "Monthly Details"
+								}), canEdit && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => updateStudentAttendance(row.student.id, "P", absentDate, "Updated from Date-Wise Absent List"),
+									className: "h-8 px-2.5 rounded-lg bg-[#007d55] hover:bg-[#006644] text-white text-[11px] font-bold flex items-center gap-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Mark Present" })]
+								})]
+							})]
+						}, row.student.id))
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "rounded-xl border border-dashed border-[#dae2fd] bg-[#fafbff] px-4 py-6 text-center text-xs text-[#737686]",
+						children: dateWiseSnapshot.totalStudents === 0 ? "No students match the current class/section filter." : dateWiseSnapshot.notMarkedCount === dateWiseSnapshot.totalStudents && !dateWiseSnapshot.header?.isSunday && !dateWiseSnapshot.header?.isOfficialHoliday ? `No attendance has been marked yet for ${dateWiseSnapshot.formattedDate}.` : `No students are marked absent on ${dateWiseSnapshot.formattedDate} for ${classLabel}.`
+					})
+				]
+			}),
+			selectedDetailRow && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "fixed inset-0 z-50 bg-[#0f172a]/55 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4",
+				onClick: () => setDetailStudentId(null),
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "bg-white w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl border border-[#eaedff] flex flex-col overflow-hidden",
+					onClick: (e) => e.stopPropagation(),
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "px-4 sm:px-5 py-3.5 border-b border-[#eaedff] bg-[#fafbff] flex items-start justify-between gap-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "min-w-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+								className: "text-base sm:text-lg font-extrabold text-[#131b2e] truncate",
+								children: selectedDetailRow.student.name
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+								className: "text-xs text-[#737686] mt-0.5",
+								children: [
+									"Roll No: ",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+										className: "font-mono text-[#131b2e]",
+										children: selectedDetailRow.rollNo
+									}),
+									" · Class & Section:",
+									" ",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+										className: "text-[#131b2e]",
+										children: selectedDetailRow.student.classSec
+									}),
+									" ·",
+									" ",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
+										className: "text-[#004ac6]",
+										children: register.monthLabel
+									})
+								]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-1.5 shrink-0",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										const file = exportIndividual30DayExcel({
+											personType: "student",
+											personName: selectedDetailRow.student.name,
+											personCode: selectedDetailRow.rollNo,
+											subtitle: selectedDetailRow.student.classSec,
+											summary: selectedDetailRow.summary,
+											institution
+										});
+										showToast(`Downloaded ${file}`);
+									},
+									className: "h-9 px-2.5 rounded-xl bg-white border border-[#dae2fd] hover:bg-[#f2f3ff] text-xs font-bold flex items-center gap-1 text-[#131b2e]",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-3.5 h-3.5 text-[#007d55]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "hidden sm:inline",
+										children: "Excel"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => {
+										const file = exportIndividual30DayPDF({
+											personType: "student",
+											personName: selectedDetailRow.student.name,
+											personCode: selectedDetailRow.rollNo,
+											subtitle: selectedDetailRow.student.classSec,
+											summary: selectedDetailRow.summary,
+											institution
+										});
+										showToast(`Downloaded ${file}`);
+									},
+									className: "h-9 px-2.5 rounded-xl bg-[#004ac6] hover:bg-[#1e3a8a] text-white text-xs font-bold flex items-center gap-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "hidden sm:inline",
+										children: "PDF"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									type: "button",
+									onClick: () => setDetailStudentId(null),
+									"aria-label": "Close student attendance details",
+									className: "w-9 h-9 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] flex items-center justify-center text-[#434655]",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
+								})
+							]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "p-4 sm:p-5 overflow-y-auto space-y-4",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "grid grid-cols-3 sm:grid-cols-6 gap-2",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] font-semibold text-[#737686] block",
+											children: "Working Days"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-base font-extrabold text-[#131b2e] tabular-nums",
+											children: selectedDetailRow.summary.totalWorkingDays
+										})]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "bg-emerald-50 border border-emerald-200 rounded-xl p-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] font-semibold text-emerald-800 block",
+											children: "Present Days"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-base font-extrabold text-emerald-800 tabular-nums",
+											children: selectedDetailRow.summary.totalPresentDays
+										})]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "bg-red-50 border border-red-200 rounded-xl p-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] font-semibold text-red-800 block",
+											children: "Absent Days"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-base font-extrabold text-red-800 tabular-nums",
+											children: selectedDetailRow.summary.totalAbsentDays
+										})]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "bg-slate-100 border border-slate-300 rounded-xl p-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] font-semibold text-slate-700 block",
+											children: "Sundays"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-base font-extrabold text-slate-700 tabular-nums",
+											children: selectedDetailRow.summary.totalSundays
+										})]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "bg-amber-50 border border-amber-200 rounded-xl p-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] font-semibold text-amber-900 block",
+											children: "Holidays"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-base font-extrabold text-amber-900 tabular-nums",
+											children: selectedDetailRow.summary.totalHolidays
+										})]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "bg-[#eef2ff] border border-[#c4d1ff] rounded-xl p-2.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] font-semibold text-[#004ac6] block",
+											children: "Attendance %"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "text-base font-extrabold text-[#004ac6] tabular-nums",
+											children: [selectedDetailRow.summary.attendancePercentage, "%"]
+										})]
+									})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "grid grid-cols-1 md:grid-cols-2 gap-3",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "border border-emerald-200 bg-emerald-50/40 rounded-xl p-3 space-y-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex items-center justify-between text-xs font-extrabold text-emerald-900",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "flex items-center gap-1.5",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "w-4 h-4 text-emerald-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+												"Present Dates (",
+												selectedDetailRow.presentDates.length,
+												")"
+											] })]
+										})
+									}), selectedDetailRow.presentDates.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex flex-wrap gap-1.5",
+										children: selectedDetailRow.presentDates.map((d) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "px-2 py-0.5 rounded-md bg-white border border-emerald-200 text-emerald-800 text-[11px] font-bold tabular-nums",
+											children: formatShortDateChip(d.dateStr, d.shortDayName)
+										}, d.dateStr))
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[11px] text-[#737686]",
+										children: "No present dates recorded for this month."
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "border border-red-200 bg-red-50/40 rounded-xl p-3 space-y-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex items-center justify-between text-xs font-extrabold text-red-900",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "flex items-center gap-1.5",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleX, { className: "w-4 h-4 text-red-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+												"Absent Dates (",
+												selectedDetailRow.absentDates.length,
+												")"
+											] })]
+										})
+									}), selectedDetailRow.absentDates.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex flex-wrap gap-1.5",
+										children: selectedDetailRow.absentDates.map((d) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "px-2 py-0.5 rounded-md bg-white border border-red-200 text-red-800 text-[11px] font-bold tabular-nums",
+											children: formatShortDateChip(d.dateStr, d.shortDayName)
+										}, d.dateStr))
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[11px] text-[#737686]",
+										children: "Zero absences recorded for this month."
+									})]
+								})]
+							}),
+							(selectedDetailRow.sundayDates.length > 0 || selectedDetailRow.holidayDates.length > 0) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "grid grid-cols-1 md:grid-cols-2 gap-3",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "border border-slate-200 bg-slate-50/70 rounded-xl p-3 space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-xs font-extrabold text-slate-800 flex items-center gap-1.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "w-4 h-4 text-amber-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+											"Sundays (",
+											selectedDetailRow.sundayDates.length,
+											")"
+										] })]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex flex-wrap gap-1.5",
+										children: selectedDetailRow.sundayDates.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "px-2 py-0.5 rounded-md bg-white border border-slate-300 text-slate-700 text-[11px] font-semibold tabular-nums",
+											children: formatShortDateChip(s.dateStr, "Sun")
+										}, s.dateStr))
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "border border-amber-200 bg-amber-50/40 rounded-xl p-3 space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-xs font-extrabold text-amber-900 flex items-center gap-1.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "w-4 h-4 text-amber-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+											"Official Holidays (",
+											selectedDetailRow.holidayDates.length,
+											")"
+										] })]
+									}), selectedDetailRow.holidayDates.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "flex flex-wrap gap-1.5",
+										children: selectedDetailRow.holidayDates.map((h) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "px-2 py-0.5 rounded-md bg-white border border-amber-200 text-amber-900 text-[11px] font-semibold",
+											children: [
+												h.dayNumber,
+												" ",
+												register.monthLabel.split(" ")[0],
+												" — ",
+												h.title
+											]
+										}, h.dateStr))
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+										className: "text-[11px] text-[#737686]",
+										children: "No official holidays in this month."
+									})]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "border border-[#eaedff] rounded-xl overflow-hidden",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "overflow-x-auto",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("table", {
+										className: "w-full text-xs border-collapse",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("thead", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+											className: "bg-[#f2f3ff] border-b border-[#dae2fd] text-[#434655]",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+													className: "px-3 py-2 text-left font-bold",
+													children: "Date"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+													className: "px-3 py-2 text-left font-bold",
+													children: "Day"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+													className: "px-3 py-2 text-left font-bold",
+													children: "Attendance Status"
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+													className: "px-3 py-2 text-left font-bold",
+													children: "Remarks / Recorded By"
+												}),
+												canEdit && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
+													className: "px-3 py-2 text-right font-bold",
+													children: "Quick Mark"
+												})
+											]
+										}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", { children: selectedDetailRow.summary.rows.map((r) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+											className: "border-b border-[#eaedff] last:border-b-0",
+											children: [
+												/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
+													className: "px-3 py-2 font-mono font-bold text-[#131b2e] tabular-nums",
+													children: [
+														r.dayNumber,
+														" (",
+														r.dateStr,
+														")"
+													]
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+													className: "px-3 py-2 font-semibold text-[#434655]",
+													children: r.dayName
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+													className: "px-3 py-2",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+														className: `inline-flex px-2 py-0.5 rounded-md border text-[11px] font-bold ${r.status === "Present" ? "bg-emerald-50 text-emerald-800 border-emerald-200" : r.status === "Absent" ? "bg-red-50 text-red-800 border-red-200" : r.status === "Sunday" ? "bg-slate-100 text-slate-700 border-slate-300" : r.status === "Holiday" ? "bg-amber-50 text-amber-900 border-amber-200" : r.status === "Leave" ? "bg-indigo-50 text-indigo-800 border-indigo-200" : r.status === "Half-Day" ? "bg-sky-50 text-sky-800 border-sky-200" : "bg-slate-50 text-slate-500 border-slate-200"}`,
+														children: r.status
+													})
+												}),
+												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+													className: "px-3 py-2 text-[#737686]",
+													children: r.holidayTitle || r.updatedBy || "—"
+												}),
+												canEdit && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
+													className: "px-3 py-2 text-right",
+													children: r.status !== "Sunday" && r.status !== "Holiday" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+														className: "inline-flex items-center gap-1",
+														children: [
+															"P",
+															"A",
+															"L",
+															"HD"
+														].map((code) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+															type: "button",
+															onClick: () => updateStudentAttendance(selectedDetailRow.student.id, code, r.dateStr, `Updated from Individual Details`),
+															className: `w-7 h-7 rounded-md text-[10px] font-bold border transition-colors ${r.rawCode === code ? code === "P" ? "bg-[#007d55] text-white border-[#007d55]" : code === "A" ? "bg-[#ba1a1a] text-white border-[#ba1a1a]" : "bg-[#004ac6] text-white border-[#004ac6]" : "bg-white text-[#434655] border-[#dae2fd] hover:bg-[#f2f3ff]"}`,
+															children: code
+														}, code))
+													}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+														className: "text-[11px] text-[#737686]",
+														children: "Non-working"
+													})
+												})
+											]
+										}, r.dateStr)) })]
+									})
+								})
+							})
+						]
+					})]
+				})
+			})
+		]
+	});
+};
+//#endregion
 //#region src/views/AttendanceView.tsx
 var AttendanceView = () => {
-	const { students, teachers, classes, selectedClass, setSelectedClass, setIsClassModalOpen, todayDateStr, selectedAttendanceDate, setAttendanceDate, resetAttendanceToToday, currentDateLabel, shiftDate, studentAttendanceHistory, calendarEvents, updateStudentAttendance, markAllPresent, filterDefaultersOnly, setFilterDefaultersOnly, showToast, institution, openDispatchModal, saveAllData, updateTeacher, lastSavedAt } = useApp();
+	const { students, teachers, classes, selectedClass, setSelectedClass, setIsClassModalOpen, todayDateStr, selectedAttendanceDate, setAttendanceDate, resetAttendanceToToday, currentDateLabel, shiftDate, studentAttendanceHistory, studentAttendanceAudit, calendarEvents, workingDayOverrides, setWorkingDayOverride, updateStudentAttendance, recordFacultyAttendance, markAllPresent, filterDefaultersOnly, setFilterDefaultersOnly, showToast, institution, openDispatchModal, saveAllData, updateTeacher, lastSavedAt, permissions, userRole, loggedInUser } = useApp();
 	const [activeSubTab, setActiveSubTab] = (0, import_react.useState)("student");
 	const [selectedSection, setSelectedSection] = (0, import_react.useState)("ALL");
+	const [studentSearchQuery, setStudentSearchQuery] = (0, import_react.useState)("");
+	const [teacherSearchQuery, setTeacherSearchQuery] = (0, import_react.useState)("");
+	const [focusedStudentId, setFocusedStudentId] = (0, import_react.useState)(void 0);
+	const [focusedTeacherId, setFocusedTeacherId] = (0, import_react.useState)(void 0);
 	const [inspectStudent, setInspectStudent] = (0, import_react.useState)(null);
 	const [editingStudent, setEditingStudent] = (0, import_react.useState)(null);
 	const [isEditModalOpen, setIsEditModalOpen] = (0, import_react.useState)(false);
@@ -82482,6 +87565,9 @@ var AttendanceView = () => {
 	const [isMonthlyReportOpen, setIsMonthlyReportOpen] = (0, import_react.useState)(false);
 	const [photoTeacherId, setPhotoTeacherId] = (0, import_react.useState)(null);
 	const photoTeacher = teachers.find((t) => t.id === photoTeacherId) || null;
+	const canMarkStudents = permissions.canManageAttendance;
+	const canMarkTeachers = permissions.canManageFaculty;
+	const canToggleWorkingDay = permissions.canManageCalendar;
 	const parseClassSec = (str) => {
 		if (!str) return {
 			base: "",
@@ -82508,7 +87594,7 @@ var AttendanceView = () => {
 			section: ""
 		};
 	};
-	const availableSections = import_react.useMemo(() => {
+	const availableSections = (0, import_react.useMemo)(() => {
 		const secSet = /* @__PURE__ */ new Set();
 		[
 			"A",
@@ -82544,7 +87630,8 @@ var AttendanceView = () => {
 		selectedClass,
 		students
 	]);
-	const filteredByClass = import_react.useMemo(() => {
+	const filteredByClass = (0, import_react.useMemo)(() => {
+		const q = studentSearchQuery.trim().toLowerCase();
 		return students.filter((s) => {
 			if (selectedClass !== "ALL") {
 				const selParsed = parseClassSec(selectedClass);
@@ -82566,27 +87653,85 @@ var AttendanceView = () => {
 				const matchesSuffix = rawUpper.endsWith(`-${targetSec}`) || rawUpper.endsWith(` ${targetSec}`) || rawUpper.endsWith(`(${targetSec})`);
 				if (!matchesParsedSec && !matchesSuffix) return false;
 			}
+			if (q) {
+				if (!(s.name.toLowerCase().includes(q) || s.rollNo.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || s.classSec.toLowerCase().includes(q))) return false;
+			}
 			return true;
 		});
 	}, [
 		students,
 		selectedClass,
-		selectedSection
+		selectedSection,
+		studentSearchQuery
 	]);
 	const displayStudents = filterDefaultersOnly ? filteredByClass.filter((s) => s.attendancePct < institution.defaulterThreshold) : filteredByClass;
+	const filteredTeachers = (0, import_react.useMemo)(() => {
+		if (userRole === "Teacher / Faculty" && !canMarkTeachers) {
+			const idQ = (loggedInUser || "").trim().toLowerCase();
+			const digits = idQ.replace(/\D/g, "");
+			const self = teachers.find((t) => t.email.toLowerCase() === idQ || t.name.toLowerCase().includes(idQ) || t.id.toLowerCase() === idQ || digits && (t.phone || "").replace(/\D/g, "").includes(digits));
+			return self ? [self] : teachers.slice(0, 1);
+		}
+		const q = teacherSearchQuery.trim().toLowerCase();
+		if (!q) return teachers;
+		return teachers.filter((t) => t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q) || t.subject.toLowerCase().includes(q) || t.designation.toLowerCase().includes(q));
+	}, [
+		teachers,
+		teacherSearchQuery,
+		userRole,
+		canMarkTeachers,
+		loggedInUser
+	]);
 	const isViewingToday = selectedAttendanceDate === todayDateStr;
 	const dayHistory = studentAttendanceHistory[selectedAttendanceDate] || {};
+	const dayAudit = studentAttendanceAudit[selectedAttendanceDate] || {};
 	const getStudentStatusForDate = (student) => {
 		if (dayHistory[student.id]) return dayHistory[student.id];
 		return isViewingToday ? student.todayStatus : void 0;
 	};
-	const dayCalendarEvents = import_react.useMemo(() => calendarEvents.filter((ev) => ev.date === selectedAttendanceDate), [calendarEvents, selectedAttendanceDate]);
+	const getTeacherStatusForDate = (teacherId, fallbackStatus) => {
+		const entry = teachers.find((t) => t.id === teacherId)?.monthlyAttendanceHistory?.[selectedAttendanceDate];
+		if (entry) return entry.status;
+		if (isViewingToday) {
+			if (fallbackStatus === "In Campus") return "P";
+			if (fallbackStatus === "On Duty (Exam)") return "OD";
+			if (fallbackStatus === "On Leave") return "L";
+		}
+	};
+	const dayCalendarEvents = (0, import_react.useMemo)(() => calendarEvents.filter((ev) => ev.date === selectedAttendanceDate), [calendarEvents, selectedAttendanceDate]);
 	const isSunday = isSundayDate(selectedAttendanceDate);
+	const hasHolidayEvent = dayCalendarEvents.some((ev) => ev.type === "holiday" || ev.type === "sunday");
+	const dayOverride = workingDayOverrides[selectedAttendanceDate];
+	const isWorkingOverride = dayOverride === "working";
+	const isNonWorkingDay = (isSunday || hasHolidayEvent || dayOverride === "holiday") && !isWorkingOverride;
 	const countP = filteredByClass.filter((s) => getStudentStatusForDate(s) === "P").length;
 	const countA = filteredByClass.filter((s) => getStudentStatusForDate(s) === "A").length;
 	const countL = filteredByClass.filter((s) => getStudentStatusForDate(s) === "L").length;
 	const countHD = filteredByClass.filter((s) => getStudentStatusForDate(s) === "HD").length;
 	const defaulterCount = filteredByClass.filter((s) => s.attendancePct < institution.defaulterThreshold).length;
+	const teacherDayStats = (0, import_react.useMemo)(() => {
+		let p = 0;
+		let a = 0;
+		let od = 0;
+		let lhd = 0;
+		teachers.forEach((t) => {
+			const st = getTeacherStatusForDate(t.id, t.status);
+			if (st === "P") p += 1;
+			else if (st === "A") a += 1;
+			else if (st === "OD") od += 1;
+			else if (st === "L" || st === "HD") lhd += 1;
+		});
+		return {
+			p,
+			a,
+			od,
+			lhd
+		};
+	}, [
+		teachers,
+		selectedAttendanceDate,
+		isViewingToday
+	]);
 	const handlePushSheet = async () => {
 		setIsPushing(true);
 		saveAllData();
@@ -82611,7 +87756,7 @@ var AttendanceView = () => {
 			targetStudent: student
 		});
 	};
-	const activeTargetClassSec = import_react.useMemo(() => {
+	const activeTargetClassSec = (0, import_react.useMemo)(() => {
 		if (selectedClass === "ALL") {
 			const fallback = classes[0]?.name || "Class 10-A";
 			return selectedSection !== "ALL" ? `Class 10-${selectedSection}` : fallback;
@@ -82624,33 +87769,80 @@ var AttendanceView = () => {
 		selectedSection,
 		classes
 	]);
+	const openStudent30DayReport = (studentId) => {
+		setFocusedStudentId(studentId);
+		setActiveSubTab("student-30day");
+	};
+	const openTeacher30DayReport = (teacherId) => {
+		setFocusedTeacherId(teacherId);
+		setActiveSubTab("faculty-30day");
+	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "flex flex-col w-full text-left max-w-7xl mx-auto px-2 sm:px-4",
+		className: "flex flex-col w-full text-left max-w-7xl mx-auto px-2.5 sm:px-4",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "py-2.5 sm:py-3 flex flex-col gap-2.5",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "p-1 bg-[#eaedff] rounded-2xl flex items-center justify-between shadow-inner",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: () => setActiveSubTab("student"),
-							className: `flex-1 py-2 px-2 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 active:scale-95 ${activeSubTab === "student" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
-							type: "button",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "truncate",
-								children: "Student Register"
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: () => setActiveSubTab("faculty"),
-							className: `flex-1 py-2 px-2 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 active:scale-95 ${activeSubTab === "faculty" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
-							type: "button",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "truncate",
-								children: "Faculty Biometric"
-							})]
-						})]
+						className: "p-1 bg-[#eaedff] rounded-2xl grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 shadow-inner",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								onClick: () => setActiveSubTab("student"),
+								className: `min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${activeSubTab === "student" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
+								type: "button",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "truncate",
+									children: "Student Attendance"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								onClick: () => setActiveSubTab("class-register"),
+								className: `min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${activeSubTab === "class-register" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
+								type: "button",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "truncate",
+									children: "Class Register"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								onClick: () => openStudent30DayReport(focusedStudentId),
+								className: `min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${activeSubTab === "student-30day" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
+								type: "button",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarDays, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "truncate",
+									children: "30-Day Student Report"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								onClick: () => setActiveSubTab("faculty"),
+								className: `min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${activeSubTab === "faculty" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
+								type: "button",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserCheck, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "truncate",
+									children: "Teacher Attendance"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								onClick: () => openTeacher30DayReport(focusedTeacherId),
+								className: `min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${activeSubTab === "faculty-30day" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
+								type: "button",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "truncate",
+									children: "30-Day Teacher Report"
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								onClick: () => setActiveSubTab("absent-lists"),
+								className: `min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${activeSubTab === "absent-lists" ? "bg-white text-[#ba1a1a] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
+								type: "button",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserX, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "truncate",
+									children: "Absent Lists"
+								})]
+							})
+						]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					(activeSubTab === "student" || activeSubTab === "faculty") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex flex-col sm:flex-row items-stretch sm:items-center justify-between bg-white p-3 rounded-2xl shadow-xs border border-[#eaedff] gap-2.5",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex flex-col gap-1.5 flex-1 min-w-0",
@@ -82659,7 +87851,7 @@ var AttendanceView = () => {
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										onClick: () => shiftDate(-1),
-										className: "w-9 h-9 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95",
+										className: "w-10 h-10 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95",
 										type: "button",
 										title: "Previous Day",
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { className: "w-5 h-5" })
@@ -82667,7 +87859,7 @@ var AttendanceView = () => {
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex flex-wrap items-center justify-center gap-1.5 min-w-0",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("label", {
-											className: "relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] border border-[#dae2fd] cursor-pointer transition-colors min-w-0",
+											className: "relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] border border-[#dae2fd] cursor-pointer transition-colors min-w-0",
 											title: "Pick any date from the calendar",
 											children: [
 												/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Calendar, { className: "w-4 h-4 text-[#004ac6] shrink-0" }),
@@ -82692,193 +87884,218 @@ var AttendanceView = () => {
 										}), !isViewingToday && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 											type: "button",
 											onClick: resetAttendanceToToday,
-											className: "h-7 px-2.5 rounded-lg bg-[#004ac6] hover:bg-[#2563eb] text-white text-[10px] font-bold shrink-0 active:scale-95 transition-all",
+											className: "h-8 px-2.5 rounded-lg bg-[#004ac6] hover:bg-[#2563eb] text-white text-[11px] font-bold shrink-0 active:scale-95 transition-all",
 											title: "Jump back to today's calendar date",
 											children: "Today"
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										onClick: () => shiftDate(1),
-										className: "w-9 h-9 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95",
+										className: "w-10 h-10 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95",
 										type: "button",
 										title: "Next Day",
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "w-5 h-5" })
 									})
 								]
-							}), (dayCalendarEvents.length > 0 || isSunday) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-bold",
-								children: dayCalendarEvents.length > 0 ? dayCalendarEvents.map((ev) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: `px-2 py-0.5 rounded-full border ${ev.type === "holiday" || ev.type === "sunday" ? "bg-red-50 text-[#ba1a1a] border-red-200" : ev.type === "exam" ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-[#dbe1ff] text-[#004ac6] border-[#c4d1ff]"}`,
-									children: ev.title
-								}, ev.id)) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "px-2 py-0.5 rounded-full bg-red-50 text-[#ba1a1a] border border-red-200",
-									children: "Sunday (Weekly Holiday)"
-								})
+							}), (dayCalendarEvents.length > 0 || isSunday || isWorkingOverride) && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-semibold",
+								children: [
+									dayCalendarEvents.length > 0 ? dayCalendarEvents.map((ev) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: `px-2.5 py-0.5 rounded-lg border ${ev.type === "holiday" || ev.type === "sunday" ? "bg-red-50 text-[#ba1a1a] border-red-200" : ev.type === "exam" ? "bg-amber-50 text-amber-800 border-amber-200" : "bg-[#dbe1ff] text-[#004ac6] border-[#c4d1ff]"}`,
+										children: ev.title
+									}, ev.id)) : isSunday ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "px-2.5 py-0.5 rounded-lg bg-red-50 text-[#ba1a1a] border border-red-200",
+										children: "Sunday (Weekly Holiday)"
+									}) : null,
+									isWorkingOverride && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "px-2.5 py-0.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200",
+										children: "Configured as Working Day"
+									}),
+									canToggleWorkingDay && (isSunday || hasHolidayEvent || isWorkingOverride) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => setWorkingDayOverride(selectedAttendanceDate, isWorkingOverride ? "default" : "working"),
+										className: "px-2.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-[11px] font-bold transition-colors",
+										children: isWorkingOverride ? "Restore Holiday" : "Mark Working Day"
+									})
+								]
 							})]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "grid grid-cols-2 sm:flex sm:items-center gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								onClick: () => openDispatchModal({
-									title: `Attendance Register: ${selectedClass} (${selectedSection})`,
-									reportCategory: "attendance-register",
-									defaultFormat: "pdf",
-									defaultRecipientType: "principal",
-									targetClass: selectedClass
+							className: "grid grid-cols-2 sm:flex sm:items-center gap-2 shrink-0",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => setIsMonthlyReportOpen(true),
+									className: "min-h-[40px] px-3.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap shrink-0 active:scale-95 transition-all",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Monthly Report" })]
 								}),
-								className: "h-10 sm:h-9 px-3 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all",
-								type: "button",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "truncate",
-									children: "Push Report"
-								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								onClick: () => {
-									setEditingStudent(null);
-									setIsNewStudent(true);
-									setIsEditModalOpen(true);
-								},
-								className: "h-10 sm:h-9 px-3 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-colors active:scale-95 shadow-xs",
-								type: "button",
-								title: `Add New Student to ${activeTargetClassSec}`,
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "truncate",
-									children: [
-										"+ Add Student (",
-										activeTargetClassSec,
-										")"
-									]
-								})]
-							})]
+								activeSubTab === "student" && permissions.canSendMessages && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									onClick: () => openDispatchModal({
+										title: `Attendance Register: ${selectedClass} (${selectedSection})`,
+										reportCategory: "attendance-register",
+										defaultFormat: "pdf",
+										defaultRecipientType: "principal",
+										targetClass: selectedClass
+									}),
+									className: "min-h-[40px] px-3 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap shrink-0 active:scale-95 transition-all",
+									type: "button",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Push Report" })]
+								}),
+								activeSubTab === "student" && permissions.canManageStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									onClick: () => {
+										setEditingStudent(null);
+										setIsNewStudent(true);
+										setIsEditModalOpen(true);
+									},
+									className: "min-h-[40px] px-3 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 transition-colors whitespace-nowrap shrink-0 active:scale-95 shadow-xs col-span-2 sm:col-span-1",
+									type: "button",
+									title: `Add New Student to ${activeTargetClassSec}`,
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Add Student" })]
+								})
+							]
 						})]
 					}),
 					activeSubTab === "student" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "bg-white p-3 rounded-2xl border border-[#eaedff] shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3",
+						className: "bg-white p-3 rounded-2xl border border-[#eaedff] shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex-1 flex items-center gap-2 bg-[#f2f3ff] p-2 rounded-xl border border-[#dae2fd]",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex flex-col min-w-0 flex-1",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-										className: "text-[9px] font-bold uppercase text-[#737686] leading-none mb-0.5",
-										children: "Select Class (KG to PhD)"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-										value: selectedClass,
-										onChange: (e) => {
-											setSelectedClass(e.target.value);
-											setSelectedSection("ALL");
-											showToast(`Selected class: ${e.target.value}`);
-										},
-										className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-											value: "ALL",
-											children: "All Academic Classes (KG to PhD)"
-										}), classes.map((cls) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
-											value: cls.name,
-											children: [
-												cls.name,
-												" ",
-												cls.section ? `• Sec ${cls.section}` : "",
-												" (",
-												cls.category,
-												")"
-											]
-										}, cls.id))]
+							className: "grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex flex-col min-w-0 flex-1",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+											className: "text-[9px] font-bold uppercase text-[#737686] leading-none mb-0.5",
+											children: "Search Student / Roll No"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+											type: "search",
+											value: studentSearchQuery,
+											onChange: (e) => setStudentSearchQuery(e.target.value),
+											placeholder: "Name or roll number...",
+											className: "bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686]/70 outline-none w-full"
+										})]
 									})]
-								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "w-full sm:w-48 flex items-center gap-2 bg-[#f2f3ff] p-2 rounded-xl border border-[#dae2fd]",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-xs font-bold text-[#004ac6]",
-									children: "Sec:"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex flex-col min-w-0 flex-1",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
-										className: "text-[9px] font-bold uppercase text-[#737686] leading-none mb-0.5",
-										children: "Section Filter"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
-										value: selectedSection,
-										onChange: (e) => setSelectedSection(e.target.value),
-										className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
-											value: "ALL",
-											children: "All Sections"
-										}), availableSections.map((sec) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
-											value: sec,
-											children: ["Section ", sec]
-										}, sec))]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex flex-col min-w-0 flex-1",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+											className: "text-[9px] font-bold uppercase text-[#737686] leading-none mb-0.5",
+											children: "Class Filter"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+											value: selectedClass,
+											onChange: (e) => {
+												setSelectedClass(e.target.value);
+												setSelectedSection("ALL");
+												showToast(`Selected class: ${e.target.value}`);
+											},
+											className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+												value: "ALL",
+												children: "All Academic Classes (KG to PhD)"
+											}), classes.map((cls) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+												value: cls.name,
+												children: [
+													cls.name,
+													" ",
+													cls.section ? `• Sec ${cls.section}` : "",
+													" (",
+													cls.category,
+													")"
+												]
+											}, cls.id))]
+										})]
 									})]
-								})]
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-xs font-bold text-[#004ac6] shrink-0",
+										children: "Sec:"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex flex-col min-w-0 flex-1",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+											className: "text-[9px] font-bold uppercase text-[#737686] leading-none mb-0.5",
+											children: "Section Filter"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("select", {
+											value: selectedSection,
+											onChange: (e) => setSelectedSection(e.target.value),
+											className: "bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("option", {
+												value: "ALL",
+												children: "All Sections"
+											}), availableSections.map((sec) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("option", {
+												value: sec,
+												children: ["Section ", sec]
+											}, sec))]
+										})]
+									})]
+								})
+							]
+						}), permissions.canManageStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "flex items-center gap-2 shrink-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 								onClick: () => setIsClassModalOpen(true),
-								className: "h-9 px-3 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center gap-1 active:scale-95 transition-all",
+								className: "min-h-[40px] px-3 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center gap-1 whitespace-nowrap active:scale-95 transition-all",
 								type: "button",
-								title: "Manage or Add Classes (KG to PhD)",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Manage Classes" })
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-								onClick: () => {
-									setEditingStudent(null);
-									setIsNewStudent(true);
-									setIsEditModalOpen(true);
-								},
-								className: "h-9 px-3.5 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 active:scale-95 transition-all shadow-xs",
-								type: "button",
-								title: `Add new student directly to ${activeTargetClassSec}`,
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "truncate",
-									children: ["+ Add Student to ", activeTargetClassSec]
-								})]
-							})]
+							})
 						})]
 					})
 				]
 			}),
-			activeSubTab === "student" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			activeSubTab === "student" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "flex flex-col w-full pb-32",
 				children: [
+					isNonWorkingDay && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "mb-3 bg-amber-50 border border-amber-200 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-900",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Non-Working Calendar Day:" }),
+							" ",
+							dayCalendarEvents[0]?.title || "Sunday (Weekly Holiday)",
+							". Sundays and official holidays are excluded from school days unless configured as a working day."
+						] })
+					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "grid grid-cols-4 gap-1.5 sm:gap-2 mb-2",
+						className: "grid grid-cols-4 gap-1.5 sm:gap-2 mb-2.5",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "bg-white p-2 sm:p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]",
+								className: "bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "text-[10px] sm:text-[11px] font-semibold text-[#737686]",
 									children: "Present"
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-base sm:text-lg font-bold text-[#007d55]",
+									className: "text-base sm:text-lg font-bold tabular-nums text-[#007d55]",
 									children: countP
 								})]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "bg-white p-2 sm:p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]",
+								className: "bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "text-[10px] sm:text-[11px] font-semibold text-[#737686]",
 									children: "Absent"
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-base sm:text-lg font-bold text-[#ba1a1a]",
+									className: "text-base sm:text-lg font-bold tabular-nums text-[#ba1a1a]",
 									children: countA
 								})]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "bg-white p-2 sm:p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]",
+								className: "bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "text-[10px] sm:text-[11px] font-semibold text-[#737686]",
 									children: "Leave"
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-base sm:text-lg font-bold text-[#4648d4]",
+									className: "text-base sm:text-lg font-bold tabular-nums text-[#4648d4]",
 									children: countL
 								})]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "bg-white p-2 sm:p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]",
+								className: "bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 									className: "text-[10px] sm:text-[11px] font-semibold text-[#737686]",
 									children: "Half-Day"
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-base sm:text-lg font-bold text-[#004ac6]",
+									className: "text-base sm:text-lg font-bold tabular-nums text-[#004ac6]",
 									children: countHD
 								})]
 							})
@@ -82888,27 +88105,24 @@ var AttendanceView = () => {
 						className: "flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 mb-3",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex items-center gap-2 w-full sm:w-auto",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							children: [canMarkStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								onClick: markAllPresent,
-								className: "flex-1 sm:flex-initial h-10 px-3.5 bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all",
+								className: "flex-1 sm:flex-initial min-h-[40px] px-3.5 bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap active:scale-95 transition-all",
 								type: "button",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CheckCheck, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Mark All Present" })]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								onClick: () => setFilterDefaultersOnly((prev) => !prev),
-								className: `flex-1 sm:flex-initial h-10 px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95 ${filterDefaultersOnly ? "bg-[#ba1a1a] text-white" : "bg-[#ffdad6] text-[#93000a] hover:bg-[#ffdad6]/80"}`,
+								className: `flex-1 sm:flex-initial min-h-[40px] px-3.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap transition-all active:scale-95 ${filterDefaultersOnly ? "bg-[#ba1a1a] text-white" : "bg-[#ffdad6] text-[#93000a] hover:bg-[#ffdad6]/80"}`,
 								type: "button",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TriangleAlert, { className: "w-3.5 h-3.5 shrink-0" }),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "truncate",
-										children: [
-											"<",
-											institution.defaulterThreshold,
-											"%"
-										]
-									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+										"<",
+										institution.defaulterThreshold,
+										"%"
+									] }),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: `px-1.5 py-0.2 rounded-full text-[10px] font-bold ${filterDefaultersOnly ? "bg-white text-[#ba1a1a]" : "bg-[#ba1a1a] text-white"}`,
+										className: `px-1.5 py-0.2 rounded-md text-[10px] font-bold tabular-nums ${filterDefaultersOnly ? "bg-white text-[#ba1a1a]" : "bg-[#ba1a1a] text-white"}`,
 										children: defaulterCount
 									})
 								]
@@ -82917,10 +88131,10 @@ var AttendanceView = () => {
 							className: "grid grid-cols-3 sm:flex sm:items-center gap-1.5 w-full sm:w-auto sm:ml-auto",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									onClick: () => setIsMonthlyReportOpen(true),
-									className: "h-9 px-2.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all",
+									onClick: () => openStudent30DayReport(displayStudents[0]?.id),
+									className: "min-h-[40px] px-3 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap active:scale-95 transition-all",
 									type: "button",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-4 h-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Monthly" })]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarDays, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "30-Day View" })]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									onClick: () => openDispatchModal({
@@ -82929,9 +88143,9 @@ var AttendanceView = () => {
 										defaultFormat: "excel",
 										defaultRecipientType: "principal"
 									}),
-									className: "h-9 px-2.5 bg-white border border-[#dae2fd] text-[#434655] rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-[#f2f3ff] active:scale-95 transition-all",
+									className: "min-h-[40px] px-3 bg-white border border-[#dae2fd] text-[#434655] rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-[#f2f3ff] whitespace-nowrap active:scale-95 transition-all",
 									type: "button",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-4 h-4 text-[#007d55]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Excel" })]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-4 h-4 text-[#007d55] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Excel" })]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									onClick: () => openDispatchModal({
@@ -82940,26 +88154,28 @@ var AttendanceView = () => {
 										defaultFormat: "pdf",
 										defaultRecipientType: "principal"
 									}),
-									className: "h-9 px-2.5 bg-white border border-[#dae2fd] text-[#434655] rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-[#f2f3ff] active:scale-95 transition-all",
+									className: "min-h-[40px] px-3 bg-white border border-[#dae2fd] text-[#434655] rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-[#f2f3ff] whitespace-nowrap active:scale-95 transition-all",
 									type: "button",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-4 h-4 text-[#ba1a1a]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "PDF" })]
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, { className: "w-4 h-4 text-[#ba1a1a] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "PDF" })]
 								})
 							]
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex flex-col gap-2.5",
-						children: displayStudents.map((student) => {
+						children: [displayStudents.map((student) => {
 							const isDefaulter = student.attendancePct < institution.defaulterThreshold;
+							const currentCode = getStudentStatusForDate(student);
+							const auditInfo = dayAudit[student.id];
 							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: `bg-white p-3 sm:p-3.5 rounded-2xl sm:rounded-3xl shadow-xs border transition-all flex flex-col gap-2.5 ${isDefaulter ? "border-[#ba1a1a]/40 bg-[#fffbfa]" : "border-[#eaedff]"}`,
+								className: `bg-white p-3.5 rounded-2xl shadow-xs border transition-all flex flex-col gap-2.5 ${isDefaulter ? "border-[#ba1a1a]/40 bg-[#fffbfa]" : "border-[#eaedff]"}`,
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 									className: "flex items-center justify-between gap-2",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex items-center gap-2.5 min-w-0 cursor-pointer",
 										onClick: () => setInspectStudent(student),
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: `w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center font-bold text-xs shrink-0 ${isDefaulter ? "bg-[#ffdad6] text-[#ba1a1a]" : "bg-[#dbe1ff] text-[#004ac6]"}`,
+											className: `w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs font-mono shrink-0 ${isDefaulter ? "bg-[#ffdad6] text-[#ba1a1a]" : "bg-[#dbe1ff] text-[#004ac6]"}`,
 											children: student.rollNo
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 											className: "flex flex-col min-w-0",
@@ -82969,67 +88185,93 @@ var AttendanceView = () => {
 													className: "font-bold text-xs sm:text-sm text-[#131b2e] truncate",
 													children: student.name
 												}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-													className: `px-1.5 py-0.2 rounded-full font-mono text-[9px] sm:text-[10px] font-bold shrink-0 ${isDefaulter ? "bg-[#ba1a1a] text-white" : "bg-[#f2f3ff] text-[#737686]"}`,
+													className: `px-1.5 py-0.5 rounded-md font-mono tabular-nums text-[10px] font-bold shrink-0 ${isDefaulter ? "bg-[#ba1a1a] text-white" : "bg-[#f2f3ff] text-[#434655]"}`,
 													children: [student.attendancePct, "%"]
 												})]
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: `text-[10px] sm:text-[11px] truncate ${isDefaulter ? "text-[#ba1a1a] font-semibold" : "text-[#737686]"}`,
-												children: isDefaulter ? "Below Minimum Requirement" : `${student.classSec} • ${student.parentName}`
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: `text-[11px] truncate ${isDefaulter ? "text-[#ba1a1a] font-semibold" : "text-[#737686]"}`,
+												children: [
+													student.classSec,
+													" · ",
+													student.parentName,
+													auditInfo?.updatedBy ? ` · Updated by ${auditInfo.updatedBy}` : ""
+												]
 											})]
 										})]
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex items-center gap-1.5 shrink-0",
-										children: [isDefaulter ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-											onClick: () => handleDefaulterAlert(student),
-											className: "h-8 px-2.5 rounded-xl bg-[#ba1a1a] text-white flex items-center gap-1 text-[11px] sm:text-xs font-bold shadow-xs active:scale-95 transition-transform",
-											type: "button",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Alert" })]
-										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-											onClick: () => handleOpenWhatsApp(student),
-											className: "h-8 px-2.5 rounded-xl bg-[#007d55] text-white flex items-center gap-1 text-[11px] sm:text-xs font-bold hover:bg-[#006644] transition-colors active:scale-95",
-											type: "button",
-											title: "WhatsApp Parent",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MessageCircle, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "hidden xs:inline",
-												children: "WA"
-											})]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-											onClick: () => {
-												setEditingStudent(student);
-												setIsNewStudent(false);
-												setIsEditModalOpen(true);
-											},
-											className: "w-8 h-8 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] flex items-center justify-center text-[#004ac6] border border-[#dae2fd] shrink-0 active:scale-95 transition-all",
-											title: "Edit Student",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PenLine, { className: "w-3.5 h-3.5" })
-										})]
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+												type: "button",
+												onClick: () => openStudent30DayReport(student.id),
+												className: "h-9 px-2.5 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] text-[11px] font-bold flex items-center gap-1 whitespace-nowrap active:scale-95 transition-all",
+												title: `View 30-day attendance report for ${student.name}`,
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarDays, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "30-Day" })]
+											}),
+											permissions.canSendMessages && (isDefaulter ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+												onClick: () => handleDefaulterAlert(student),
+												className: "h-9 px-2.5 rounded-xl bg-[#ba1a1a] text-white flex items-center gap-1 text-[11px] font-bold shadow-xs active:scale-95 transition-transform",
+												type: "button",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Send, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Alert" })]
+											}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+												onClick: () => handleOpenWhatsApp(student),
+												className: "h-9 px-2.5 rounded-xl bg-[#007d55] text-white flex items-center gap-1 text-[11px] font-bold hover:bg-[#006644] transition-colors active:scale-95",
+												type: "button",
+												title: "WhatsApp Parent",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MessageCircle, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "hidden sm:inline",
+													children: "WA"
+												})]
+											})),
+											permissions.canManageStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => {
+													setEditingStudent(student);
+													setIsNewStudent(false);
+													setIsEditModalOpen(true);
+												},
+												className: "w-9 h-9 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] flex items-center justify-center text-[#004ac6] border border-[#dae2fd] shrink-0 active:scale-95 transition-all",
+												title: "Edit Student",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PenLine, { className: "w-3.5 h-3.5" })
+											})
+										]
 									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-									className: "grid grid-cols-4 bg-[#f2f3ff] p-1 rounded-xl sm:rounded-2xl gap-1 border border-[#dae2fd]/50",
+								}), canMarkStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "grid grid-cols-4 bg-[#f2f3ff] p-1 rounded-xl gap-1 border border-[#dae2fd]/50",
 									children: [
 										"P",
 										"A",
 										"L",
 										"HD"
 									].map((code) => {
-										const isActive = getStudentStatusForDate(student) === code;
+										const isActive = currentCode === code;
 										let activeClass = "bg-[#007d55] text-white font-bold shadow-xs";
 										if (code === "A") activeClass = "bg-[#ba1a1a] text-white font-bold shadow-xs";
 										if (code === "L") activeClass = "bg-[#4648d4] text-white font-bold shadow-xs";
 										if (code === "HD") activeClass = "bg-[#004ac6] text-white font-bold shadow-xs";
-										return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										const label = code === "P" ? "Present" : code === "A" ? "Absent" : code === "L" ? "Leave" : "Half-Day";
+										return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 											onClick: () => updateStudentAttendance(student.id, code),
-											className: `h-9 sm:h-8 rounded-lg sm:rounded-xl text-xs font-semibold text-center transition-all flex items-center justify-center active:scale-95 ${isActive ? activeClass : "text-[#434655] hover:bg-white/80"}`,
+											className: `h-10 sm:h-9 rounded-lg text-xs font-semibold text-center transition-all flex items-center justify-center active:scale-95 ${isActive ? activeClass : "text-[#434655] hover:bg-white/80"}`,
 											type: "button",
-											children: code
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "sm:hidden",
+												children: code
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "hidden sm:inline",
+												children: label
+											})]
 										}, code);
 									})
 								})]
 							}, student.id);
-						})
+						}), displayStudents.length === 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "bg-white rounded-2xl border border-[#eaedff] p-8 text-center text-xs text-[#737686]",
+							children: "No students match your current search or class/section filter."
+						})]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "fixed bottom-14 sm:bottom-16 left-0 right-0 z-30 px-3 sm:px-4 py-2 bg-[#faf8ff]/90 backdrop-blur-md",
+						className: "fixed bottom-14 sm:bottom-16 lg:bottom-4 left-0 right-0 lg:left-64 z-30 px-3 sm:px-4 py-2 bg-[#faf8ff]/90 backdrop-blur-md",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "max-w-xl mx-auto bg-[#1e293b] text-[#eef0ff] p-2.5 sm:p-3 rounded-2xl shadow-xl flex items-center justify-between gap-2 border border-white/10",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -83038,11 +88280,11 @@ var AttendanceView = () => {
 									className: "flex items-center gap-1.5",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-2 h-2 rounded-full bg-[#6ffbbe] animate-pulse shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-xs font-bold text-white truncate",
-										children: "Auto-saved to Local Storage"
+										children: lastSavedAt ? `Saved at ${lastSavedAt}` : "Auto-saved to School Register"
 									})]
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 									className: "text-[10px] text-[#c3c6d7] truncate",
-									children: [institution.shortName, " Database"]
+									children: [institution.shortName, " Attendance Database"]
 								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								onClick: handlePushSheet,
@@ -83054,125 +88296,269 @@ var AttendanceView = () => {
 						})
 					})
 				]
-			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex flex-col gap-2.5 pb-28",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex flex-wrap items-center justify-between gap-2 bg-[#f2f3ff] border border-[#dae2fd] p-3 rounded-2xl",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-						className: "text-xs font-bold text-[#131b2e]",
-						children: [
-							"Faculty & Staff Daily Attendance (",
-							teachers.length,
-							")"
-						]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-2",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: saveAllData,
-							className: "h-8 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl text-[11px] font-bold flex items-center gap-1",
-							title: lastSavedAt ? `Last saved: ${lastSavedAt}` : "Save all data",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Save, { className: "w-3.5 h-3.5 text-[#004ac6]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Save All" })]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							type: "button",
-							onClick: () => setIsMonthlyReportOpen(true),
-							className: "h-8 px-3 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-[11px] font-bold flex items-center gap-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileSpreadsheet, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Monthly Report" })]
+			}),
+			activeSubTab === "student-30day" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "pb-24",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Attendance30DayReport, {
+					mode: "student",
+					canEdit: canMarkStudents,
+					canToggleWorkingDay,
+					initialPersonId: focusedStudentId
+				})
+			}),
+			activeSubTab === "faculty" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex flex-col gap-3 pb-28",
+				children: [
+					!canMarkTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex items-start sm:items-center gap-2.5 text-xs text-amber-900",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Teacher Attendance Restricted:" }),
+							" Only ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Admin" }),
+							" and ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Principal" }),
+							" can mark or edit teacher attendance records. You can inspect your 30-day attendance report in read-only mode."
+						] })]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "bg-white p-3.5 rounded-2xl border border-[#eaedff] shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5",
+						children: [canMarkTeachers ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd] flex-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+								type: "search",
+								value: teacherSearchQuery,
+								onChange: (e) => setTeacherSearchQuery(e.target.value),
+								placeholder: "Search teacher by name, ID, or department...",
+								className: "bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686] outline-none w-full"
+							})]
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-xs font-semibold text-[#434655]",
+							children: "Showing Your Teacher Attendance Record (View-Only)"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-2 shrink-0",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => openTeacher30DayReport(filteredTeachers[0]?.id),
+								className: "min-h-[40px] px-3.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarDays, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "30-Day Teacher Report" })]
+							}), canMarkTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: saveAllData,
+								className: "min-h-[40px] px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Save, { className: "w-3.5 h-3.5 text-[#004ac6]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Save All" })]
+							})]
 						})]
-					})]
-				}), teachers.map((tch) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "bg-white p-3.5 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-2.5",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center justify-between gap-2",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-2.5 min-w-0",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "relative shrink-0",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
-										src: tch.avatarUrl,
-										alt: tch.name,
-										className: "w-10 h-10 rounded-2xl object-cover ring-2 ring-[#004ac6]/20"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										onClick: () => setPhotoTeacherId(tch.id),
-										"aria-label": `Add or take photo for ${tch.name}`,
-										title: "Take or Upload Photo",
-										className: "absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#007d55] hover:bg-[#006644] text-white flex items-center justify-center shadow border border-white",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, { className: "w-2.5 h-2.5" })
-									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "min-w-0",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
-										className: "font-bold text-xs sm:text-sm text-[#131b2e] truncate",
-										children: tch.name
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-										className: "text-[11px] text-[#737686] truncate block",
-										children: tch.designation
-									})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "grid grid-cols-4 gap-1.5 sm:gap-2",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#eaedff]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[10px] sm:text-[11px] font-semibold text-[#737686]",
+									children: "Present"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-base sm:text-lg font-bold tabular-nums text-[#007d55]",
+									children: teacherDayStats.p
 								})]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: `px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold flex items-center gap-1 shrink-0 ${tch.status === "In Campus" ? "bg-[#bdffdb] text-[#002113]" : tch.status === "On Duty (Exam)" ? "bg-[#dbe1ff] text-[#00174b]" : "bg-[#ffdad6] text-[#93000a]"}`,
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { className: "w-1.5 h-1.5 rounded-full bg-current" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "truncate",
-									children: tch.status
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#eaedff]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[10px] sm:text-[11px] font-semibold text-[#737686]",
+									children: "Absent"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-base sm:text-lg font-bold tabular-nums text-[#ba1a1a]",
+									children: teacherDayStats.a
 								})]
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "grid grid-cols-2 gap-2 bg-[#f2f3ff] p-2 rounded-2xl text-xs text-[#131b2e]",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-[9px] sm:text-[10px] text-[#737686] block",
-								children: "Biometric In"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-bold font-mono flex items-center gap-1 text-[#007d55] text-xs",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogIn, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: tch.biometricCheckIn })]
-							})] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-[9px] sm:text-[10px] text-[#737686] block",
-								children: "Scheduled Out"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-								className: "font-bold font-mono flex items-center gap-1 text-[#737686] text-xs",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: tch.scheduledOut })]
-							})] })]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center justify-between text-[11px]",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "text-[#737686] font-medium",
-								children: "Leave Balances:"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-1.5",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "bg-[#f2f3ff] px-2 py-0.5 rounded text-[10px] font-semibold text-[#131b2e]",
-										children: ["CL: ", tch.leaveBalance.cl]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "bg-[#f2f3ff] px-2 py-0.5 rounded text-[10px] font-semibold text-[#131b2e]",
-										children: ["SL: ", tch.leaveBalance.sl]
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-										className: "bg-[#f2f3ff] px-2 py-0.5 rounded text-[10px] font-semibold text-[#131b2e]",
-										children: ["EL: ", tch.leaveBalance.el]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#eaedff]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[10px] sm:text-[11px] font-semibold text-[#737686]",
+									children: "On Duty"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-base sm:text-lg font-bold tabular-nums text-[#004ac6]",
+									children: teacherDayStats.od
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#eaedff]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-[10px] sm:text-[11px] font-semibold text-[#737686]",
+									children: "Leave / HD"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-base sm:text-lg font-bold tabular-nums text-[#4648d4]",
+									children: teacherDayStats.lhd
+								})]
+							})
+						]
+					}),
+					filteredTeachers.map((tch) => {
+						const codeForDate = getTeacherStatusForDate(tch.id, tch.status);
+						const dateMeta = tch.monthlyAttendanceHistory?.[selectedAttendanceDate];
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-[#eaedff] space-y-3",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center justify-between gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2.5 min-w-0",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "relative shrink-0",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("img", {
+												src: tch.avatarUrl,
+												alt: tch.name,
+												className: "w-11 h-11 rounded-2xl object-cover ring-2 ring-[#004ac6]/20"
+											}), canMarkTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												onClick: () => setPhotoTeacherId(tch.id),
+												"aria-label": `Add or take photo for ${tch.name}`,
+												title: "Take or Upload Photo",
+												className: "absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#007d55] hover:bg-[#006644] text-white flex items-center justify-center shadow border border-white",
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera, { className: "w-2.5 h-2.5" })
+											})]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "min-w-0",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+												className: "font-bold text-xs sm:text-sm text-[#131b2e] truncate",
+												children: tch.name
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "text-[11px] text-[#737686] truncate block",
+												children: [
+													"ID: ",
+													/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+														className: "font-mono",
+														children: tch.id
+													}),
+													" · ",
+													tch.subject,
+													" · ",
+													tch.designation
+												]
+											})]
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-1.5 shrink-0",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: () => openTeacher30DayReport(tch.id),
+											className: "h-9 px-2.5 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] text-[11px] font-bold flex items-center gap-1 whitespace-nowrap",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarDays, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "30-Day" })]
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: `px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap ${codeForDate === "P" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : codeForDate === "OD" ? "bg-blue-50 text-blue-800 border border-blue-200" : codeForDate === "A" ? "bg-red-50 text-red-800 border border-red-200" : codeForDate === "L" || codeForDate === "HD" ? "bg-indigo-50 text-indigo-800 border border-indigo-200" : "bg-slate-100 text-slate-600 border border-slate-200"}`,
+											children: codeForDate === "P" ? "Present" : codeForDate === "A" ? "Absent" : codeForDate === "OD" ? "On Duty" : codeForDate === "HD" ? "Half-Day" : codeForDate === "L" ? "Leave" : isNonWorkingDay ? isSunday ? "Sunday" : "Holiday" : "Not Marked"
+										})]
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "grid grid-cols-2 sm:grid-cols-3 gap-2 bg-[#f2f3ff] p-2.5 rounded-xl text-xs text-[#131b2e]",
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] text-[#737686] block",
+											children: "Biometric In"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "font-bold font-mono flex items-center gap-1 text-[#007d55] text-xs",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogIn, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: tch.biometricCheckIn })]
+										})] }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-[10px] text-[#737686] block",
+											children: "Scheduled Out"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "font-bold font-mono flex items-center gap-1 text-[#434655] text-xs",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(LogOut, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: tch.scheduledOut })]
+										})] }),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: "col-span-2 sm:col-span-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "text-[10px] text-[#737686] block",
+												children: "Authorization"
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+												className: "text-[11px] font-medium text-[#131b2e] flex items-center gap-1 truncate",
+												children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldCheck, { className: "w-3.5 h-3.5 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													className: "truncate",
+													children: dateMeta?.authorizedBy || "Pending mark"
+												})]
+											})]
+										})
+									]
+								}),
+								canMarkTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "grid grid-cols-5 bg-[#f2f3ff] p-1 rounded-xl gap-1 border border-[#dae2fd]/50",
+									children: [
+										{
+											code: "P",
+											label: "Present"
+										},
+										{
+											code: "A",
+											label: "Absent"
+										},
+										{
+											code: "OD",
+											label: "On Duty"
+										},
+										{
+											code: "HD",
+											label: "Half-Day"
+										},
+										{
+											code: "L",
+											label: "Leave"
+										}
+									].map((item) => {
+										const isActive = codeForDate === item.code;
+										return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+											type: "button",
+											onClick: () => recordFacultyAttendance(tch.id, item.code, `Marked ${item.label} on ${selectedAttendanceDate}`, true, `${loggedInUser || userRole} (${userRole})`, selectedAttendanceDate),
+											className: `h-10 sm:h-9 rounded-lg text-[11px] font-bold transition-all active:scale-95 ${isActive ? item.code === "P" ? "bg-[#007d55] text-white" : item.code === "A" ? "bg-[#ba1a1a] text-white" : "bg-[#004ac6] text-white" : "text-[#434655] hover:bg-white/80"}`,
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "sm:hidden",
+												children: item.code
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "hidden sm:inline",
+												children: item.label
+											})]
+										}, item.code);
 									})
-								]
-							})]
-						})
-					]
-				}, tch.id))]
+								})
+							]
+						}, tch.id);
+					})
+				]
+			}),
+			activeSubTab === "faculty-30day" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "pb-24",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Attendance30DayReport, {
+					mode: "teacher",
+					canEdit: canMarkTeachers,
+					canToggleWorkingDay,
+					initialPersonId: focusedTeacherId
+				})
+			}),
+			activeSubTab === "class-register" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "pb-24",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ClassWiseMonthlyRegister, {})
+			}),
+			activeSubTab === "absent-lists" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "pb-24",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyAbsentDashboardPanel, {
+					mode: "full",
+					showSummarySection: true
+				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StudentDetailModal, {
 				student: inspectStudent,
 				onClose: () => setInspectStudent(null)
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(StudentEditModal, {
+			permissions.canManageStudents && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(StudentEditModal, {
 				student: editingStudent,
 				isOpen: isEditModalOpen,
 				onClose: () => setIsEditModalOpen(false),
 				isNew: isNewStudent,
 				defaultClassSec: activeTargetClassSec
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ProfilePhotoModal, {
+			canMarkTeachers && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ProfilePhotoModal, {
 				isOpen: !!photoTeacher,
 				onClose: () => setPhotoTeacherId(null),
 				title: "Faculty / Staff Photo",
@@ -83191,7 +88577,7 @@ var AttendanceView = () => {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyAttendanceReportModal, {
 				isOpen: isMonthlyReportOpen,
 				onClose: () => setIsMonthlyReportOpen(false),
-				defaultScope: "both"
+				defaultScope: activeSubTab.startsWith("faculty") ? "faculty" : "both"
 			})
 		]
 	});
@@ -83263,7 +88649,7 @@ var SyllabusUpdateModal = () => {
 					onClick: () => setEditingChapterModalData(null),
 					className: "w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:bg-[#dae2fd] transition-colors active:scale-95",
 					type: "button",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 				})]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 				onSubmit: handleSubmit,
@@ -84716,7 +90102,7 @@ var MarksView = () => {
 						onClick: () => setActiveSubView("marksheet"),
 						className: `flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 ${activeSubView === "marksheet" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
 						type: "button",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Table$1, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Marksheet Ledger" })]
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Table, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Marksheet Ledger" })]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 						onClick: () => setActiveSubView("analytics"),
@@ -85122,7 +90508,7 @@ var MarksView = () => {
 											type: "button",
 											onClick: () => setSearchStudentTerm(""),
 											className: "absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-3.5 h-3.5" })
+											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-3.5 h-3.5" })
 										})
 									]
 								})
@@ -85602,7 +90988,7 @@ var MarksView = () => {
 							type: "button",
 							onClick: () => setIsAddExamModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686]",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleCreateNewExam,
@@ -85686,7 +91072,7 @@ var MarksView = () => {
 							type: "button",
 							onClick: () => setIsAddSubjectModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686]",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleCreateNewSubject,
@@ -85743,7 +91129,7 @@ var MarksView = () => {
 							type: "button",
 							onClick: () => setIsAddStudentModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleSaveNewStudent,
@@ -86063,7 +91449,7 @@ var MarksView = () => {
 							type: "button",
 							onClick: () => setIsEditStudentModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleSaveEditStudent,
@@ -86653,7 +92039,7 @@ function syncSpreadsheetToEduTrack(eventType) {
 						className: "flex items-center gap-3.5 min-w-0",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Table$1, { className: "w-6 h-6 text-[#bdffdb]" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Table, { className: "w-6 h-6 text-[#bdffdb]" })
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "text-[10px] font-bold uppercase tracking-wider text-[#bdffdb] block",
@@ -86737,7 +92123,7 @@ function syncSpreadsheetToEduTrack(eventType) {
 							className: "flex items-center gap-2.5 sm:gap-3 min-w-0",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 								className: "w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#bdffdb]/50 flex items-center justify-center text-[#007d55] shadow-xs shrink-0",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Table$1, { className: "w-5 h-5 text-[#007d55]" })
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Table, { className: "w-5 h-5 text-[#007d55]" })
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "min-w-0",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -88280,7 +93666,7 @@ var StudentPhotoModal = ({ student, isOpen, onClose, onSavePhoto, onError }) => 
 						onClick: onClose,
 						"aria-label": "Close photo options",
 						className: "w-8 h-8 rounded-full bg-[#f2f3ff] hover:bg-[#dae2fd] flex items-center justify-center text-[#737686] shrink-0 active:scale-95 transition-all",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -88760,7 +94146,7 @@ var TeacherEditModal = ({ teacher, isOpen, onClose, isNew = false }) => {
 					onClick: onClose,
 					className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 ml-2 active:scale-95",
 					type: "button",
-					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 				})]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 				onSubmit: handleSubmit,
@@ -89186,7 +94572,7 @@ _Digitally Authenticated by Principal Office, ${institution.shortName}_`;
 						onClick: () => setSelectedFacultyForSlip(null),
 						className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 ml-2 active:scale-95",
 						type: "button",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -89398,8 +94784,11 @@ _Digitally Authenticated by Principal Office, ${institution.shortName}_`;
 //#endregion
 //#region src/views/TeachersRegisterView.tsx
 var TeachersRegisterView = () => {
-	const { teachers, updateTeacher, updateTeacherStatus, showToast, openDispatchModal, recordFacultyAttendance, facultyAttendanceLogs, saveAllData, lastSavedAt, calculateFacultySalary, setSelectedFacultyForSlip, leaveApplications, submitLeaveApplication, reviewLeaveApplication, institution, staffShifts, addStaffShift, updateStaffShift, deleteStaffShift, recordFacultyCheckInOut, userRole, activeAcademicYear, todayDateStr, selectedAttendanceDate, setAttendanceDate, resetAttendanceToToday, calendarEvents } = useApp();
+	const { teachers, updateTeacher, updateTeacherStatus, showToast, openDispatchModal, recordFacultyAttendance, facultyAttendanceLogs, saveAllData, lastSavedAt, calculateFacultySalary, setSelectedFacultyForSlip, leaveApplications, submitLeaveApplication, reviewLeaveApplication, institution, staffShifts, addStaffShift, updateStaffShift, deleteStaffShift, recordFacultyCheckInOut, userRole, permissions, activeAcademicYear, todayDateStr, selectedAttendanceDate, setAttendanceDate, resetAttendanceToToday, calendarEvents } = useApp();
+	const canManageFaculty = permissions.canManageFaculty;
 	const [activeTab, setActiveTab] = (0, import_react.useState)("roster");
+	const [teacherSearch, setTeacherSearch] = (0, import_react.useState)("");
+	const [focusedTeacherId, setFocusedTeacherId] = (0, import_react.useState)(void 0);
 	const [editingTeacher, setEditingTeacher] = (0, import_react.useState)(null);
 	const [isModalOpen, setIsModalOpen] = (0, import_react.useState)(false);
 	const [isNewTeacher, setIsNewTeacher] = (0, import_react.useState)(false);
@@ -89409,6 +94798,11 @@ var TeachersRegisterView = () => {
 	const dayCalendarEvents = calendarEvents.filter((ev) => ev.date === selectedAttendanceDate);
 	const isSunday = isSundayDate(selectedAttendanceDate);
 	const photoTeacher = teachers.find((t) => t.id === photoTeacherId) || null;
+	const filteredTeachers = import_react.useMemo(() => {
+		const q = teacherSearch.trim().toLowerCase();
+		if (!q) return teachers;
+		return teachers.filter((t) => t.name.toLowerCase().includes(q) || t.id.toLowerCase().includes(q) || t.subject.toLowerCase().includes(q) || t.designation.toLowerCase().includes(q));
+	}, [teachers, teacherSearch]);
 	const [entryTime, setEntryTime] = (0, import_react.useState)("08:30 AM");
 	const [exitTime, setExitTime] = (0, import_react.useState)("04:00 PM");
 	const [isShiftModalOpen, setIsShiftModalOpen] = (0, import_react.useState)(false);
@@ -89438,11 +94832,13 @@ var TeachersRegisterView = () => {
 	const pendingLeaves = leaveApplications.filter((a) => a.status === "Pending");
 	const approvedLeaves = leaveApplications.filter((a) => a.status === "Approved");
 	const handleAddNew = () => {
+		if (!canManageFaculty) return;
 		setEditingTeacher(null);
 		setIsNewTeacher(true);
 		setIsModalOpen(true);
 	};
 	const handleEdit = (teacher) => {
+		if (!canManageFaculty) return;
 		setEditingTeacher(teacher);
 		setIsNewTeacher(false);
 		setIsModalOpen(true);
@@ -89454,6 +94850,7 @@ var TeachersRegisterView = () => {
 		window.location.href = `mailto:${email}`;
 	};
 	const initiateAttendanceChange = (teacher, status) => {
+		if (!canManageFaculty) return;
 		setSelectedFacultyForAuth(teacher);
 		setPendingStatusChange(status);
 		setAuthNote(status === "P" ? "Biometric check-in verified at campus gate" : status === "OD" ? "Deputed on official examination / university duty" : status === "L" ? "Casual / Medical leave sanctioned by Principal" : status === "HD" ? "Half-day gate pass authorized" : "Unapproved absence logged");
@@ -89531,7 +94928,7 @@ var TeachersRegisterView = () => {
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 w-full sm:w-auto",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						canManageFaculty && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							onClick: saveAllData,
 							className: "h-10 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95",
 							type: "button",
@@ -89550,7 +94947,7 @@ var TeachersRegisterView = () => {
 								children: "Monthly Report"
 							})]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						permissions.canSendMessages && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							onClick: () => openDispatchModal({
 								title: "Faculty Attendance & Payroll Report",
 								reportCategory: "faculty-summary",
@@ -89564,7 +94961,7 @@ var TeachersRegisterView = () => {
 								children: "Push Roster"
 							})]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						canManageFaculty && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							onClick: handleAddNew,
 							className: "h-10 px-3.5 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all",
 							type: "button",
@@ -89609,12 +95006,21 @@ var TeachersRegisterView = () => {
 						})]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						onClick: () => setActiveTab("shifts"),
-						className: `flex-1 min-w-[95px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${activeTab === "shifts" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
+						onClick: () => setActiveTab("30day"),
+						className: `flex-1 min-w-[110px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${activeTab === "30day" ? "bg-white text-[#004ac6] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
 						type: "button",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Clock, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CalendarDays, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "truncate",
-							children: "Staff Shifts"
+							children: "30-Day Report"
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						onClick: () => setActiveTab("absent"),
+						className: `flex-1 min-w-[110px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${activeTab === "absent" ? "bg-white text-[#ba1a1a] shadow-xs" : "text-[#434655] hover:text-[#131b2e]"}`,
+						type: "button",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(UserX, { className: "w-4 h-4 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "truncate",
+							children: "Absent List"
 						})]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
@@ -89644,9 +95050,19 @@ var TeachersRegisterView = () => {
 					})
 				]
 			}),
+			(activeTab === "roster" || activeTab === "attendance") && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "bg-white p-2.5 rounded-2xl border border-[#eaedff] flex items-center gap-2",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, { className: "w-4 h-4 text-[#004ac6] shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+					type: "search",
+					value: teacherSearch,
+					onChange: (e) => setTeacherSearch(e.target.value),
+					placeholder: "Search teacher by Name, Teacher ID, Subject, or Designation...",
+					className: "bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686] outline-none w-full"
+				})]
+			}),
 			activeTab === "roster" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-3.5",
-				children: teachers.map((teacher) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				children: filteredTeachers.map((teacher) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-2.5 sm:space-y-3 flex flex-col justify-between hover:shadow-sm transition-shadow",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -89659,7 +95075,7 @@ var TeachersRegisterView = () => {
 										src: teacher.avatarUrl,
 										alt: teacher.name,
 										className: "w-12 h-12 sm:w-13 sm:h-13 rounded-xl sm:rounded-2xl object-cover ring-2 ring-[#007d55]/20 shadow-xs"
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									}), canManageFaculty && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 										type: "button",
 										onClick: () => setPhotoTeacherId(teacher.id),
 										"aria-label": `Add or take photo for ${teacher.name}`,
@@ -89682,9 +95098,14 @@ var TeachersRegisterView = () => {
 												teacher.subject
 											]
 										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 											className: "text-[10px] sm:text-[11px] text-[#737686] block mt-0.5 truncate",
-											children: teacher.qualification
+											children: [
+												"ID: ",
+												teacher.id,
+												" · ",
+												teacher.qualification
+											]
 										})
 									]
 								})]
@@ -89696,12 +95117,23 @@ var TeachersRegisterView = () => {
 										className: "truncate",
 										children: teacher.status
 									})]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									onClick: () => handleEdit(teacher),
-									className: "p-1 sm:p-1.5 text-[#737686] hover:text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg transition-colors",
-									title: "Edit Faculty Record",
-									type: "button",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pen, { className: "w-3.5 h-3.5" })
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										type: "button",
+										onClick: () => {
+											setFocusedTeacherId(teacher.id);
+											setActiveTab("30day");
+										},
+										className: "px-2 py-1 text-[10px] font-bold text-[#004ac6] bg-[#f2f3ff] hover:bg-[#eaedff] rounded-lg transition-colors",
+										children: "30-Day"
+									}), canManageFaculty && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										onClick: () => handleEdit(teacher),
+										className: "p-1 sm:p-1.5 text-[#737686] hover:text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg transition-colors",
+										title: "Edit Faculty Record",
+										type: "button",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pen, { className: "w-3.5 h-3.5" })
+									})]
 								})]
 							})]
 						}),
@@ -89785,6 +95217,19 @@ var TeachersRegisterView = () => {
 			activeTab === "attendance" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "space-y-3 sm:space-y-4",
 				children: [
+					!canManageFaculty && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "bg-amber-50 border border-amber-200 p-3.5 rounded-2xl flex items-start sm:items-center gap-2.5 text-xs text-amber-900",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lock, { className: "w-4 h-4 text-amber-700 shrink-0 mt-0.5 sm:mt-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "View-Only Access:" }),
+							" Teacher attendance can only be marked or modified by ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Admin" }),
+							" and ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Principal" }),
+							". Open the ",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "30-Day Report" }),
+							" tab to review your attendance history."
+						] })]
+					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "bg-[#f2f3ff] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dae2fd] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -89797,7 +95242,7 @@ var TeachersRegisterView = () => {
 								children: "Daily Faculty Attendance Register"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "text-[10px] sm:text-xs text-[#737686]",
-								children: "Attendance alter/update requires Principal authorization with logged audit note."
+								children: "Attendance alter/update requires Admin or Principal authorization with logged audit trail."
 							})] })]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex flex-wrap items-center gap-2",
@@ -89821,7 +95266,7 @@ var TeachersRegisterView = () => {
 									className: "px-2 py-1 rounded-xl bg-red-50 border border-red-200 text-[#ba1a1a] text-[10px] font-bold",
 									children: dayCalendarEvents[0]?.title || "Sunday (Holiday)"
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								canManageFaculty && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 									type: "button",
 									onClick: saveAllData,
 									className: "h-8 px-3 bg-[#007d55] hover:bg-[#006644] text-white rounded-xl text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all",
@@ -89849,7 +95294,7 @@ var TeachersRegisterView = () => {
 										}),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 											className: "py-3 px-2",
-											children: "Today's Status"
+											children: "Selected Date Status"
 										}),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 											className: "py-3 px-2",
@@ -89861,12 +95306,12 @@ var TeachersRegisterView = () => {
 										}),
 										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("th", {
 											className: "py-3 px-3 sm:px-4 text-right",
-											children: "Alter Attendance (Principal Auth)"
+											children: canManageFaculty ? "Alter Attendance (Admin / Principal)" : "30-Day Report"
 										})
 									]
 								}) }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("tbody", {
 									className: "divide-y divide-[#eaedff]",
-									children: teachers.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
+									children: filteredTeachers.map((t) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("tr", {
 										className: "hover:bg-[#faf8ff] transition-colors",
 										children: [
 											/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("td", {
@@ -89880,9 +95325,13 @@ var TeachersRegisterView = () => {
 													children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 														className: "truncate block font-bold",
 														children: t.name
-													}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+													}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 														className: "text-[10px] text-[#737686] font-normal",
-														children: t.subject
+														children: [
+															t.id,
+															" · ",
+															t.subject
+														]
 													})]
 												})]
 											}),
@@ -89898,7 +95347,7 @@ var TeachersRegisterView = () => {
 													const isPresent = dateEntry === "P" || dateEntry === "HD" || !dateEntry && isViewingToday && t.status === "In Campus";
 													const isOD = dateEntry === "OD" || !dateEntry && isViewingToday && t.status === "On Duty (Exam)";
 													return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-														className: `px-2 py-0.5 rounded-full text-[10px] font-bold ${isPresent ? "bg-[#bdffdb] text-[#002113]" : isOD ? "bg-[#dbe1ff] text-[#00174b]" : !dateEntry && !isViewingToday ? "bg-[#eaedff] text-[#737686]" : "bg-[#ffdad6] text-[#93000a]"}`,
+														className: `px-2 py-0.5 rounded-lg text-[10px] font-bold ${isPresent ? "bg-[#bdffdb] text-[#002113]" : isOD ? "bg-[#dbe1ff] text-[#00174b]" : !dateEntry && !isViewingToday ? "bg-[#eaedff] text-[#737686]" : "bg-[#ffdad6] text-[#93000a]"}`,
 														children: label
 													});
 												})()
@@ -89913,7 +95362,7 @@ var TeachersRegisterView = () => {
 											}),
 											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("td", {
 												className: "py-3 px-3 sm:px-4 text-right",
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+												children: canManageFaculty ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 													className: "flex items-center justify-end gap-1",
 													children: [
 														/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
@@ -89952,6 +95401,14 @@ var TeachersRegisterView = () => {
 															children: "L"
 														})
 													]
+												}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+													type: "button",
+													onClick: () => {
+														setFocusedTeacherId(t.id);
+														setActiveTab("30day");
+													},
+													className: "px-2.5 py-1 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-lg text-[11px] font-bold",
+													children: "View 30-Day"
 												})
 											})
 										]
@@ -90015,6 +95472,16 @@ var TeachersRegisterView = () => {
 						})]
 					})
 				]
+			}),
+			activeTab === "30day" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Attendance30DayReport, {
+				mode: "teacher",
+				canEdit: canManageFaculty,
+				canToggleWorkingDay: permissions.canManageCalendar,
+				initialPersonId: focusedTeacherId
+			}),
+			activeTab === "absent" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MonthlyAbsentDashboardPanel, {
+				mode: "teacher-only",
+				showSummarySection: true
 			}),
 			activeTab === "leaves" && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "space-y-3 sm:space-y-4",
@@ -90174,7 +95641,7 @@ var TeachersRegisterView = () => {
 											})
 										]
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									canManageFaculty && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex items-center justify-end gap-2 pt-1 border-t border-[#eaedff]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 											onClick: () => handleOpenReview(app, "Rejected"),
@@ -90532,7 +95999,7 @@ var TeachersRegisterView = () => {
 							onClick: () => setIsApplyLeaveModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
 							type: "button",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleFormSubmitLeave,
@@ -90681,7 +96148,7 @@ var TeachersRegisterView = () => {
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							onClick: () => setIsReviewModalOpen(false),
 							className: "w-7 h-7 rounded-full bg-white/10 flex items-center justify-center",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleConfirmReview,
@@ -90761,7 +96228,7 @@ var TeachersRegisterView = () => {
 							onClick: () => setIsAuthModalOpen(false),
 							className: "w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-white",
 							type: "button",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: confirmAttendanceChange,
@@ -90861,8 +96328,54 @@ var TeachersRegisterView = () => {
 //#endregion
 //#region src/views/SettingsView.tsx
 var SettingsView = () => {
-	const { academicSession, showToast, isTwoWaySyncActive, setIsTwoWaySyncActive, setIsApkModalOpen, institution, updateInstitution, setActiveTab, openDispatchModal, students, teachers, syllabus, themeMode, setThemeMode } = useApp();
+	const { academicSession, showToast, isTwoWaySyncActive, setIsTwoWaySyncActive, setIsApkModalOpen, institution, updateInstitution, setActiveTab, openDispatchModal, students, teachers, syllabus, themeMode, setThemeMode, authToken, hasAdminAccess } = useApp();
 	const [isLogoModalOpen, setIsLogoModalOpen] = (0, import_react.useState)(false);
+	const [authStatus, setAuthStatus] = (0, import_react.useState)(null);
+	const [rolePasswords, setRolePasswords] = (0, import_react.useState)({
+		"Super Admin": "",
+		Principal: "",
+		"Teacher / Faculty": "",
+		Parent: "",
+		Student: ""
+	});
+	const [showRolePasswords, setShowRolePasswords] = (0, import_react.useState)(false);
+	const [savingRole, setSavingRole] = (0, import_react.useState)(null);
+	(0, import_react.useEffect)(() => {
+		if (!hasAdminAccess) return;
+		let mounted = true;
+		fetchAuthSetupStatus().then((status) => {
+			if (mounted && status) setAuthStatus(status);
+		});
+		return () => {
+			mounted = false;
+		};
+	}, [hasAdminAccess]);
+	const handleUpdateRolePassword = async (role) => {
+		if (!authToken) {
+			showToast("Please sign in again to update portal passwords.", "error");
+			return;
+		}
+		const val = (rolePasswords[role] || "").trim();
+		const minLen = role === "Super Admin" ? 6 : 4;
+		if (val.length < minLen) {
+			showToast(`${role} password must be at least ${minLen} characters.`, "error");
+			return;
+		}
+		setSavingRole(role);
+		try {
+			const res = await updateRolePasswordOnServer(authToken, role, val);
+			if (res.ok) {
+				if (res.setupStatus) setAuthStatus(res.setupStatus);
+				setRolePasswords((prev) => ({
+					...prev,
+					[role]: ""
+				}));
+				showToast(`${role} login password updated safely!`);
+			} else showToast(res.error || "Could not update password.", "error");
+		} finally {
+			setSavingRole(null);
+		}
+	};
 	const handleSaveSettings = (e) => {
 		e.preventDefault();
 		showToast("School configuration & grading policies saved to database!");
@@ -91168,6 +96681,70 @@ var SettingsView = () => {
 								})]
 							})
 						]
+					}),
+					hasAdminAccess && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#f2f3ff]",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyRound, { className: "w-4 h-4 text-[#004ac6]" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+									className: "font-bold text-xs sm:text-sm text-[#131b2e]",
+									children: "Portal Access Passwords"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "text-[10px] sm:text-[11px] text-[#737686]",
+									children: "Set or change login passwords for each portal role (stored securely hashed on the server)."
+								})] })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => setShowRolePasswords((prev) => !prev),
+								className: "h-8 px-2.5 rounded-lg bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] text-[11px] font-bold flex items-center gap-1",
+								children: [showRolePasswords ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EyeOff, { className: "w-3.5 h-3.5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: showRolePasswords ? "Hide" : "Show" })]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+							className: "space-y-2",
+							children: [
+								"Super Admin",
+								"Principal",
+								"Teacher / Faculty",
+								"Parent",
+								"Student"
+							].map((role) => {
+								const envManaged = Boolean(authStatus?.envRoles?.[role]);
+								const isCustom = Boolean(authStatus?.customRoles?.[role]);
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[#f8f9ff] border border-[#eaedff]",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "min-w-0",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-xs font-bold text-[#131b2e] block",
+											children: role
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+											className: "text-[10px] font-semibold text-[#737686] flex items-center gap-1",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "w-3 h-3 text-[#007d55]" }), envManaged ? "Managed via Environment Secret" : isCustom ? "Custom Login Password Active" : "Set a custom login password"]
+										})]
+									}), !envManaged && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-2 sm:w-72",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+											type: showRolePasswords ? "text" : "password",
+											value: rolePasswords[role] ?? "",
+											onChange: (e) => setRolePasswords((prev) => ({
+												...prev,
+												[role]: e.target.value
+											})),
+											placeholder: role === "Super Admin" ? "New password (min 6)" : "New password (min 4)",
+											className: "flex-1 h-9 px-3 bg-white rounded-xl border border-[#dae2fd] text-xs font-medium text-[#131b2e] outline-none focus:ring-2 focus:ring-[#004ac6]/20"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											disabled: savingRole === role,
+											onClick: () => void handleUpdateRolePassword(role),
+											className: "h-9 px-3 rounded-xl bg-[#004ac6] hover:bg-[#1e3a8a] disabled:opacity-50 text-white text-xs font-bold shrink-0",
+											children: savingRole === role ? "Saving..." : "Save"
+										})]
+									})]
+								}, role);
+							})
+						})]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "pt-1",
@@ -92747,7 +98324,7 @@ var FeesManagementView = () => {
 							onClick: () => setIsCollectModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
 							type: "button",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleProcessPayment,
@@ -92888,7 +98465,7 @@ var FeesManagementView = () => {
 									onClick: () => setViewingReceipt(null),
 									className: "w-7 h-7 rounded-full bg-white/10 flex items-center justify-center text-white",
 									type: "button",
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 								})
 							]
 						})]
@@ -93078,7 +98655,7 @@ var FeesManagementView = () => {
 							type: "button",
 							onClick: () => setIsAddStudentModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleSaveNewStudent,
@@ -93191,7 +98768,7 @@ var FeesManagementView = () => {
 							type: "button",
 							onClick: () => setIsEditStructureModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleSaveStructureEdit,
@@ -93301,7 +98878,7 @@ var FeesManagementView = () => {
 							type: "button",
 							onClick: () => setIsAddClassModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleSaveNewClassWithFees,
@@ -93812,7 +99389,7 @@ var AcademicCalendarView = () => {
 							type: "button",
 							onClick: () => setIsAddEventModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686]",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleCreateEvent,
@@ -94722,7 +100299,7 @@ var NoticeBoardView = () => {
 							type: "button",
 							onClick: () => setIsGroupModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleSaveGroup,
@@ -94933,7 +100510,7 @@ var NoticeBoardView = () => {
 							type: "button",
 							onClick: () => setIsClassBroadcastModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleSendClassBroadcast,
@@ -95196,7 +100773,7 @@ var NoticeBoardView = () => {
 							type: "button",
 							onClick: () => setIsOneByOneModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "p-4 sm:p-5 space-y-4 text-xs",
@@ -95359,7 +100936,7 @@ var NoticeBoardView = () => {
 							type: "button",
 							onClick: () => setIsAddNoticeModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
 						onSubmit: handleCreateNotice,
@@ -95588,7 +101165,7 @@ var NoticeBoardView = () => {
 							type: "button",
 							onClick: () => setIsBroadcastModalOpen(false),
 							className: "w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X$1, { className: "w-4 h-4" })
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "p-4 sm:p-5 space-y-3.5 text-xs",
@@ -95684,41 +101261,120 @@ var PORTAL_OPTIONS = [
 		accentText: "text-[#b78103]"
 	}
 ];
+var OPTIONAL_PORTAL_ROLES = [
+	{
+		role: "Principal",
+		label: "Principal Password"
+	},
+	{
+		role: "Teacher / Faculty",
+		label: "Teacher Password"
+	},
+	{
+		role: "Parent",
+		label: "Parent Password"
+	},
+	{
+		role: "Student",
+		label: "Student Password"
+	}
+];
 var LoginPortalView = () => {
 	const { login, institution, showToast, isAuthenticated, setActiveTab } = useApp();
 	const [selectedPortal, setSelectedPortal] = (0, import_react.useState)("Super Admin");
 	const [identifier, setIdentifier] = (0, import_react.useState)("");
 	const [password, setPassword] = (0, import_react.useState)("");
+	const [confirmPassword, setConfirmPassword] = (0, import_react.useState)("");
 	const [showPassword, setShowPassword] = (0, import_react.useState)(false);
 	const [isLoading, setIsLoading] = (0, import_react.useState)(false);
 	const [errorMessage, setErrorMessage] = (0, import_react.useState)(null);
+	const [setupStatus, setSetupStatus] = (0, import_react.useState)(null);
+	const [isSetupMode, setIsSetupMode] = (0, import_react.useState)(false);
+	const [showOptionalPortals, setShowOptionalPortals] = (0, import_react.useState)(false);
+	const [portalPasswords, setPortalPasswords] = (0, import_react.useState)({
+		Principal: "",
+		"Teacher / Faculty": "",
+		Parent: "",
+		Student: ""
+	});
+	(0, import_react.useEffect)(() => {
+		let mounted = true;
+		fetchAuthSetupStatus().then((status) => {
+			if (!mounted || !status) return;
+			setSetupStatus(status);
+		});
+		return () => {
+			mounted = false;
+		};
+	}, []);
 	const activeMeta = PORTAL_OPTIONS.find((p) => p.role === selectedPortal) || PORTAL_OPTIONS[0];
 	const handlePortalSwitch = (role) => {
 		setSelectedPortal(role);
 		setPassword("");
+		setConfirmPassword("");
 		setShowPassword(false);
 		setErrorMessage(null);
+		if (role !== "Super Admin") setIsSetupMode(false);
+	};
+	const handleSetupSubmit = async (e) => {
+		e.preventDefault();
+		setErrorMessage(null);
+		const effectiveIdentifier = identifier.trim() || "Super Admin";
+		if (password.trim().length < 6) {
+			setErrorMessage("Please choose an admin password of at least 6 characters.");
+			return;
+		}
+		if (password.trim() !== confirmPassword.trim()) {
+			setErrorMessage("Passwords do not match. Please re-enter carefully.");
+			return;
+		}
+		const filteredOptional = {};
+		OPTIONAL_PORTAL_ROLES.forEach(({ role }) => {
+			const val = (portalPasswords[role] || "").trim();
+			if (val.length >= 4) filteredOptional[role] = val;
+		});
+		setIsLoading(true);
+		try {
+			const result = await setupFirstAdminWithServer({
+				identifier: effectiveIdentifier,
+				password,
+				confirmPassword,
+				portalPasswords: filteredOptional
+			});
+			if (result.ok && result.role && result.identifier) {
+				if (result.setupStatus) setSetupStatus(result.setupStatus);
+				login(result.role, result.identifier, result.token, result.permissions);
+				setPassword("");
+				setConfirmPassword("");
+				showToast("Admin password saved! Signed in to Super Admin portal.");
+			} else {
+				setErrorMessage(result.error || "Unable to save admin password.");
+				showToast("Setup failed", "error");
+			}
+		} catch {
+			setErrorMessage("Unable to complete password setup right now. Please try again.");
+		} finally {
+			setIsLoading(false);
+		}
 	};
 	const handleLoginSubmit = async (e) => {
 		e.preventDefault();
 		setErrorMessage(null);
-		if (!identifier.trim()) {
-			setErrorMessage("Please enter your registered mobile number or email ID.");
-			return;
-		}
 		if (!password.trim()) {
 			setErrorMessage("Please enter your access password.");
 			return;
 		}
+		const effectiveIdentifier = identifier.trim() || selectedPortal;
 		setIsLoading(true);
 		try {
-			const result = await loginWithServer(selectedPortal, identifier.trim(), password);
+			const result = await loginWithServer(selectedPortal, effectiveIdentifier, password);
 			if (result.ok && result.role && result.identifier) {
 				login(result.role, result.identifier, result.token, result.permissions);
 				setPassword("");
 				showToast(`Welcome! Signed in to ${result.role} portal.`);
 			} else {
-				setErrorMessage(result.error || "Access denied. Invalid credentials for the selected portal. Contact the system administrator if you need access.");
+				const setupHint = setupStatus?.needsAdminSetup && selectedPortal === "Super Admin" ? " Click \"First-Time Admin Setup\" above to create your login password." : "";
+				setErrorMessage((result.error || "Access denied. Invalid credentials for the selected portal. Contact the system administrator if you need access.") + setupHint);
 				showToast("Authentication failed", "error");
 			}
 		} catch {
@@ -95784,17 +101440,159 @@ var LoginPortalView = () => {
 				className: "md:col-span-7 p-5 sm:p-8 flex flex-col justify-between",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "space-y-5",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "border-b border-[#eaedff] pb-3 text-left",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-								className: "text-lg sm:text-xl font-bold text-[#131b2e]",
-								children: "Sign In to Your Portal"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-								className: "text-xs text-[#737686] mt-0.5",
-								children: "Select your role and enter the credentials provided by your institution."
-							})]
-						}),
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "border-b border-[#eaedff] pb-3 text-left flex items-start justify-between gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+							className: "text-lg sm:text-xl font-bold text-[#131b2e]",
+							children: isSetupMode ? "Create Your Login Password" : "Sign In to Your Portal"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-xs text-[#737686] mt-0.5",
+							children: isSetupMode ? "First-time setup: choose your Admin login password to unlock and manage all portals." : "Select your role and enter the credentials provided by your institution."
+						})] }), setupStatus?.needsAdminSetup && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: () => {
+								setIsSetupMode((prev) => !prev);
+								setErrorMessage(null);
+								setPassword("");
+								setConfirmPassword("");
+							},
+							className: "shrink-0 text-[11px] font-bold text-[#004ac6] hover:underline bg-[#eef2ff] px-2.5 py-1.5 rounded-lg",
+							children: isSetupMode ? "Existing Password?" : "First-Time Setup"
+						})]
+					}), isSetupMode && setupStatus?.needsAdminSetup ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
+						onSubmit: handleSetupSubmit,
+						autoComplete: "off",
+						className: "space-y-3.5",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-start gap-2.5 p-3 rounded-2xl bg-[#eef2ff] border border-[#c4d1ff] text-[#131b2e] text-xs",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sparkles, { className: "w-4 h-4 text-[#004ac6] shrink-0 mt-0.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "leading-relaxed",
+									children: [
+										"Set your personal ",
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Super Admin" }),
+										" password below to sign in right away. You can also set or change passwords for Principal, Teacher, Parent, and Student in Settings anytime."
+									]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "space-y-1.5",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+									className: "text-[11px] font-bold text-[#131b2e] uppercase tracking-wider block",
+									children: "Admin Mobile Number / Email ID"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "relative",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Smartphone, { className: "w-4 h-4 text-[#737686] absolute left-3.5 top-1/2 -translate-y-1/2" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: "text",
+										value: identifier,
+										onChange: (e) => {
+											setIdentifier(e.target.value);
+											setErrorMessage(null);
+										},
+										placeholder: "e.g. admin@school.edu or 9876543210 (optional)",
+										className: "w-full h-11 pl-10 pr-4 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white focus:ring-2 focus:ring-[#004ac6]/20 outline-none transition-all"
+									})]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "grid grid-cols-1 sm:grid-cols-2 gap-3",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+										className: "text-[11px] font-bold text-[#131b2e] uppercase tracking-wider block",
+										children: "Create Password (Min 6)"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "relative",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyRound, { className: "w-4 h-4 text-[#737686] absolute left-3.5 top-1/2 -translate-y-1/2" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+												type: showPassword ? "text" : "password",
+												required: true,
+												minLength: 6,
+												autoComplete: "new-password",
+												value: password,
+												onChange: (e) => {
+													setPassword(e.target.value);
+													setErrorMessage(null);
+												},
+												placeholder: "Choose password",
+												className: "w-full h-11 pl-10 pr-10 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white focus:ring-2 focus:ring-[#004ac6]/20 outline-none transition-all"
+											}),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+												type: "button",
+												"aria-label": showPassword ? "Hide password" : "Show password",
+												onClick: () => setShowPassword((prev) => !prev),
+												className: "w-8 h-8 flex items-center justify-center rounded-lg text-[#737686] hover:bg-[#eaedff] absolute right-1.5 top-1/2 -translate-y-1/2",
+												children: showPassword ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EyeOff, { className: "w-4 h-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { className: "w-4 h-4" })
+											})
+										]
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "space-y-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+										className: "text-[11px] font-bold text-[#131b2e] uppercase tracking-wider block",
+										children: "Confirm Password"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "relative",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(KeyRound, { className: "w-4 h-4 text-[#737686] absolute left-3.5 top-1/2 -translate-y-1/2" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+											type: showPassword ? "text" : "password",
+											required: true,
+											minLength: 6,
+											autoComplete: "new-password",
+											value: confirmPassword,
+											onChange: (e) => {
+												setConfirmPassword(e.target.value);
+												setErrorMessage(null);
+											},
+											placeholder: "Repeat password",
+											className: "w-full h-11 pl-10 pr-4 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white focus:ring-2 focus:ring-[#004ac6]/20 outline-none transition-all"
+										})]
+									})]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								type: "button",
+								onClick: () => setShowOptionalPortals((prev) => !prev),
+								className: "text-[11px] font-bold text-[#004ac6] hover:underline",
+								children: showOptionalPortals ? "Hide optional Principal / Teacher / Parent / Student passwords" : "+ Also set Principal / Teacher / Parent / Student passwords (optional)"
+							}), showOptionalPortals && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-2xl bg-[#f8f9ff] border border-[#eaedff]",
+								children: OPTIONAL_PORTAL_ROLES.map((item) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "space-y-1",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("label", {
+										className: "text-[10px] font-bold uppercase text-[#737686] block",
+										children: item.label
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
+										type: showPassword ? "text" : "password",
+										value: portalPasswords[item.role] ?? "",
+										onChange: (e) => setPortalPasswords((prev) => ({
+											...prev,
+											[item.role]: e.target.value
+										})),
+										placeholder: "Optional (min 4 chars)",
+										className: "w-full h-9 px-3 bg-white rounded-xl border border-[#dae2fd] text-xs font-medium text-[#131b2e] outline-none focus:ring-2 focus:ring-[#004ac6]/20"
+									})]
+								}, item.role))
+							})] }),
+							errorMessage && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "p-3 bg-red-50 border border-red-200 rounded-xl flex items-start gap-2.5 text-red-700 animate-in fade-in",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, { className: "w-4 h-4 shrink-0 mt-0.5 text-red-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-xs font-medium leading-relaxed",
+									children: errorMessage
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "submit",
+								disabled: isLoading,
+								className: "w-full h-12 bg-gradient-to-r from-[#004ac6] via-[#1e3a8a] to-[#0b1f3a] text-white rounded-2xl text-xs font-bold shadow-lg hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-60",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "w-4 h-4 text-[#bdffdb]" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: isLoading ? "Saving Password..." : "Save Password & Sign In as Admin" }),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "w-4 h-4" })
+								]
+							})
+						]
+					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "grid grid-cols-3 sm:grid-cols-5 gap-1.5 sm:gap-2",
 							children: PORTAL_OPTIONS.map((option) => {
@@ -95835,14 +101633,13 @@ var LoginPortalView = () => {
 										className: "relative",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Smartphone, { className: "w-4 h-4 text-[#737686] absolute left-3.5 top-1/2 -translate-y-1/2" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
 											type: "text",
-											required: true,
 											autoComplete: "username",
 											value: identifier,
 											onChange: (e) => {
 												setIdentifier(e.target.value);
 												setErrorMessage(null);
 											},
-											placeholder: "Enter registered email or mobile number",
+											placeholder: "Email, mobile number, or name (optional)",
 											className: "w-full h-11 pl-10 pr-4 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white focus:ring-2 focus:ring-[#004ac6]/20 outline-none transition-all"
 										})]
 									})]
@@ -95897,7 +101694,7 @@ var LoginPortalView = () => {
 								})
 							]
 						})
-					]
+					] })]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "pt-5 mt-5 border-t border-[#eaedff] flex items-center justify-between gap-2 text-[11px] text-[#737686]",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {

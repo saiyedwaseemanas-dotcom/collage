@@ -1,7 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
+import { UserRole } from '../types';
 import { APP_LOGO_URL } from '../data/brandingPresets';
 import { SchoolLogoModal } from '../components/SchoolLogoModal';
+import {
+  AuthSetupStatus,
+  fetchAuthSetupStatus,
+  updateRolePasswordOnServer,
+} from '../utils/auth';
 import {
   SlidersHorizontal,
   Building2,
@@ -15,6 +21,10 @@ import {
   Palette,
   Upload,
   RotateCcw,
+  KeyRound,
+  Eye,
+  EyeOff,
+  CheckCircle2,
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
@@ -33,9 +43,58 @@ export const SettingsView: React.FC = () => {
     syllabus,
     themeMode,
     setThemeMode,
+    authToken,
+    hasAdminAccess,
   } = useApp();
 
   const [isLogoModalOpen, setIsLogoModalOpen] = useState(false);
+  const [authStatus, setAuthStatus] = useState<AuthSetupStatus | null>(null);
+  const [rolePasswords, setRolePasswords] = useState<Record<UserRole, string>>({
+    'Super Admin': '',
+    Principal: '',
+    'Teacher / Faculty': '',
+    Parent: '',
+    Student: '',
+  });
+  const [showRolePasswords, setShowRolePasswords] = useState(false);
+  const [savingRole, setSavingRole] = useState<UserRole | null>(null);
+
+  useEffect(() => {
+    if (!hasAdminAccess) return;
+    let mounted = true;
+    void fetchAuthSetupStatus().then(status => {
+      if (mounted && status) setAuthStatus(status);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [hasAdminAccess]);
+
+  const handleUpdateRolePassword = async (role: UserRole) => {
+    if (!authToken) {
+      showToast('Please sign in again to update portal passwords.', 'error');
+      return;
+    }
+    const val = (rolePasswords[role] || '').trim();
+    const minLen = role === 'Super Admin' ? 6 : 4;
+    if (val.length < minLen) {
+      showToast(`${role} password must be at least ${minLen} characters.`, 'error');
+      return;
+    }
+    setSavingRole(role);
+    try {
+      const res = await updateRolePasswordOnServer(authToken, role, val);
+      if (res.ok) {
+        if (res.setupStatus) setAuthStatus(res.setupStatus);
+        setRolePasswords(prev => ({ ...prev, [role]: '' }));
+        showToast(`${role} login password updated safely!`);
+      } else {
+        showToast(res.error || 'Could not update password.', 'error');
+      }
+    } finally {
+      setSavingRole(null);
+    }
+  };
 
   const handleSaveSettings = (e: React.FormEvent) => {
     e.preventDefault();
@@ -287,6 +346,80 @@ export const SettingsView: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Portal Access Passwords (Super Admin Only) */}
+        {hasAdminAccess && (
+          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#f2f3ff]">
+              <div className="flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-[#004ac6]" />
+                <div>
+                  <h3 className="font-bold text-xs sm:text-sm text-[#131b2e]">Portal Access Passwords</h3>
+                  <p className="text-[10px] sm:text-[11px] text-[#737686]">
+                    Set or change login passwords for each portal role (stored securely hashed on the server).
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowRolePasswords(prev => !prev)}
+                className="h-8 px-2.5 rounded-lg bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] text-[11px] font-bold flex items-center gap-1"
+              >
+                {showRolePasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{showRolePasswords ? 'Hide' : 'Show'}</span>
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {(['Super Admin', 'Principal', 'Teacher / Faculty', 'Parent', 'Student'] as UserRole[]).map(role => {
+                const envManaged = Boolean(authStatus?.envRoles?.[role]);
+                const isCustom = Boolean(authStatus?.customRoles?.[role]);
+                return (
+                  <div
+                    key={role}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-[#f8f9ff] border border-[#eaedff]"
+                  >
+                    <div className="min-w-0">
+                      <span className="text-xs font-bold text-[#131b2e] block">{role}</span>
+                      <span className="text-[10px] font-semibold text-[#737686] flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3 text-[#007d55]" />
+                        {envManaged
+                          ? 'Managed via Environment Secret'
+                          : isCustom
+                          ? 'Custom Login Password Active'
+                          : 'Set a custom login password'}
+                      </span>
+                    </div>
+                    {!envManaged && (
+                      <div className="flex items-center gap-2 sm:w-72">
+                        <input
+                          type={showRolePasswords ? 'text' : 'password'}
+                          value={rolePasswords[role] ?? ''}
+                          onChange={e =>
+                            setRolePasswords(prev => ({
+                              ...prev,
+                              [role]: e.target.value,
+                            }))
+                          }
+                          placeholder={role === 'Super Admin' ? 'New password (min 6)' : 'New password (min 4)'}
+                          className="flex-1 h-9 px-3 bg-white rounded-xl border border-[#dae2fd] text-xs font-medium text-[#131b2e] outline-none focus:ring-2 focus:ring-[#004ac6]/20"
+                        />
+                        <button
+                          type="button"
+                          disabled={savingRole === role}
+                          onClick={() => void handleUpdateRolePassword(role)}
+                          className="h-9 px-3 rounded-xl bg-[#004ac6] hover:bg-[#1e3a8a] disabled:opacity-50 text-white text-xs font-bold shrink-0"
+                        >
+                          {savingRole === role ? 'Saving...' : 'Save'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Save button */}
         <div className="pt-1">

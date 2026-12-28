@@ -1,5 +1,9 @@
 apply plugin: 'com.android.application'
 
+base {
+    archivesName.set("Versions_AI_eduTrack_Pro")
+}
+
 android {
     namespace = "com.edutrack.pro.school"
     compileSdk = rootProject.ext.compileSdkVersion

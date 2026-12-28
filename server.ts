@@ -186,6 +186,81 @@ const ROLE_ENV_OVERRIDE: Record<UserRole, string | undefined> = {
   Student: process.env.STUDENT_ACCESS_CODE,
 };
 
+interface StoredRoleCredential {
+  salt: string;
+  hash: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+interface AuthCredentialsState {
+  roles: Partial<Record<UserRole, StoredRoleCredential>>;
+}
+
+const AUTH_DATA_DIR = path.resolve(__dirname, '.data');
+const AUTH_CREDENTIALS_PATH = path.resolve(AUTH_DATA_DIR, 'auth-credentials.json');
+
+function loadAuthCredentials(): AuthCredentialsState {
+  try {
+    if (fs.existsSync(AUTH_CREDENTIALS_PATH)) {
+      const raw = fs.readFileSync(AUTH_CREDENTIALS_PATH, 'utf8');
+      const parsed = JSON.parse(raw) as Partial<AuthCredentialsState>;
+      const rolesObj: Partial<Record<UserRole, StoredRoleCredential>> = {};
+      if (parsed.roles && typeof parsed.roles === 'object') {
+        for (const role of VALID_ROLES) {
+          const entry = parsed.roles[role];
+          if (
+            entry &&
+            typeof entry.salt === 'string' &&
+            typeof entry.hash === 'string' &&
+            entry.salt.length >= 16 &&
+            entry.hash.length >= 64
+          ) {
+            rolesObj[role] = {
+              salt: entry.salt,
+              hash: entry.hash,
+              updatedAt: typeof entry.updatedAt === 'string' ? entry.updatedAt : new Date().toISOString(),
+              updatedBy: typeof entry.updatedBy === 'string' ? entry.updatedBy : 'system',
+            };
+          }
+        }
+      }
+      return { roles: rolesObj };
+    }
+  } catch (err) {
+    console.warn('[AuthDB] Failed to load auth credentials store:', err);
+  }
+  return { roles: {} };
+}
+
+let authCredentials: AuthCredentialsState = loadAuthCredentials();
+
+function persistAuthCredentials(): void {
+  if (!fs.existsSync(AUTH_DATA_DIR)) {
+    fs.mkdirSync(AUTH_DATA_DIR, { recursive: true });
+  }
+  const tmpPath = `${AUTH_CREDENTIALS_PATH}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(authCredentials, null, 2), { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmpPath, AUTH_CREDENTIALS_PATH);
+}
+
+function hashPasswordScrypt(rawPassword: string): { salt: string; hash: string } {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(rawPassword, salt, 64).toString('hex');
+  return { salt, hash };
+}
+
+function verifyScryptHash(rawPassword: string, stored: StoredRoleCredential): boolean {
+  try {
+    const derived = crypto.scryptSync(rawPassword, stored.salt, 64);
+    const expected = Buffer.from(stored.hash, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
+}
+
 function timingSafeMatch(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
   const bufB = Buffer.from(b);
@@ -197,16 +272,49 @@ function sha256Hex(input: string): string {
   return crypto.createHash('sha256').update(input).digest('hex');
 }
 
+function getAuthSetupStatus() {
+  const adminEnvConfigured = Boolean(ROLE_ENV_OVERRIDE['Super Admin']?.trim());
+  const adminClaimed = Boolean(authCredentials.roles['Super Admin']);
+  const envRoles: Record<UserRole, boolean> = {
+    'Super Admin': Boolean(ROLE_ENV_OVERRIDE['Super Admin']?.trim()),
+    Principal: Boolean(ROLE_ENV_OVERRIDE.Principal?.trim()),
+    'Teacher / Faculty': Boolean(ROLE_ENV_OVERRIDE['Teacher / Faculty']?.trim()),
+    Parent: Boolean(ROLE_ENV_OVERRIDE.Parent?.trim()),
+    Student: Boolean(ROLE_ENV_OVERRIDE.Student?.trim()),
+  };
+  const customRoles: Record<UserRole, boolean> = {
+    'Super Admin': Boolean(authCredentials.roles['Super Admin']),
+    Principal: Boolean(authCredentials.roles.Principal),
+    'Teacher / Faculty': Boolean(authCredentials.roles['Teacher / Faculty']),
+    Parent: Boolean(authCredentials.roles.Parent),
+    Student: Boolean(authCredentials.roles.Student),
+  };
+  return {
+    adminEnvConfigured,
+    adminClaimed,
+    needsAdminSetup: !adminEnvConfigured && !adminClaimed,
+    envRoles,
+    customRoles,
+  };
+}
+
 function verifyServerRolePassword(role: UserRole, rawPassword: string): boolean {
   const trimmed = rawPassword.trim();
   if (!trimmed) return false;
 
-  // Prefer server-configured env access code when set
+  // 1. Server-configured env access code always takes priority
   const envOverride = ROLE_ENV_OVERRIDE[role]?.trim();
   if (envOverride) {
     return timingSafeMatch(trimmed, envOverride);
   }
 
+  // 2. Claimed / configured salted scrypt hash persisted on server
+  const stored = authCredentials.roles[role];
+  if (stored) {
+    return verifyScryptHash(trimmed, stored);
+  }
+
+  // 3. Fallback to legacy pre-configured role hashes if role not customized
   const candidateHash = sha256Hex(trimmed);
   const allowedHashes = DEFAULT_ROLE_HASHES[role] || [];
   return allowedHashes.some(h => timingSafeMatch(candidateHash, h));
@@ -335,6 +443,167 @@ setInterval(() => {
 // ----------------------------------------------------
 // Auth & Permission Endpoints
 // ----------------------------------------------------
+app.get('/api/auth/setup-status', (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    ...getAuthSetupStatus(),
+  });
+});
+
+app.post('/api/auth/setup-admin', (req: Request, res: Response) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  if (!checkLoginRateLimit(clientIp)) {
+    res.status(429).json({
+      success: false,
+      error: 'Too many setup attempts. Please wait a few minutes and try again.',
+    });
+    return;
+  }
+
+  const status = getAuthSetupStatus();
+  if (!status.needsAdminSetup) {
+    res.status(409).json({
+      success: false,
+      error: 'Admin access password is already configured. Please sign in with your password.',
+    });
+    return;
+  }
+
+  const { identifier, password, confirmPassword, portalPasswords } = req.body || {};
+  if (typeof identifier !== 'string' || !identifier.trim() || identifier.trim().length > 160) {
+    res.status(400).json({ success: false, error: 'Please enter a valid mobile number or email ID.' });
+    return;
+  }
+  if (typeof password !== 'string' || password.trim().length < 6 || password.trim().length > 128) {
+    res.status(400).json({
+      success: false,
+      error: 'Please choose an admin password between 6 and 128 characters.',
+    });
+    return;
+  }
+  if (typeof confirmPassword === 'string' && confirmPassword.trim() !== password.trim()) {
+    res.status(400).json({ success: false, error: 'Passwords do not match.' });
+    return;
+  }
+
+  const cleanId = identifier.trim();
+  const cleanPass = password.trim();
+  const nowIso = new Date().toISOString();
+
+  const adminScrypt = hashPasswordScrypt(cleanPass);
+  authCredentials.roles['Super Admin'] = {
+    salt: adminScrypt.salt,
+    hash: adminScrypt.hash,
+    updatedAt: nowIso,
+    updatedBy: cleanId,
+  };
+
+  if (portalPasswords && typeof portalPasswords === 'object') {
+    for (const role of VALID_ROLES) {
+      if (role === 'Super Admin') continue;
+      if (ROLE_ENV_OVERRIDE[role]?.trim()) continue;
+      const val = (portalPasswords as Record<string, unknown>)[role];
+      if (typeof val === 'string' && val.trim().length >= 4 && val.trim().length <= 128) {
+        const hashed = hashPasswordScrypt(val.trim());
+        authCredentials.roles[role] = {
+          salt: hashed.salt,
+          hash: hashed.hash,
+          updatedAt: nowIso,
+          updatedBy: cleanId,
+        };
+      }
+    }
+  }
+
+  try {
+    persistAuthCredentials();
+  } catch (err) {
+    delete authCredentials.roles['Super Admin'];
+    console.error('[AuthDB] Failed to persist initial admin credential:', err);
+    res.status(500).json({ success: false, error: 'Unable to save admin password right now.' });
+    return;
+  }
+
+  const { token, payload } = signSessionToken(cleanId, 'Super Admin');
+  res.status(200).json({
+    success: true,
+    token,
+    user: {
+      identifier: payload.sub,
+      role: payload.role,
+      expiresAt: payload.exp,
+    },
+    permissions: ROLE_PERMISSIONS['Super Admin'],
+    setupStatus: getAuthSetupStatus(),
+  });
+});
+
+app.post(
+  '/api/auth/role-passwords',
+  requireAuth,
+  requirePermission('canManageSettings'),
+  (req: AuthedRequest, res: Response) => {
+    const session = req.sessionUser!;
+    if (session.role !== 'Super Admin') {
+      res.status(403).json({
+        success: false,
+        error: 'Only the Super Admin can update portal login passwords.',
+      });
+      return;
+    }
+
+    const { role, password } = req.body || {};
+    if (typeof role !== 'string' || !VALID_ROLES.includes(role as UserRole)) {
+      res.status(400).json({ success: false, error: 'Valid portal role is required.' });
+      return;
+    }
+    const targetRole = role as UserRole;
+    if (ROLE_ENV_OVERRIDE[targetRole]?.trim()) {
+      res.status(409).json({
+        success: false,
+        error: `${targetRole} password is managed by server environment configuration.`,
+      });
+      return;
+    }
+    if (typeof password !== 'string' || password.trim().length < 4 || password.trim().length > 128) {
+      res.status(400).json({
+        success: false,
+        error: 'Password must be between 4 and 128 characters.',
+      });
+      return;
+    }
+    if (targetRole === 'Super Admin' && password.trim().length < 6) {
+      res.status(400).json({
+        success: false,
+        error: 'Admin password must be at least 6 characters.',
+      });
+      return;
+    }
+
+    const hashed = hashPasswordScrypt(password.trim());
+    authCredentials.roles[targetRole] = {
+      salt: hashed.salt,
+      hash: hashed.hash,
+      updatedAt: new Date().toISOString(),
+      updatedBy: session.sub,
+    };
+
+    try {
+      persistAuthCredentials();
+    } catch (err) {
+      console.error('[AuthDB] Failed to persist updated role password:', err);
+      res.status(500).json({ success: false, error: 'Unable to save password right now.' });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      role: targetRole,
+      setupStatus: getAuthSetupStatus(),
+    });
+  }
+);
+
 app.post('/api/auth/login', (req: Request, res: Response) => {
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
   if (!checkLoginRateLimit(clientIp)) {

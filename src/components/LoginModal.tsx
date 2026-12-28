@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { UserRole } from '../types';
 import { APP_LOGO_URL } from '../data/brandingPresets';
-import { loginWithServer } from '../utils/auth';
+import { AuthSetupStatus, fetchAuthSetupStatus, loginWithServer } from '../utils/auth';
 import {
   KeyRound,
   UserCheck,
@@ -29,6 +29,18 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [setupStatus, setSetupStatus] = useState<AuthSetupStatus | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let mounted = true;
+    void fetchAuthSetupStatus().then(status => {
+      if (mounted && status) setSetupStatus(status);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -43,26 +55,26 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!identifier.trim()) {
-      setErrorMessage('Please enter your registered mobile number or email ID.');
-      return;
-    }
-
     if (!password.trim()) {
       setErrorMessage('Please enter your access password.');
       return;
     }
 
+    const effectiveIdentifier = identifier.trim() || selectedPortal;
     setIsLoading(true);
     try {
-      const result = await loginWithServer(selectedPortal, identifier.trim(), password);
+      const result = await loginWithServer(selectedPortal, effectiveIdentifier, password);
       if (result.ok && result.role && result.identifier) {
         login(result.role, result.identifier, result.token, result.permissions);
         showToast(`Signed in as ${result.role}.`);
         setPassword('');
         onClose();
       } else {
-        setErrorMessage(result.error || 'Access denied. Invalid credentials for the selected portal.');
+        const setupHint =
+          setupStatus?.needsAdminSetup && selectedPortal === 'Super Admin'
+            ? ' Sign out to the login screen to set your initial Admin password.'
+            : '';
+        setErrorMessage((result.error || 'Access denied. Invalid credentials for the selected portal.') + setupHint);
         showToast('Authentication failed', 'error');
       }
     } catch {
@@ -178,14 +190,13 @@ export const LoginModal: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
                 <Smartphone className="w-4 h-4 text-[#737686] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  required
                   autoComplete="username"
                   value={identifier}
                   onChange={e => {
                     setIdentifier(e.target.value);
                     setErrorMessage(null);
                   }}
-                  placeholder="Enter registered email or mobile"
+                  placeholder="Email, mobile, or name (optional)"
                   className="w-full h-10 pl-9 pr-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold text-[#131b2e] placeholder:font-normal placeholder:text-[#8a8fa3] focus:bg-white outline-none"
                 />
               </div>
