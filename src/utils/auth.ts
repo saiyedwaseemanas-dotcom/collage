@@ -13,6 +13,24 @@ export function isAdminRole(role: UserRole): boolean {
   return role === 'Super Admin';
 }
 
+export function getApiBaseUrl(): string {
+  if (
+    typeof window !== 'undefined' &&
+    (window.location.protocol === 'file:' ||
+     (window as any).Capacitor !== undefined ||
+     (window.location.hostname === 'localhost' && window.location.port !== '3000' && window.location.port !== ''))
+  ) {
+    return 'https://ais-dev-zhc4opxs6rxkh3azfisvjv-586398398310.asia-east1.run.app';
+  }
+  return '';
+}
+
+export async function apiFetch(path: string, options?: RequestInit): Promise<Response> {
+  const baseUrl = getApiBaseUrl();
+  const url = `${baseUrl}${path}`;
+  return fetch(url, options);
+}
+
 export interface AuthSetupStatus {
   adminEnvConfigured: boolean;
   adminClaimed: boolean;
@@ -65,7 +83,7 @@ export interface ServerLoginResult {
 
 export async function fetchAuthSetupStatus(): Promise<AuthSetupStatus | null> {
   try {
-    const res = await fetch('/api/auth/setup-status');
+    const res = await apiFetch('/api/auth/setup-status');
     const data = await res.json().catch(() => null);
     if (!res.ok || !data?.success) return null;
     return {
@@ -99,7 +117,7 @@ export async function setupFirstAdminWithServer(params: {
   portalPasswords?: Partial<Record<UserRole, string>>;
 }): Promise<ServerLoginResult> {
   try {
-    const res = await fetch('/api/auth/setup-admin', {
+    const res = await apiFetch('/api/auth/setup-admin', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -138,7 +156,7 @@ export async function updateRolePasswordOnServer(
   password: string
 ): Promise<{ ok: boolean; setupStatus?: AuthSetupStatus; error?: string }> {
   try {
-    const res = await fetch('/api/auth/role-passwords', {
+    const res = await apiFetch('/api/auth/role-passwords', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -166,7 +184,7 @@ export async function requestPortalAccess(params: {
   designation?: string;
 }): Promise<{ ok: boolean; account?: ServerAccountInfo; message?: string; error?: string }> {
   try {
-    const res = await fetch('/api/auth/request-access', {
+    const res = await apiFetch('/api/auth/request-access', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -195,7 +213,7 @@ export async function loginWithServer(
   portalRole?: UserRole
 ): Promise<ServerLoginResult> {
   try {
-    const res = await fetch('/api/auth/login', {
+    const res = await apiFetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -222,17 +240,17 @@ export async function loginWithServer(
       expectedRole: data?.expectedRole,
       error: data?.error || 'Incorrect Password. Access Denied.',
     };
-  } catch {
+  } catch (err: any) {
     return {
       ok: false,
-      error: 'Unable to reach the authentication server. Please check your network connection.',
+      error: err?.message || 'Unable to reach the authentication server. Please check your network connection.',
     };
   }
 }
 
 export async function fetchServerSession(token: string): Promise<ServerLoginResult> {
   try {
-    const res = await fetch('/api/auth/session', {
+    const res = await apiFetch('/api/auth/session', {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await res.json().catch(() => ({}));
@@ -259,7 +277,7 @@ export async function fetchServerSession(token: string): Promise<ServerLoginResu
 
 export async function fetchAdminAccounts(token: string): Promise<ServerAccountInfo[]> {
   try {
-    const res = await fetch('/api/admin/accounts', {
+    const res = await apiFetch('/api/admin/accounts', {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await res.json().catch(() => ({}));
@@ -274,7 +292,7 @@ export async function fetchAdminAccounts(token: string): Promise<ServerAccountIn
 
 export async function fetchAdminAuditLogs(token: string): Promise<AuditLogEntry[]> {
   try {
-    const res = await fetch('/api/admin/audit-logs', {
+    const res = await apiFetch('/api/admin/audit-logs', {
       headers: { Authorization: `Bearer ${token}` },
     });
     const data = await res.json().catch(() => ({}));
@@ -305,7 +323,7 @@ export async function createAdminAccount(
   }
 ): Promise<{ ok: boolean; account?: ServerAccountInfo; error?: string }> {
   try {
-    const res = await fetch('/api/admin/accounts', {
+    const res = await apiFetch('/api/admin/accounts', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -345,7 +363,7 @@ export async function updateAdminAccount(
   }
 ): Promise<{ ok: boolean; account?: ServerAccountInfo; error?: string }> {
   try {
-    const res = await fetch(`/api/admin/accounts/${accountId}`, {
+    const res = await apiFetch(`/api/admin/accounts/${accountId}`, {
       method: 'PATCH',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -368,7 +386,7 @@ export async function deleteAdminAccount(
   accountId: string
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    const res = await fetch(`/api/admin/accounts/${accountId}`, {
+    const res = await apiFetch(`/api/admin/accounts/${accountId}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -385,7 +403,7 @@ export async function deleteAdminAccount(
 export async function logoutFromServer(token: string | null): Promise<void> {
   if (!token) return;
   try {
-    await fetch('/api/auth/logout', {
+    await apiFetch('/api/auth/logout', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -402,7 +420,7 @@ export async function verifyServerWriteAccess(
   if (!token) return false;
   try {
     const url = method === 'POST' ? `/api/records/${resource}` : `/api/records/${resource}/action`;
-    const res = await fetch(url, {
+    const res = await apiFetch(url, {
       method,
       headers: {
         Authorization: `Bearer ${token}`,
@@ -459,7 +477,7 @@ export async function fetchServerAttendanceRecords(
 ): Promise<ServerAttendanceSnapshot | null> {
   if (!token) return null;
   try {
-    const res = await fetch('/api/attendance/records', {
+    const res = await apiFetch('/api/attendance/records', {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!res.ok) return null;
@@ -492,7 +510,7 @@ export async function saveStudentAttendanceToServer(
 ): Promise<{ ok: boolean; error?: string; record?: ServerStoredAttendanceRecord }> {
   if (!token) return { ok: false, error: 'Authentication required.' };
   try {
-    const res = await fetch('/api/attendance/student', {
+    const res = await apiFetch('/api/attendance/student', {
       method: 'PUT',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -527,7 +545,7 @@ export async function saveBulkStudentAttendanceToServer(
 ): Promise<{ ok: boolean; error?: string }> {
   if (!token) return { ok: false, error: 'Authentication required.' };
   try {
-    const res = await fetch('/api/attendance/student/bulk', {
+    const res = await apiFetch('/api/attendance/student/bulk', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -566,7 +584,7 @@ export async function syncStudentMonthlyDbToServer(
 ): Promise<{ ok: boolean; syncedCount?: number; error?: string }> {
   if (!token) return { ok: false, error: 'Authentication required.' };
   try {
-    const res = await fetch('/api/attendance/student/sync-month', {
+    const res = await apiFetch('/api/attendance/student/sync-month', {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -597,7 +615,7 @@ export async function saveTeacherAttendanceToServer(
 ): Promise<{ ok: boolean; error?: string; record?: ServerStoredAttendanceRecord }> {
   if (!token) return { ok: false, error: 'Authentication required.' };
   try {
-    const res = await fetch('/api/attendance/teacher', {
+    const res = await apiFetch('/api/attendance/teacher', {
       method: 'PUT',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -621,7 +639,7 @@ export async function saveWorkingDayOverrideToServer(
 ): Promise<{ ok: boolean; error?: string }> {
   if (!token) return { ok: false, error: 'Authentication required.' };
   try {
-    const res = await fetch('/api/attendance/working-day', {
+    const res = await apiFetch('/api/attendance/working-day', {
       method: 'PUT',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -638,4 +656,3 @@ export async function saveWorkingDayOverrideToServer(
     return { ok: false };
   }
 }
-
