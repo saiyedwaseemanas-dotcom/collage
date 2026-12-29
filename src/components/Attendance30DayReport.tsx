@@ -412,7 +412,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
       {/* Read-Only Permission Banner when editing is locked */}
       {!canEdit && (
         <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 sm:px-4 flex items-start sm:items-center gap-2.5 text-xs text-slate-700">
-          <Lock className="w-4 h-4 text-[#1e3a8a] shrink-0 mt-0.5 sm:mt-0" />
+          <Lock className="w-4 h-4 text-[#081b44] shrink-0 mt-0.5 sm:mt-0" />
           <span>
             <strong className="text-slate-900">View-Only Report:</strong>{' '}
             {mode === 'teacher'
@@ -438,7 +438,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                       setClassFilter(e.target.value);
                       setSectionFilter('ALL');
                     }}
-                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
                   >
                     <option value="ALL">All Classes ({students.length})</option>
                     {studentClassOptions.map(cls => (
@@ -456,7 +456,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                   <select
                     value={sectionFilter}
                     onChange={e => setSectionFilter(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
                   >
                     <option value="ALL">All Sections</option>
                     {studentSectionOptions.map(sec => (
@@ -469,13 +469,13 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
 
                 <div className="space-y-1">
                   <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
-                    <User className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                    <User className="w-3.5 h-3.5 text-[#081b44]" />
                     <span>Student</span>
                   </label>
                   <select
                     value={activeStudent?.id || ''}
                     onChange={e => setSelectedPersonId(e.target.value)}
-                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                    className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
                   >
                     {filteredStudents.map(s => (
                       <option key={s.id} value={s.id}>
@@ -489,14 +489,14 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
 
             <div className="space-y-1">
               <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                <Calendar className="w-3.5 h-3.5 text-[#081b44]" />
                 <span>Month</span>
               </label>
               <select
                 value={selectedMonthPart}
                 onChange={e => setMonth(`${selectedYearPart}-${e.target.value}`)}
                 aria-label="Select attendance month"
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
               >
                 {[
                   { v: '01', l: 'January' },
@@ -527,7 +527,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                 value={selectedYearPart}
                 onChange={e => setMonth(`${e.target.value}-${selectedMonthPart}`)}
                 aria-label="Select attendance year"
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
               >
                 {[
                   Number(selectedYearPart) - 2,
@@ -548,7 +548,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
             {!isLockedPerson && (
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
-                  <Search className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                  <Search className="w-3.5 h-3.5 text-[#081b44]" />
                   <span>Search Student / Roll No</span>
                 </label>
                 <input
@@ -556,7 +556,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   placeholder="Name or roll number..."
-                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
                 />
               </div>
             )}
@@ -568,7 +568,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
               <select
                 value={statusFilter}
                 onChange={e => setStatusFilter(e.target.value as 'ALL' | DetailedDayStatus)}
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
               >
                 <option value="ALL">All Days ({summary.daysInMonth} Days)</option>
                 <option value="Present">Present ({summary.totalPresentDays})</option>
@@ -586,7 +586,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
             {/* Month & Year Picker */}
             <div className="space-y-1">
               <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                <Calendar className="w-3.5 h-3.5 text-[#081b44]" />
                 <span>Month &amp; Year</span>
               </label>
               <input
@@ -594,14 +594,14 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                 value={selectedMonth}
                 onChange={e => setMonth(e.target.value)}
                 aria-label="Select attendance month and year"
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
               />
             </div>
 
             {!isLockedPerson && (
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
-                  <Search className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                  <Search className="w-3.5 h-3.5 text-[#081b44]" />
                   <span>Search Teacher / ID</span>
                 </label>
                 <input
@@ -609,7 +609,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   placeholder="Name, ID, department..."
-                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
                 />
               </div>
             )}
@@ -617,13 +617,13 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
             {!isLockedPerson && (
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                  <User className="w-3.5 h-3.5 text-[#081b44]" />
                   <span>Select Teacher</span>
                 </label>
                 <select
                   value={activeTeacher?.id || ''}
                   onChange={e => setSelectedPersonId(e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                  className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
                 >
                   {filteredTeachers.map(t => (
                     <option key={t.id} value={t.id}>
@@ -641,7 +641,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
               <select
                 value={statusFilter}
                 onChange={e => setStatusFilter(e.target.value as 'ALL' | DetailedDayStatus)}
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
               >
                 <option value="ALL">All Days ({summary.daysInMonth} Days)</option>
                 <option value="Present">Present ({summary.totalPresentDays})</option>
@@ -680,7 +680,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                     Class &amp; Section: <span className="font-semibold text-slate-900">{activeStudent.classSec}</span>
                   </p>
                   <p className="text-xs text-slate-500">
-                    Selected Month &amp; Year: <span className="font-semibold text-[#1e3a8a]">{summary.monthLabel}</span>
+                    Selected Month &amp; Year: <span className="font-semibold text-[#081b44]">{summary.monthLabel}</span>
                     {' · '}
                     {summary.daysInMonth} Calendar Days
                   </p>
@@ -696,7 +696,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                       Designation: <span className="font-semibold text-slate-900">{activeTeacher.designation}</span>
                     </p>
                     <p className="text-xs text-slate-500">
-                      Selected Month &amp; Year: <span className="font-semibold text-[#1e3a8a]">{summary.monthLabel}</span>
+                      Selected Month &amp; Year: <span className="font-semibold text-[#081b44]">{summary.monthLabel}</span>
                       {' · '}
                       {summary.daysInMonth} Calendar Days
                     </p>
@@ -741,7 +741,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
             <button
               type="button"
               onClick={handleExportPDF}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#1e3a8a] hover:bg-[#1e40af] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 transition-all"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#081b44] hover:bg-[#1e40af] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 active:scale-95 transition-all"
             >
               <FileText className="w-4 h-4 shrink-0" />
               <span>Export PDF</span>
@@ -789,8 +789,8 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
               </span>
             </div>
             <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-200/80 col-span-2 sm:col-span-2 lg:col-span-1">
-              <span className="text-[11px] font-medium text-[#1e3a8a] block">Attendance %</span>
-              <span className="text-xl font-bold text-[#1e3a8a] font-mono tabular-nums mt-1 block">
+              <span className="text-[11px] font-medium text-[#081b44] block">Attendance %</span>
+              <span className="text-xl font-bold text-[#081b44] font-mono tabular-nums mt-1 block">
                 {summary.attendancePercentage}%
               </span>
               <span className="text-[10px] text-slate-600 tabular-nums">
@@ -836,8 +836,8 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
               </span>
             </div>
             <div className="p-3 rounded-xl bg-blue-50/80 border border-blue-200/80">
-              <span className="text-[11px] font-medium text-[#1e3a8a] block">Attendance %</span>
-              <span className="text-xl font-bold text-[#1e3a8a] font-mono tabular-nums mt-1 block">
+              <span className="text-[11px] font-medium text-[#081b44] block">Attendance %</span>
+              <span className="text-xl font-bold text-[#081b44] font-mono tabular-nums mt-1 block">
                 {summary.attendancePercentage}%
               </span>
               <span className="text-[10px] text-slate-600 tabular-nums">
@@ -981,7 +981,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                 return (
                   <tr
                     key={row.dateStr}
-                    className={`${style.rowTint} ${isToday ? 'ring-1 ring-inset ring-[#1e3a8a]/30' : ''} hover:bg-slate-50/80 transition-colors`}
+                    className={`${style.rowTint} ${isToday ? 'ring-1 ring-inset ring-[#081b44]/30' : ''} hover:bg-slate-50/80 transition-colors`}
                   >
                     <td className="py-2.5 px-4 font-mono tabular-nums whitespace-nowrap">
                       <span className="font-bold text-slate-900 mr-1.5">{row.dayNumber}</span>
@@ -990,7 +990,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                     <td className="py-2.5 px-3 font-medium text-slate-800 whitespace-nowrap">
                       {row.dayName}
                       {isToday && (
-                        <span className="ml-1.5 text-[10px] font-semibold text-[#1e3a8a]">· Today</span>
+                        <span className="ml-1.5 text-[10px] font-semibold text-[#081b44]">· Today</span>
                       )}
                     </td>
                     <td className="py-2.5 px-3">
@@ -1005,7 +1005,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                           <span className="text-xs text-slate-600">{row.holidayTitle}</span>
                         )}
                         {row.isWorkingOverride && (
-                          <span className="text-[11px] font-medium text-[#1e3a8a]">
+                          <span className="text-[11px] font-medium text-[#081b44]">
                             Configured as Working Day
                           </span>
                         )}
@@ -1049,7 +1049,7 @@ export const Attendance30DayReport: React.FC<Attendance30DayReportProps> = ({
                                           ? 'bg-emerald-700 text-white'
                                           : code === 'A'
                                           ? 'bg-red-700 text-white'
-                                          : 'bg-[#1e3a8a] text-white'
+                                          : 'bg-[#081b44] text-white'
                                         : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
                                     }`}
                                     title={`Mark ${code} on ${row.dateStr}`}

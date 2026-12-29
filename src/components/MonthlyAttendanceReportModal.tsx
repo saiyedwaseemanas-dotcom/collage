@@ -317,7 +317,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-5xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#eaedff] flex flex-col max-h-[92vh] overflow-hidden text-left"
+        className="bg-white w-full max-w-5xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] flex flex-col max-h-[92vh] overflow-hidden text-left"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
@@ -346,17 +346,17 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
         </div>
 
         {/* Controls Bar */}
-        <div className="p-3.5 sm:p-4 bg-[#f2f3ff] border-b border-[#dae2fd] grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
+        <div className="p-3.5 sm:p-4 bg-[#edf4ff] border-b border-[#c8dcf8] grid grid-cols-1 sm:grid-cols-3 gap-2.5 shrink-0">
           <div className="space-y-1">
             <label className="text-[10px] font-bold uppercase text-[#737686] flex items-center gap-1">
-              <Calendar className="w-3 h-3 text-[#004ac6]" />
+              <Calendar className="w-3 h-3 text-[#0b5fff]" />
               <span>Select Month &amp; Year</span>
             </label>
             <input
               type="month"
               value={selectedMonth}
               onChange={e => setSelectedMonth(e.target.value || getCurrentMonthValue())}
-              className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+              className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8]"
             />
           </div>
 
@@ -365,7 +365,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
             <select
               value={scope}
               onChange={e => setScope(e.target.value as 'both' | 'students' | 'faculty')}
-              className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+              className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8]"
             >
               <option value="both">Both (Students + Teachers)</option>
               <option value="students">Students Only</option>
@@ -379,7 +379,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
               value={classFilter}
               disabled={scope === 'faculty'}
               onChange={e => setClassFilter(e.target.value)}
-              className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd] disabled:opacity-50"
+              className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8] disabled:opacity-50"
             >
               <option value="ALL">All Classes ({students.length})</option>
               {classes.map(c => (
@@ -395,23 +395,23 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-4">
           {/* Summary KPI Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="p-3 rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]">
+            <div className="p-3 rounded-2xl bg-[#edf4ff] border border-[#c8dcf8]">
               <span className="text-[10px] font-bold uppercase text-[#737686] flex items-center gap-1">
-                <Users className="w-3 h-3 text-[#004ac6]" />
+                <Users className="w-3 h-3 text-[#0b5fff]" />
                 <span>Students</span>
               </span>
-              <div className="text-lg sm:text-xl font-black tabular-nums text-[#131b2e] mt-1">{studentRows.length}</div>
+              <div className="text-lg sm:text-xl font-black tabular-nums text-[#081226] mt-1">{studentRows.length}</div>
             </div>
-            <div className="p-3 rounded-2xl bg-[#dbe1ff]/50 border border-[#dae2fd]">
+            <div className="p-3 rounded-2xl bg-[#d6e6ff]/50 border border-[#c8dcf8]">
               <span className="text-[10px] font-bold uppercase text-[#737686]">Avg Student %</span>
-              <div className="text-lg sm:text-xl font-black tabular-nums text-[#004ac6] mt-1">{avgStudentPct}%</div>
+              <div className="text-lg sm:text-xl font-black tabular-nums text-[#0b5fff] mt-1">{avgStudentPct}%</div>
             </div>
-            <div className="p-3 rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]">
+            <div className="p-3 rounded-2xl bg-[#edf4ff] border border-[#c8dcf8]">
               <span className="text-[10px] font-bold uppercase text-[#737686] flex items-center gap-1">
                 <UserCheck className="w-3 h-3 text-[#007d55]" />
                 <span>Teachers &amp; Staff</span>
               </span>
-              <div className="text-lg sm:text-xl font-black tabular-nums text-[#131b2e] mt-1">{facultyRows.length}</div>
+              <div className="text-lg sm:text-xl font-black tabular-nums text-[#081226] mt-1">{facultyRows.length}</div>
             </div>
             <div className="p-3 rounded-2xl bg-[#bdffdb]/50 border border-[#007d55]/20">
               <span className="text-[10px] font-bold uppercase text-[#737686]">Avg Teacher %</span>
@@ -422,14 +422,14 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
           {/* Student Monthly Table */}
           {(scope === 'both' || scope === 'students') && (
             <div className="space-y-2">
-              <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] flex items-center gap-1.5">
-                <Users className="w-4 h-4 text-[#004ac6]" />
+              <h4 className="font-bold text-xs sm:text-sm text-[#081226] flex items-center gap-1.5">
+                <Users className="w-4 h-4 text-[#0b5fff]" />
                 <span>Student Monthly Attendance Summary ({monthLabel})</span>
               </h4>
-              <div className="border border-[#eaedff] rounded-2xl responsive-table-container">
+              <div className="border border-[#dbe8fb] rounded-2xl responsive-table-container">
                 <table className="w-full text-left border-collapse text-xs min-w-[640px]">
                   <thead>
-                    <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] font-bold uppercase text-[#737686]">
+                    <tr className="bg-[#edf4ff] border-b border-[#c8dcf8] text-[10px] font-bold uppercase text-[#737686]">
                       <th className="py-2.5 px-3">Roll</th>
                       <th className="py-2.5 px-3">Student</th>
                       <th className="py-2.5 px-2">Class</th>
@@ -442,19 +442,19 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
                       <th className="py-2.5 px-3 text-right">Month %</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#eaedff]">
+                  <tbody className="divide-y divide-[#dbe8fb]">
                     {studentRows.map(r => (
-                      <tr key={r.id} className="hover:bg-[#faf8ff]">
-                        <td className="py-2 px-3 font-mono font-bold text-[#004ac6] tabular-nums">{r.rollNo}</td>
-                        <td className="py-2 px-3 font-semibold text-[#131b2e] whitespace-nowrap">{r.name}</td>
+                      <tr key={r.id} className="hover:bg-[#f4f8ff]">
+                        <td className="py-2 px-3 font-mono font-bold text-[#0b5fff] tabular-nums">{r.rollNo}</td>
+                        <td className="py-2 px-3 font-semibold text-[#081226] whitespace-nowrap">{r.name}</td>
                         <td className="py-2 px-2 text-[#434655] whitespace-nowrap">{r.classSec}</td>
                         <td className="py-2 px-2 text-center font-mono tabular-nums text-[#434655]">{r.workingDays}</td>
                         <td className="py-2 px-2 text-center font-bold tabular-nums text-[#007d55]">{r.monthP}</td>
                         <td className="py-2 px-2 text-center font-bold tabular-nums text-[#ba1a1a]">{r.monthA}</td>
                         <td className="py-2 px-2 text-center font-bold tabular-nums text-[#4648d4]">{r.monthL}</td>
-                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#004ac6]">{r.monthHD}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#0b5fff]">{r.monthHD}</td>
                         <td className="py-2 px-2 text-center font-mono tabular-nums text-[#737686]">{r.sundaysHolidays}</td>
-                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#131b2e]">
+                        <td className="py-2 px-3 text-right font-mono tabular-nums font-bold text-[#081226]">
                           {r.markedDays > 0 ? `${r.monthPct}%` : 'Not Marked'}
                         </td>
                       </tr>
@@ -468,14 +468,14 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
           {/* Faculty Monthly Table */}
           {(scope === 'both' || scope === 'faculty') && (
             <div className="space-y-2">
-              <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] flex items-center gap-1.5">
+              <h4 className="font-bold text-xs sm:text-sm text-[#081226] flex items-center gap-1.5">
                 <UserCheck className="w-4 h-4 text-[#007d55]" />
                 <span>Teacher &amp; Staff Monthly Attendance Summary ({monthLabel})</span>
               </h4>
-              <div className="border border-[#eaedff] rounded-2xl responsive-table-container">
+              <div className="border border-[#dbe8fb] rounded-2xl responsive-table-container">
                 <table className="w-full text-left border-collapse text-xs min-w-[680px]">
                   <thead>
-                    <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] font-bold uppercase text-[#737686]">
+                    <tr className="bg-[#edf4ff] border-b border-[#c8dcf8] text-[10px] font-bold uppercase text-[#737686]">
                       <th className="py-2.5 px-3">Teacher</th>
                       <th className="py-2.5 px-2">Dept.</th>
                       <th className="py-2.5 px-2 text-center">Working Days</th>
@@ -488,17 +488,17 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
                       <th className="py-2.5 px-3 text-right">Month %</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#eaedff]">
+                  <tbody className="divide-y divide-[#dbe8fb]">
                     {facultyRows.map(r => (
-                      <tr key={r.id} className="hover:bg-[#faf8ff]">
-                        <td className="py-2 px-3 font-semibold text-[#131b2e] whitespace-nowrap">
+                      <tr key={r.id} className="hover:bg-[#f4f8ff]">
+                        <td className="py-2 px-3 font-semibold text-[#081226] whitespace-nowrap">
                           {r.name}
                           <span className="block text-[10px] text-[#737686] font-normal">{r.id} · {r.designation}</span>
                         </td>
                         <td className="py-2 px-2 text-[#434655] whitespace-nowrap">{r.subject}</td>
                         <td className="py-2 px-2 text-center font-mono tabular-nums text-[#434655]">{r.workingDays}</td>
                         <td className="py-2 px-2 text-center font-bold tabular-nums text-[#007d55]">{r.countP}</td>
-                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#004ac6]">{r.countOD}</td>
+                        <td className="py-2 px-2 text-center font-bold tabular-nums text-[#0b5fff]">{r.countOD}</td>
                         <td className="py-2 px-2 text-center font-bold tabular-nums text-[#4648d4]">{r.countHD}</td>
                         <td className="py-2 px-2 text-center font-bold tabular-nums text-[#b78103]">{r.countL}</td>
                         <td className="py-2 px-2 text-center font-bold tabular-nums text-[#ba1a1a]">{r.countA}</td>
@@ -518,7 +518,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
         </div>
 
         {/* Footer Export & Save Bar */}
-        <div className="p-3.5 sm:p-4 bg-[#faf8ff] border-t border-[#eaedff] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
+        <div className="p-3.5 sm:p-4 bg-[#f4f8ff] border-t border-[#dbe8fb] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0">
           <div className="flex items-center gap-1.5 text-[11px] text-[#737686]">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#007d55] shrink-0" />
             <span className="truncate">
@@ -531,9 +531,9 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
               <button
                 type="button"
                 onClick={saveAllData}
-                className="min-h-[40px] px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
+                className="min-h-[40px] px-3 bg-white hover:bg-[#edf4ff] text-[#081226] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
               >
-                <Save className="w-3.5 h-3.5 text-[#004ac6]" />
+                <Save className="w-3.5 h-3.5 text-[#0b5fff]" />
                 <span>Save All</span>
               </button>
             )}
@@ -542,7 +542,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
               <button
                 type="button"
                 onClick={exportFullDataBackup}
-                className="min-h-[40px] px-3 bg-white hover:bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
+                className="min-h-[40px] px-3 bg-white hover:bg-[#edf4ff] text-[#081226] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
               >
                 <Download className="w-3.5 h-3.5 text-[#434655]" />
                 <span>Backup JSON</span>
@@ -561,7 +561,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
             <button
               type="button"
               onClick={handleExportPDF}
-              className="min-h-[40px] px-3.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs active:scale-95 transition-all"
+              className="min-h-[40px] px-3.5 bg-[#0b5fff] hover:bg-[#081b44] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shadow-xs active:scale-95 transition-all"
             >
               <FileText className="w-3.5 h-3.5" />
               <span>PDF Report</span>

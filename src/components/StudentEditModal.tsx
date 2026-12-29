@@ -3,6 +3,7 @@ import { Student } from '../types';
 import { useApp } from '../context/AppContext';
 import { CameraCaptureModal } from './CameraCaptureModal';
 import { buildInitialsAvatar, processStudentPhotoFile } from '../utils/imageUtils';
+import { toClassId } from '../utils/permissions';
 import {
   UserPlus,
   UserCog,
@@ -46,9 +47,30 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
   isNew = false,
   defaultClassSec,
 }) => {
-  const { addStudent, updateStudent, deleteStudent, showToast, selectedClass, classes } = useApp();
+  const {
+    addStudent,
+    updateStudent,
+    deleteStudent,
+    showToast,
+    selectedClass,
+    classes,
+    userRole,
+    assignedClassIds,
+    hasAdminAccess,
+  } = useApp();
 
-  const initialClass = defaultClassSec || (selectedClass !== 'ALL' ? selectedClass : (classes[0]?.name || 'Class 10-A'));
+  const visibleClasses = React.useMemo(() => {
+    if (userRole === 'Teacher / Faculty' && assignedClassIds.length > 0) {
+      return classes.filter(
+        c => assignedClassIds.includes(c.id) || assignedClassIds.includes(toClassId(c.name))
+      );
+    }
+    return classes;
+  }, [classes, userRole, assignedClassIds]);
+
+  const initialClass =
+    defaultClassSec ||
+    (selectedClass !== 'ALL' ? selectedClass : visibleClasses[0]?.name || classes[0]?.name || 'Class 10-A');
 
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
@@ -57,12 +79,14 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
     rollNo: '1021',
     name: '',
     classSec: initialClass,
+    classId: toClassId(initialClass),
     gradeLevel: initialClass.replace('Class ', '') || '10-A',
     parentName: '',
     parentRelation: 'Father',
     parentPhone: '+91 98765 43210',
     parentWhatsApp: '+919876543210',
     parentEmail: '',
+    studentPhone: '',
     attendancePct: 92.5,
     totalPresent: 37,
     totalWorkingDays: 40,
@@ -79,18 +103,22 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
     if (student && !isNew) {
       setFormData(student);
     } else if (isNew) {
-      const targetClass = defaultClassSec || (selectedClass !== 'ALL' ? selectedClass : (classes[0]?.name || 'Class 10-A'));
+      const targetClass =
+        defaultClassSec ||
+        (selectedClass !== 'ALL' ? selectedClass : visibleClasses[0]?.name || classes[0]?.name || 'Class 10-A');
       const nextRoll = Math.floor(1000 + Math.random() * 9000).toString();
       setFormData({
         rollNo: nextRoll,
         name: '',
         classSec: targetClass,
+        classId: toClassId(targetClass),
         gradeLevel: targetClass.replace('Class ', '') || '10-A',
         parentName: '',
         parentRelation: 'Father',
         parentPhone: '+91 98765 00000',
         parentWhatsApp: '+919876500000',
         parentEmail: '',
+        studentPhone: '',
         attendancePct: 95.0,
         totalPresent: 38,
         totalWorkingDays: 40,
@@ -103,7 +131,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
         },
       });
     }
-  }, [student, isNew, isOpen, selectedClass, defaultClassSec, classes]);
+  }, [student, isNew, isOpen, selectedClass, defaultClassSec, visibleClasses, classes]);
 
   if (!isOpen) return null;
 
@@ -114,17 +142,26 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
       return;
     }
 
+    const resolvedClassSec = formData.classSec || initialClass;
+    const payload: Partial<Student> = {
+      ...formData,
+      classSec: resolvedClassSec,
+      classId: toClassId(resolvedClassSec),
+      gradeLevel: resolvedClassSec.replace(/^class\s*/i, '') || formData.gradeLevel || '10-A',
+    };
+
     if (isNew) {
-      addStudent(formData as Student);
-      showToast(`Student ${formData.name} added to ${formData.classSec}!`);
+      addStudent(payload as Student);
+      showToast(`Student ${formData.name} added to ${resolvedClassSec}!`);
     } else if (student) {
-      updateStudent(student.id, formData);
+      updateStudent(student.id, payload);
       showToast(`Updated student profile for ${formData.name}`);
     }
     onClose();
   };
 
   const handleDelete = () => {
+    if (!hasAdminAccess) return;
     if (student && confirm(`Are you sure you want to permanently delete student ${student.name} (Roll #${student.rollNo})?`)) {
       deleteStudent(student.id);
       showToast(`Student ${student.name} deleted`);
@@ -135,11 +172,11 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#eaedff] flex flex-col max-h-[92vh] overflow-hidden text-left"
+        className="bg-white w-full max-w-2xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] flex flex-col max-h-[92vh] overflow-hidden text-left"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-[#004ac6] text-white p-3.5 sm:p-5 flex items-center justify-between shrink-0">
+        <div className="bg-[#0b5fff] text-white p-3.5 sm:p-5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
               {isNew ? (
@@ -176,7 +213,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                 required
                 value={formData.rollNo ?? ''}
                 onChange={e => setFormData({ ...formData, rollNo: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono font-bold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono font-bold text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
 
@@ -187,15 +224,17 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                 required
                 value={formData.name ?? ''}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8] focus:bg-white"
                 placeholder="e.g. Aarav Sharma"
               />
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-            <div className="space-y-1 sm:col-span-1">
-              <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Class Preset (KG to PhD)</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="space-y-1">
+              <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">
+                {userRole === 'Teacher / Faculty' ? 'Assigned Class' : 'Class Preset (KG to PhD)'}
+              </label>
               <select
                 value={formData.classSec ?? ''}
                 onChange={e => {
@@ -203,17 +242,18 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                   setFormData({
                     ...formData,
                     classSec: val,
+                    classId: toClassId(val),
                     gradeLevel: val.replace(/^class\s*/i, ''),
                   });
                 }}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd]"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8]"
               >
-                {formData.classSec && !classes.some(c => c.name === formData.classSec) && (
+                {formData.classSec && !visibleClasses.some(c => c.name === formData.classSec) && (
                   <option value={formData.classSec}>
                     {formData.classSec} (Selected Target)
                   </option>
                 )}
-                {classes.map(c => (
+                {visibleClasses.map(c => (
                   <option key={c.id} value={c.name}>
                     {c.name} {c.section ? `(Sec ${c.section})` : ''} — {c.category}
                   </option>
@@ -221,31 +261,37 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               </select>
             </div>
 
-            <div className="space-y-1 sm:col-span-1">
-              <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Class & Section Name</label>
+            <div className="space-y-1">
+              <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">
+                Class &amp; Section Name
+              </label>
               <input
                 type="text"
                 required
+                readOnly={userRole === 'Teacher / Faculty'}
                 value={formData.classSec || ''}
                 onChange={e => {
                   const val = e.target.value;
                   setFormData({
                     ...formData,
                     classSec: val,
+                    classId: toClassId(val),
                     gradeLevel: val.replace(/^class\s*/i, ''),
                   });
                 }}
-                className="w-full h-10 px-3 bg-white rounded-xl text-xs font-bold font-mono text-[#004ac6] border border-[#dae2fd] focus:outline-none focus:ring-2 focus:ring-[#004ac6]/30"
-                placeholder="e.g. Class 1-B, KG-A, 10-A, B.Tech-Batch A"
+                className={`w-full h-10 px-3 rounded-xl text-xs font-bold font-mono text-[#0b5fff] border border-[#c8dcf8] focus:outline-none focus:ring-2 focus:ring-[#0b5fff]/30 ${
+                  userRole === 'Teacher / Faculty' ? 'bg-[#edf4ff] cursor-not-allowed' : 'bg-white'
+                }`}
+                placeholder="e.g. Class 10-A"
               />
             </div>
           </div>
 
           {/* Student Photo Option Studio */}
-          <div className="p-3 bg-[#f2f3ff] rounded-2xl border border-[#dae2fd] space-y-2.5">
+          <div className="p-3 bg-[#edf4ff] rounded-2xl border border-[#c8dcf8] space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-xs text-[#131b2e] flex items-center gap-1.5">
-                <Camera className="w-4 h-4 text-[#004ac6]" />
+              <h4 className="font-bold text-xs text-[#081226] flex items-center gap-1.5">
+                <Camera className="w-4 h-4 text-[#0b5fff]" />
                 Student Photo & Profile Picture Option
               </h4>
               <span className="text-[10px] text-[#737686]">Live Camera, Upload or Presets</span>
@@ -257,12 +303,12 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                 <img
                   src={formData.avatarUrl || STUDENT_AVATAR_PRESETS[0]}
                   alt="Student Preview"
-                  className="w-16 h-16 rounded-2xl object-cover border-2 border-[#004ac6] shadow-sm bg-white"
+                  className="w-16 h-16 rounded-2xl object-cover border-2 border-[#0b5fff] shadow-sm bg-white"
                 />
                 <button
                   type="button"
                   onClick={() => setIsCameraModalOpen(true)}
-                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#004ac6] hover:bg-[#003899] text-white flex items-center justify-center shadow-md active:scale-95 transition-all"
+                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#0b5fff] hover:bg-[#003899] text-white flex items-center justify-center shadow-md active:scale-95 transition-all"
                   title="Take photo by camera"
                 >
                   <Camera className="w-3.5 h-3.5" />
@@ -276,13 +322,13 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                     type="button"
                     disabled={isProcessingPhoto}
                     onClick={() => setIsCameraModalOpen(true)}
-                    className="h-9 px-2.5 bg-gradient-to-r from-[#004ac6] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all disabled:opacity-50"
+                    className="h-9 px-2.5 bg-gradient-to-r from-[#0b5fff] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all disabled:opacity-50"
                   >
                     <Camera className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">Take Photo</span>
                   </button>
 
-                  <label className="h-9 px-2.5 bg-white hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
+                  <label className="h-9 px-2.5 bg-white hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
                     {isProcessingPhoto ? (
                       <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
                     ) : (
@@ -322,7 +368,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                       }));
                       showToast('Reset photo to student initials');
                     }}
-                    className="h-9 px-2.5 bg-white hover:bg-[#eaedff] text-[#434655] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1 col-span-2 sm:col-span-1"
+                    className="h-9 px-2.5 bg-white hover:bg-[#dbe8fb] text-[#434655] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1 col-span-2 sm:col-span-1"
                     title="Reset to Initials Avatar"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -335,7 +381,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                   value={formData.avatarUrl || ''}
                   onChange={e => setFormData({ ...formData, avatarUrl: e.target.value })}
                   placeholder="Or paste external photo image URL..."
-                  className="w-full h-8 px-2.5 bg-white rounded-lg text-[11px] text-[#434655] border border-[#dae2fd] focus:outline-none"
+                  className="w-full h-8 px-2.5 bg-white rounded-lg text-[11px] text-[#434655] border border-[#c8dcf8] focus:outline-none"
                 />
               </div>
             </div>
@@ -350,7 +396,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                     type="button"
                     onClick={() => setFormData({ ...formData, avatarUrl: avatar })}
                     className={`w-9 h-9 rounded-xl overflow-hidden border-2 transition-transform hover:scale-105 shrink-0 ${
-                      formData.avatarUrl === avatar ? 'border-[#004ac6] ring-2 ring-[#004ac6]/30' : 'border-white'
+                      formData.avatarUrl === avatar ? 'border-[#0b5fff] ring-2 ring-[#0b5fff]/30' : 'border-white'
                     }`}
                   >
                     <img src={avatar} alt="Preset" className="w-full h-full object-cover" />
@@ -361,9 +407,9 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
           </div>
 
           {/* Parent & Contact Details */}
-          <div className="p-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl border border-[#dae2fd] space-y-2.5">
-            <h4 className="font-bold text-xs text-[#131b2e] flex items-center gap-1.5">
-              <Users className="w-4 h-4 text-[#004ac6]" />
+          <div className="p-3 bg-[#edf4ff] rounded-xl sm:rounded-2xl border border-[#c8dcf8] space-y-2.5">
+            <h4 className="font-bold text-xs text-[#081226] flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-[#0b5fff]" />
               Parent & WhatsApp Contact Info
             </h4>
 
@@ -375,7 +421,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                   required
                   value={formData.parentName ?? ''}
                   onChange={e => setFormData({ ...formData, parentName: e.target.value })}
-                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                   placeholder="e.g. Ramesh Sharma"
                 />
               </div>
@@ -385,7 +431,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                 <select
                   value={formData.parentRelation ?? 'Father'}
                   onChange={e => setFormData({ ...formData, parentRelation: e.target.value as any })}
-                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                 >
                   <option value="Father">Father</option>
                   <option value="Mother">Mother</option>
@@ -394,26 +440,38 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
               <div className="space-y-1">
-                <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Parent Phone (Call)</label>
+                <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Parent Mobile (Portal Login)</label>
                 <input
-                  type="text"
+                  type="tel"
                   value={formData.parentPhone ?? ''}
                   onChange={e => setFormData({ ...formData, parentPhone: e.target.value })}
-                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] font-mono border border-[#dae2fd]"
+                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] font-mono border border-[#c8dcf8]"
+                  placeholder="+919876543210"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Parent WhatsApp</label>
                 <input
-                  type="text"
+                  type="tel"
                   required
                   value={formData.parentWhatsApp ?? ''}
                   onChange={e => setFormData({ ...formData, parentWhatsApp: e.target.value })}
-                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] font-mono border border-[#dae2fd]"
+                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] font-mono border border-[#c8dcf8]"
                   placeholder="+919876543210"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-[10px] sm:text-[11px] font-bold uppercase text-[#737686]">Student Mobile (Portal Login, Optional)</label>
+                <input
+                  type="tel"
+                  value={formData.studentPhone ?? ''}
+                  onChange={e => setFormData({ ...formData, studentPhone: e.target.value })}
+                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] font-mono border border-[#c8dcf8]"
+                  placeholder="+919876543211"
                 />
               </div>
             </div>
@@ -432,7 +490,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                   const pct = parseFloat(((p / total) * 100).toFixed(1));
                   setFormData({ ...formData, totalPresent: p, attendancePct: pct });
                 }}
-                className="w-full h-10 px-2.5 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] font-mono border border-[#dae2fd]"
+                className="w-full h-10 px-2.5 bg-[#edf4ff] rounded-xl text-xs text-[#081226] font-mono border border-[#c8dcf8]"
               />
             </div>
 
@@ -447,7 +505,7 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                   const pct = parseFloat(((p / t) * 100).toFixed(1));
                   setFormData({ ...formData, totalWorkingDays: t, attendancePct: pct });
                 }}
-                className="w-full h-10 px-2.5 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] font-mono border border-[#dae2fd]"
+                className="w-full h-10 px-2.5 bg-[#edf4ff] rounded-xl text-xs text-[#081226] font-mono border border-[#c8dcf8]"
               />
             </div>
 
@@ -457,14 +515,14 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
                 type="number"
                 readOnly
                 value={formData.attendancePct ?? 0}
-                className="w-full h-10 px-2 bg-[#e2e7ff] rounded-xl text-xs font-bold text-[#004ac6] border border-[#dae2fd]"
+                className="w-full h-10 px-2 bg-[#cfe0f8] rounded-xl text-xs font-bold text-[#0b5fff] border border-[#c8dcf8]"
               />
             </div>
           </div>
 
           {/* Footer buttons responsive stack */}
-          <div className="pt-2 border-t border-[#eaedff] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0">
-            {!isNew && (
+          <div className="pt-2 border-t border-[#dbe8fb] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0">
+            {!isNew && hasAdminAccess && (
               <button
                 type="button"
                 onClick={handleDelete}
@@ -478,13 +536,13 @@ export const StudentEditModal: React.FC<StudentEditModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 sm:flex-initial h-10 px-4 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] text-xs font-bold rounded-xl active:scale-95"
+                className="flex-1 sm:flex-initial h-10 px-4 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#434655] text-xs font-bold rounded-xl active:scale-95"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="flex-1 sm:flex-initial h-10 px-5 bg-[#004ac6] hover:bg-[#2563eb] text-white text-xs font-bold rounded-xl shadow-xs active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                className="flex-1 sm:flex-initial h-10 px-5 bg-[#0b5fff] hover:bg-[#2563eb] text-white text-xs font-bold rounded-xl shadow-xs active:scale-95 transition-all flex items-center justify-center gap-1.5"
               >
                 <Save className="w-3.5 h-3.5" />
                 <span>{isNew ? 'Add Student' : 'Save'}</span>

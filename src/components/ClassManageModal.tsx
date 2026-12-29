@@ -116,11 +116,11 @@ export const ClassManageModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div
-        className="bg-white w-full max-w-3xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] flex flex-col max-h-[92vh] overflow-hidden text-left"
+        className="bg-white w-full max-w-3xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] flex flex-col max-h-[92vh] overflow-hidden text-left"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-3.5 sm:p-5 flex items-center justify-between shrink-0">
+        <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-3.5 sm:p-5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/15 flex items-center justify-center backdrop-blur-md shrink-0">
               <GraduationCap className="w-5 h-5 text-white" />
@@ -144,19 +144,19 @@ export const ClassManageModal: React.FC = () => {
         </div>
 
         {/* Action ribbon & Category pills */}
-        <div className="p-3 sm:p-4 bg-[#f2f3ff] border-b border-[#dae2fd] space-y-2.5 shrink-0">
+        <div className="p-3 sm:p-4 bg-[#edf4ff] border-b border-[#c8dcf8] space-y-2.5 shrink-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#131b2e] flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-[#004ac6]" />
+            <span className="text-xs font-bold text-[#081226] flex items-center gap-1.5">
+              <Layers className="w-4 h-4 text-[#0b5fff]" />
               <span>Classes Across All Academic Levels</span>
-              <span className="bg-[#dbe1ff] text-[#004ac6] text-[10px] px-2 py-0.5 rounded-full font-mono font-bold">
+              <span className="bg-[#d6e6ff] text-[#0b5fff] text-[10px] px-2 py-0.5 rounded-full font-mono font-bold">
                 {classes.length} Total
               </span>
             </span>
 
             <button
               onClick={handleStartAdd}
-              className="h-8 sm:h-9 px-3 bg-[#004ac6] hover:bg-[#2563eb] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
+              className="h-8 sm:h-9 px-3 bg-[#0b5fff] hover:bg-[#2563eb] text-white text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
               type="button"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -174,8 +174,8 @@ export const ClassManageModal: React.FC = () => {
                   onClick={() => setFilterCategory(cat)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all active:scale-95 shrink-0 ${
                     isSel
-                      ? 'bg-[#004ac6] text-white shadow-xs'
-                      : 'bg-white text-[#434655] border border-[#dae2fd] hover:bg-[#eaedff]'
+                      ? 'bg-[#0b5fff] text-white shadow-xs'
+                      : 'bg-white text-[#434655] border border-[#c8dcf8] hover:bg-[#dbe8fb]'
                   }`}
                   type="button"
                 >
@@ -190,9 +190,9 @@ export const ClassManageModal: React.FC = () => {
         <div className="p-3.5 sm:p-5 overflow-y-auto flex-1 space-y-4">
           {/* Add / Edit Form Panel */}
           {(isAddingNew || editingClass) && (
-            <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 bg-[#faf8ff] rounded-2xl border-2 border-[#004ac6]/30 space-y-3 shadow-sm animate-in fade-in">
-              <div className="flex items-center justify-between pb-1.5 border-b border-[#dae2fd]">
-                <span className="font-bold text-xs sm:text-sm text-[#004ac6] flex items-center gap-1.5">
+            <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 bg-[#f4f8ff] rounded-2xl border-2 border-[#0b5fff]/30 space-y-3 shadow-sm animate-in fade-in">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[#c8dcf8]">
+                <span className="font-bold text-xs sm:text-sm text-[#0b5fff] flex items-center gap-1.5">
                   <GraduationCap className="w-4 h-4" />
                   <span>{isAddingNew ? 'Create New Academic Class' : `Edit Class: ${editingClass?.name}`}</span>
                 </span>
@@ -202,7 +202,7 @@ export const ClassManageModal: React.FC = () => {
                     setIsAddingNew(false);
                     setEditingClass(null);
                   }}
-                  className="text-xs font-bold text-[#737686] hover:text-[#131b2e]"
+                  className="text-xs font-bold text-[#737686] hover:text-[#081226]"
                 >
                   Cancel
                 </button>
@@ -217,7 +217,7 @@ export const ClassManageModal: React.FC = () => {
                     placeholder="e.g. Senior KG, Class 10-C, B.Tech CSE, Ph.D Year 1"
                     value={formData.name ?? ''}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:outline-none focus:ring-2 focus:ring-[#004ac6]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8] focus:outline-none focus:ring-2 focus:ring-[#0b5fff]"
                   />
                 </div>
                 <div className="space-y-1">
@@ -227,7 +227,7 @@ export const ClassManageModal: React.FC = () => {
                     placeholder="A, B, Honors, Cohort"
                     value={formData.section ?? ''}
                     onChange={e => setFormData({ ...formData, section: e.target.value })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
               </div>
@@ -238,7 +238,7 @@ export const ClassManageModal: React.FC = () => {
                   <select
                     value={formData.category ?? 'Secondary (9-10)'}
                     onChange={e => setFormData({ ...formData, category: e.target.value as ClassLevelCategory })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8]"
                   >
                     {CATEGORIES.map(cat => (
                       <option key={cat} value={cat}>{cat}</option>
@@ -253,7 +253,7 @@ export const ClassManageModal: React.FC = () => {
                     placeholder="e.g. Early Childhood, Science Wing, Computer Science"
                     value={formData.department ?? ''}
                     onChange={e => setFormData({ ...formData, department: e.target.value })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
               </div>
@@ -266,7 +266,7 @@ export const ClassManageModal: React.FC = () => {
                     placeholder="KG-01, LAB-3"
                     value={formData.roomNo ?? ''}
                     onChange={e => setFormData({ ...formData, roomNo: e.target.value })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
                 <div className="space-y-1 sm:col-span-2">
@@ -276,7 +276,7 @@ export const ClassManageModal: React.FC = () => {
                     placeholder="e.g. Ms. Rohini Deshmukh, Prof. Marcus"
                     value={formData.mentorTeacherName ?? ''}
                     onChange={e => setFormData({ ...formData, mentorTeacherName: e.target.value })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
               </div>
@@ -288,13 +288,13 @@ export const ClassManageModal: React.FC = () => {
                     setIsAddingNew(false);
                     setEditingClass(null);
                   }}
-                  className="h-9 px-3.5 bg-white border border-[#dae2fd] text-[#434655] rounded-xl text-xs font-bold"
+                  className="h-9 px-3.5 bg-white border border-[#c8dcf8] text-[#434655] rounded-xl text-xs font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-4 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 active:scale-95"
+                  className="h-9 px-4 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold shadow-xs flex items-center gap-1.5 active:scale-95"
                 >
                   <Save className="w-3.5 h-3.5" />
                   <span>{isAddingNew ? 'Save Class' : 'Update Class'}</span>
@@ -312,14 +312,14 @@ export const ClassManageModal: React.FC = () => {
                   key={cls.id}
                   className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between space-y-2.5 ${
                     isSelected
-                      ? 'border-[#004ac6] bg-[#004ac6]/5 ring-2 ring-[#004ac6]/20'
-                      : 'border-[#eaedff] bg-white hover:border-[#dae2fd]'
+                      ? 'border-[#0b5fff] bg-[#0b5fff]/5 ring-2 ring-[#0b5fff]/20'
+                      : 'border-[#dbe8fb] bg-white hover:border-[#c8dcf8]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{cls.name}</h4>
+                        <h4 className="font-bold text-xs sm:text-sm text-[#081226] truncate">{cls.name}</h4>
                         {isSelected && (
                           <span className="px-1.5 py-0.2 bg-[#bdffdb] text-[#002113] text-[9px] font-bold rounded-full flex items-center gap-0.5">
                             <CheckCircle2 className="w-2.5 h-2.5 text-[#007d55]" />
@@ -327,7 +327,7 @@ export const ClassManageModal: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-[#004ac6] font-semibold block mt-0.5">
+                      <span className="text-[10px] text-[#0b5fff] font-semibold block mt-0.5">
                         {cls.category}
                       </span>
                       <span className="text-[10px] text-[#737686] block truncate">
@@ -339,7 +339,7 @@ export const ClassManageModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleStartEdit(cls)}
-                        className="w-7 h-7 rounded-lg bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] flex items-center justify-center transition-colors active:scale-95"
+                        className="w-7 h-7 rounded-lg bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] flex items-center justify-center transition-colors active:scale-95"
                         title="Edit Class Details"
                       >
                         <Edit2 className="w-3 h-3" />
@@ -355,8 +355,8 @@ export const ClassManageModal: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1.5 border-t border-[#f2f3ff] text-[10px]">
-                    <span className="text-[#737686] truncate">Mentor: <strong className="text-[#131b2e]">{cls.mentorTeacherName || 'Faculty'}</strong></span>
+                  <div className="flex items-center justify-between pt-1.5 border-t border-[#edf4ff] text-[10px]">
+                    <span className="text-[#737686] truncate">Mentor: <strong className="text-[#081226]">{cls.mentorTeacherName || 'Faculty'}</strong></span>
                     <button
                       type="button"
                       onClick={() => {
@@ -365,8 +365,8 @@ export const ClassManageModal: React.FC = () => {
                       }}
                       className={`px-2 py-1 rounded-lg font-bold text-[10px] active:scale-95 transition-all ${
                         isSelected
-                          ? 'bg-[#004ac6] text-white'
-                          : 'bg-[#eaedff] text-[#004ac6] hover:bg-[#dbe1ff]'
+                          ? 'bg-[#0b5fff] text-white'
+                          : 'bg-[#dbe8fb] text-[#0b5fff] hover:bg-[#d6e6ff]'
                       }`}
                     >
                       {isSelected ? 'Active Filter' : 'Select Class'}
@@ -379,14 +379,14 @@ export const ClassManageModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="p-3 sm:p-3.5 bg-[#f2f3ff] border-t border-[#dae2fd] flex items-center justify-between shrink-0">
+        <div className="p-3 sm:p-3.5 bg-[#edf4ff] border-t border-[#c8dcf8] flex items-center justify-between shrink-0">
           <span className="text-[11px] text-[#737686]">
             Classes configured: <strong>{classes.length}</strong> (Kindergarten to Ph.D)
           </span>
           <button
             type="button"
             onClick={() => setIsClassModalOpen(false)}
-            className="px-4 py-1.5 bg-white hover:bg-[#eaedff] text-[#131b2e] rounded-xl text-xs font-bold border border-[#dae2fd] active:scale-95"
+            className="px-4 py-1.5 bg-white hover:bg-[#dbe8fb] text-[#081226] rounded-xl text-xs font-bold border border-[#c8dcf8] active:scale-95"
           >
             Close
           </button>

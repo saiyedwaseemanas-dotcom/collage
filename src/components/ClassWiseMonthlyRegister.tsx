@@ -53,7 +53,7 @@ const CODE_CELL_STYLE: Record<RegisterDayCellCode, string> = {
   H: 'bg-amber-50 text-amber-900 border-amber-200',
   L: 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100',
   HD: 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100',
-  NM: 'bg-white text-slate-400 border-slate-200 hover:bg-[#f2f3ff]',
+  NM: 'bg-white text-slate-400 border-slate-200 hover:bg-[#edf4ff]',
 };
 
 export const ClassWiseMonthlyRegister: React.FC = () => {
@@ -359,11 +359,11 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
   return (
     <div className="flex flex-col gap-4 pb-24 w-full text-left">
       {/* Header & Register Filter Controls */}
-      <div className="bg-white rounded-2xl border border-[#eaedff] shadow-xs p-3.5 sm:p-4 space-y-3">
+      <div className="bg-white rounded-2xl border border-[#dbe8fb] shadow-xs p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-[#131b2e] flex items-center gap-2">
-              <CalendarDays className="w-5 h-5 text-[#004ac6] shrink-0" />
+            <h2 className="text-base sm:text-lg font-extrabold text-[#081226] flex items-center gap-2">
+              <CalendarDays className="w-5 h-5 text-[#0b5fff] shrink-0" />
               <span>Class-Wise Monthly Student Attendance Register</span>
             </h2>
             <p className="text-xs text-[#737686] mt-0.5">
@@ -396,7 +396,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             <button
               type="button"
               onClick={handleExportRegisterExcel}
-              className="min-h-[40px] px-3.5 rounded-xl bg-white border border-[#dae2fd] hover:bg-[#f2f3ff] text-[#131b2e] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
+              className="min-h-[40px] px-3.5 rounded-xl bg-white border border-[#c8dcf8] hover:bg-[#edf4ff] text-[#081226] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
             >
               <FileSpreadsheet className="w-4 h-4 text-[#007d55] shrink-0" />
               <span>Register Excel</span>
@@ -404,7 +404,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             <button
               type="button"
               onClick={handleExportRegisterPDF}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#004ac6] hover:bg-[#1e3a8a] text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all shadow-xs"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#0b5fff] hover:bg-[#081b44] text-white text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all shadow-xs"
             >
               <FileText className="w-4 h-4 shrink-0" />
               <span>Register PDF</span>
@@ -414,7 +414,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
 
         {/* Selectors: Class, Section, Month, Year, Search */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
-          <div className="flex flex-col bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]">
+          <div className="flex flex-col bg-[#edf4ff] px-3 py-2 rounded-xl border border-[#c8dcf8]">
             <label className="text-[10px] font-bold uppercase text-[#737686] mb-0.5">Class</label>
             <select
               value={classFilter}
@@ -422,7 +422,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                 setClassFilter(e.target.value);
                 setSectionFilter('ALL');
               }}
-              className="bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full"
+              className="bg-transparent text-xs font-bold text-[#081226] outline-none cursor-pointer w-full"
             >
               <option value="ALL">All Classes</option>
               {classOptions.map(cls => (
@@ -433,12 +433,12 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             </select>
           </div>
 
-          <div className="flex flex-col bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]">
+          <div className="flex flex-col bg-[#edf4ff] px-3 py-2 rounded-xl border border-[#c8dcf8]">
             <label className="text-[10px] font-bold uppercase text-[#737686] mb-0.5">Section</label>
             <select
               value={sectionFilter}
               onChange={e => setSectionFilter(e.target.value)}
-              className="bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full"
+              className="bg-transparent text-xs font-bold text-[#081226] outline-none cursor-pointer w-full"
             >
               <option value="ALL">All Sections</option>
               {sectionOptions.map(sec => (
@@ -449,12 +449,12 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             </select>
           </div>
 
-          <div className="flex flex-col bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]">
+          <div className="flex flex-col bg-[#edf4ff] px-3 py-2 rounded-xl border border-[#c8dcf8]">
             <label className="text-[10px] font-bold uppercase text-[#737686] mb-0.5">Month</label>
             <select
               value={selectedMonthNum}
               onChange={e => setSelectedMonthNum(e.target.value)}
-              className="bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full"
+              className="bg-transparent text-xs font-bold text-[#081226] outline-none cursor-pointer w-full"
             >
               {MONTH_OPTIONS.map(m => (
                 <option key={m.value} value={m.value}>
@@ -464,12 +464,12 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             </select>
           </div>
 
-          <div className="flex flex-col bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]">
+          <div className="flex flex-col bg-[#edf4ff] px-3 py-2 rounded-xl border border-[#c8dcf8]">
             <label className="text-[10px] font-bold uppercase text-[#737686] mb-0.5">Year</label>
             <select
               value={selectedYear}
               onChange={e => setSelectedYear(e.target.value)}
-              className="bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full tabular-nums"
+              className="bg-transparent text-xs font-bold text-[#081226] outline-none cursor-pointer w-full tabular-nums"
             >
               {yearOptions.map(yr => (
                 <option key={yr} value={yr}>
@@ -479,8 +479,8 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             </select>
           </div>
 
-          <div className="col-span-2 sm:col-span-2 lg:col-span-1 flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]">
-            <Search className="w-4 h-4 text-[#004ac6] shrink-0" />
+          <div className="col-span-2 sm:col-span-2 lg:col-span-1 flex items-center gap-2 bg-[#edf4ff] px-3 py-2 rounded-xl border border-[#c8dcf8]">
+            <Search className="w-4 h-4 text-[#0b5fff] shrink-0" />
             <div className="flex flex-col flex-1 min-w-0">
               <label className="text-[10px] font-bold uppercase text-[#737686] mb-0.5">Find Student</label>
               <input
@@ -488,7 +488,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Name or roll no..."
-                className="bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686]/70 outline-none w-full"
+                className="bg-transparent text-xs font-semibold text-[#081226] placeholder:text-[#737686]/70 outline-none w-full"
               />
             </div>
           </div>
@@ -496,26 +496,26 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
 
         {/* Summary KPI Strip + Attendance Legend */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-          <div className="bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5">
+          <div className="bg-[#f8f9ff] border border-[#dbe8fb] rounded-xl p-2.5">
             <span className="text-[11px] font-semibold text-[#737686] block">Students in Register</span>
-            <span className="text-lg font-extrabold text-[#131b2e] tabular-nums">{register.rows.length}</span>
+            <span className="text-lg font-extrabold text-[#081226] tabular-nums">{register.rows.length}</span>
           </div>
-          <div className="bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5">
+          <div className="bg-[#f8f9ff] border border-[#dbe8fb] rounded-xl p-2.5">
             <span className="text-[11px] font-semibold text-[#737686] block">Working Days ({register.monthLabel})</span>
-            <span className="text-lg font-extrabold text-[#004ac6] tabular-nums">{register.totalWorkingDays}</span>
+            <span className="text-lg font-extrabold text-[#0b5fff] tabular-nums">{register.totalWorkingDays}</span>
           </div>
-          <div className="bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5">
+          <div className="bg-[#f8f9ff] border border-[#dbe8fb] rounded-xl p-2.5">
             <span className="text-[11px] font-semibold text-[#737686] block">Sundays (S)</span>
             <span className="text-lg font-extrabold text-slate-700 tabular-nums">{register.totalSundays}</span>
           </div>
-          <div className="bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5">
+          <div className="bg-[#f8f9ff] border border-[#dbe8fb] rounded-xl p-2.5">
             <span className="text-[11px] font-semibold text-[#737686] block">Official Holidays (H)</span>
             <span className="text-lg font-extrabold text-amber-800 tabular-nums">{register.totalHolidays}</span>
           </div>
         </div>
 
         {/* Code Legend & Editing Tip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[#434655] border-t border-[#eaedff]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-semibold text-[#434655] border-t border-[#dbe8fb]">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2 py-0.5 rounded-md border bg-emerald-50 text-emerald-800 border-emerald-200">
               P = Present
@@ -534,7 +534,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             </span>
           </div>
           {canEdit && (
-            <span className="text-[#004ac6] font-bold">
+            <span className="text-[#0b5fff] font-bold">
               Tip: Click any working-day cell to toggle Present (P) / Absent (A)
             </span>
           )}
@@ -543,10 +543,10 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
 
       {/* Sunday & Holiday Calendar Configuration Toolbar (Admin & Principal Only) */}
       {canConfigureHolidays && (
-        <div className="bg-white rounded-2xl border border-[#eaedff] shadow-xs p-3.5 sm:p-4 space-y-2.5">
+        <div className="bg-white rounded-2xl border border-[#dbe8fb] shadow-xs p-3.5 sm:p-4 space-y-2.5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs sm:text-sm font-extrabold text-[#131b2e] flex items-center gap-1.5">
+              <h3 className="text-xs sm:text-sm font-extrabold text-[#081226] flex items-center gap-1.5">
                 <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>Sunday &amp; School Holiday Calendar Rules</span>
               </h3>
@@ -557,24 +557,24 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-            <div className="sm:col-span-3 flex flex-col bg-[#f2f3ff] px-3 py-1.5 rounded-xl border border-[#dae2fd]">
+            <div className="sm:col-span-3 flex flex-col bg-[#edf4ff] px-3 py-1.5 rounded-xl border border-[#c8dcf8]">
               <label className="text-[10px] font-bold uppercase text-[#737686]">Calendar Date</label>
               <input
                 type="date"
                 value={holidayDate}
                 onChange={e => setHolidayDate(e.target.value || todayDateStr)}
-                className="bg-transparent text-xs font-bold text-[#131b2e] outline-none"
+                className="bg-transparent text-xs font-bold text-[#081226] outline-none"
               />
             </div>
 
-            <div className="sm:col-span-4 flex flex-col bg-[#f2f3ff] px-3 py-1.5 rounded-xl border border-[#dae2fd]">
+            <div className="sm:col-span-4 flex flex-col bg-[#edf4ff] px-3 py-1.5 rounded-xl border border-[#c8dcf8]">
               <label className="text-[10px] font-bold uppercase text-[#737686]">Holiday Title (Optional)</label>
               <input
                 type="text"
                 value={holidayTitle}
                 onChange={e => setHolidayTitle(e.target.value)}
                 placeholder="e.g. Founders Day / Festival"
-                className="bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686]/70 outline-none"
+                className="bg-transparent text-xs font-semibold text-[#081226] placeholder:text-[#737686]/70 outline-none"
               />
             </div>
 
@@ -635,11 +635,11 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
       )}
 
       {/* Horizontal Scrollable Class-Wise Monthly Attendance Register Matrix */}
-      <div className="bg-white rounded-2xl border border-[#eaedff] shadow-xs overflow-hidden">
-        <div className="px-4 py-3 border-b border-[#eaedff] flex flex-wrap items-center justify-between gap-2 bg-[#fafbff]">
+      <div className="bg-white rounded-2xl border border-[#dbe8fb] shadow-xs overflow-hidden">
+        <div className="px-4 py-3 border-b border-[#dbe8fb] flex flex-wrap items-center justify-between gap-2 bg-[#fafbff]">
           <div className="flex items-center gap-2">
-            <GraduationCap className="w-4 h-4 text-[#004ac6]" />
-            <h3 className="text-sm font-extrabold text-[#131b2e]">
+            <GraduationCap className="w-4 h-4 text-[#0b5fff]" />
+            <h3 className="text-sm font-extrabold text-[#081226]">
               {classLabel} — {register.monthLabel} Register
             </h3>
           </div>
@@ -651,11 +651,11 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
         <div className="responsive-table-container overflow-x-auto">
           <table className="w-full border-collapse text-xs">
             <thead>
-              <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[#434655]">
-                <th className="sticky left-0 z-20 bg-[#f2f3ff] px-2.5 py-2.5 text-left font-bold border-r border-[#dae2fd] w-[58px] min-w-[58px]">
+              <tr className="bg-[#edf4ff] border-b border-[#c8dcf8] text-[#434655]">
+                <th className="sticky left-0 z-20 bg-[#edf4ff] px-2.5 py-2.5 text-left font-bold border-r border-[#c8dcf8] w-[58px] min-w-[58px]">
                   Roll
                 </th>
-                <th className="sticky left-[58px] z-20 bg-[#f2f3ff] px-3 py-2.5 text-left font-bold border-r border-[#dae2fd] min-w-[165px]">
+                <th className="sticky left-[58px] z-20 bg-[#edf4ff] px-3 py-2.5 text-left font-bold border-r border-[#c8dcf8] min-w-[165px]">
                   Student Name
                 </th>
                 {register.headers.map(h => (
@@ -666,7 +666,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                         ? `${h.dateStr} (${h.dayName}) — ${h.holidayTitle || 'Official Holiday'}`
                         : `${h.dateStr} (${h.dayName})`
                     }
-                    className={`px-1 py-2 text-center font-bold border-r border-[#eaedff] min-w-[34px] tabular-nums ${
+                    className={`px-1 py-2 text-center font-bold border-r border-[#dbe8fb] min-w-[34px] tabular-nums ${
                       h.isOfficialHoliday
                         ? 'bg-amber-50 text-amber-900'
                         : h.isSunday && !h.isWorkingOverride
@@ -680,13 +680,13 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                     </div>
                   </th>
                 ))}
-                <th className="px-2.5 py-2.5 text-center font-bold text-emerald-800 bg-emerald-50/70 border-r border-[#eaedff] min-w-[52px]">
+                <th className="px-2.5 py-2.5 text-center font-bold text-emerald-800 bg-emerald-50/70 border-r border-[#dbe8fb] min-w-[52px]">
                   Present
                 </th>
-                <th className="px-2.5 py-2.5 text-center font-bold text-red-800 bg-red-50/70 border-r border-[#eaedff] min-w-[52px]">
+                <th className="px-2.5 py-2.5 text-center font-bold text-red-800 bg-red-50/70 border-r border-[#dbe8fb] min-w-[52px]">
                   Absent
                 </th>
-                <th className="px-2.5 py-2.5 text-center font-bold text-[#004ac6] bg-[#eef2ff] min-w-[52px]">
+                <th className="px-2.5 py-2.5 text-center font-bold text-[#0b5fff] bg-[#eef2ff] min-w-[52px]">
                   %
                 </th>
               </tr>
@@ -695,19 +695,19 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
               {register.rows.map(row => (
                 <tr
                   key={row.student.id}
-                  className="border-b border-[#eaedff] hover:bg-[#fafbff] transition-colors"
+                  className="border-b border-[#dbe8fb] hover:bg-[#fafbff] transition-colors"
                 >
-                  <td className="sticky left-0 z-10 bg-white px-2.5 py-2 font-mono font-bold text-[#131b2e] border-r border-[#eaedff] tabular-nums">
+                  <td className="sticky left-0 z-10 bg-white px-2.5 py-2 font-mono font-bold text-[#081226] border-r border-[#dbe8fb] tabular-nums">
                     {row.rollNo}
                   </td>
-                  <td className="sticky left-[58px] z-10 bg-white px-3 py-2 border-r border-[#eaedff]">
+                  <td className="sticky left-[58px] z-10 bg-white px-3 py-2 border-r border-[#dbe8fb]">
                     <button
                       type="button"
                       onClick={() => setDetailStudentId(row.student.id)}
                       className="text-left group w-full"
                       title={`View detailed attendance dates for ${row.student.name}`}
                     >
-                      <span className="font-bold text-[#004ac6] group-hover:underline block truncate max-w-[155px]">
+                      <span className="font-bold text-[#0b5fff] group-hover:underline block truncate max-w-[155px]">
                         {row.student.name}
                       </span>
                       <span className="text-[10px] text-[#737686] block truncate max-w-[155px]">
@@ -719,7 +719,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                     const code = row.dayCodes[h.dateStr] || 'NM';
                     const isOffDay = code === 'S' || code === 'H';
                     return (
-                      <td key={h.dateStr} className="p-0.5 text-center border-r border-[#eaedff]">
+                      <td key={h.dateStr} className="p-0.5 text-center border-r border-[#dbe8fb]">
                         {canEdit && !isOffDay ? (
                           <button
                             type="button"
@@ -744,13 +744,13 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                       </td>
                     );
                   })}
-                  <td className="px-2.5 py-2 text-center font-extrabold text-emerald-700 bg-emerald-50/40 border-r border-[#eaedff] tabular-nums">
+                  <td className="px-2.5 py-2 text-center font-extrabold text-emerald-700 bg-emerald-50/40 border-r border-[#dbe8fb] tabular-nums">
                     {row.summary.totalPresentDays}
                   </td>
-                  <td className="px-2.5 py-2 text-center font-extrabold text-red-700 bg-red-50/40 border-r border-[#eaedff] tabular-nums">
+                  <td className="px-2.5 py-2 text-center font-extrabold text-red-700 bg-red-50/40 border-r border-[#dbe8fb] tabular-nums">
                     {row.summary.totalAbsentDays}
                   </td>
-                  <td className="px-2.5 py-2 text-center font-extrabold text-[#131b2e] bg-[#f8f9ff] tabular-nums">
+                  <td className="px-2.5 py-2 text-center font-extrabold text-[#081226] bg-[#f8f9ff] tabular-nums">
                     {row.summary.attendancePercentage}%
                   </td>
                 </tr>
@@ -771,10 +771,10 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
       </div>
 
       {/* Date-Wise Absent Student List Section */}
-      <div className="bg-white rounded-2xl border border-[#eaedff] shadow-xs p-3.5 sm:p-4 space-y-3.5">
+      <div className="bg-white rounded-2xl border border-[#dbe8fb] shadow-xs p-3.5 sm:p-4 space-y-3.5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm sm:text-base font-extrabold text-[#131b2e] flex items-center gap-2">
+            <h3 className="text-sm sm:text-base font-extrabold text-[#081226] flex items-center gap-2">
               <UserX className="w-4 h-4 text-[#ba1a1a] shrink-0" />
               <span>Date-Wise Absent Student List</span>
             </h3>
@@ -783,26 +783,26 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-col bg-[#f2f3ff] px-3 py-1.5 rounded-xl border border-[#dae2fd] shrink-0">
+          <div className="flex flex-col bg-[#edf4ff] px-3 py-1.5 rounded-xl border border-[#c8dcf8] shrink-0">
             <label className="text-[10px] font-bold uppercase text-[#737686]">Select Specific Date</label>
             <input
               type="date"
               value={absentDate}
               onChange={e => setAbsentDate(e.target.value || todayDateStr)}
-              className="bg-transparent text-xs font-bold text-[#131b2e] outline-none"
+              className="bg-transparent text-xs font-bold text-[#081226] outline-none"
             />
           </div>
         </div>
 
         {/* Date Headline + Holiday Indicator */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#fafbff] border border-[#eaedff]">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#131b2e]">
-            <Calendar className="w-4 h-4 text-[#004ac6] shrink-0" />
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#fafbff] border border-[#dbe8fb]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#081226]">
+            <Calendar className="w-4 h-4 text-[#0b5fff] shrink-0" />
             <span>
               Date: {dateWiseSnapshot.formattedDate} ({dateWiseSnapshot.dayName})
             </span>
             <span className="text-[#737686]">·</span>
-            <span className="text-[#004ac6]">Class: {classLabel}</span>
+            <span className="text-[#0b5fff]">Class: {classLabel}</span>
           </div>
           {dateWiseSnapshot.header?.isOfficialHoliday && (
             <span className="px-2.5 py-0.5 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold">
@@ -818,9 +818,9 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
 
         {/* Date-Wise KPI Summary */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div className="bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5">
+          <div className="bg-[#f8f9ff] border border-[#dbe8fb] rounded-xl p-2.5">
             <span className="text-[11px] font-semibold text-[#737686] block">Total Students</span>
-            <span className="text-lg font-extrabold text-[#131b2e] tabular-nums">
+            <span className="text-lg font-extrabold text-[#081226] tabular-nums">
               {dateWiseSnapshot.totalStudents}
             </span>
           </div>
@@ -837,8 +837,8 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             </span>
           </div>
           <div className="bg-[#eef2ff] border border-[#c4d1ff] rounded-xl p-2.5">
-            <span className="text-[11px] font-semibold text-[#004ac6] block">Attendance %</span>
-            <span className="text-lg font-extrabold text-[#004ac6] tabular-nums">
+            <span className="text-[11px] font-semibold text-[#0b5fff] block">Attendance %</span>
+            <span className="text-lg font-extrabold text-[#0b5fff] tabular-nums">
               {dateWiseSnapshot.attendancePct}%
             </span>
           </div>
@@ -846,7 +846,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
 
         {/* Absent Students List for Selected Date */}
         {dateWiseSnapshot.absentRows.length > 0 ? (
-          <div className="divide-y divide-[#eaedff] border border-[#eaedff] rounded-xl overflow-hidden">
+          <div className="divide-y divide-[#dbe8fb] border border-[#dbe8fb] rounded-xl overflow-hidden">
             {dateWiseSnapshot.absentRows.map(row => (
               <div
                 key={row.student.id}
@@ -867,7 +867,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                         }
                         setDetailStudentId(row.student.id);
                       }}
-                      className="font-bold text-xs sm:text-sm text-[#004ac6] hover:underline truncate block text-left"
+                      className="font-bold text-xs sm:text-sm text-[#0b5fff] hover:underline truncate block text-left"
                     >
                       {row.student.name}
                     </button>
@@ -888,7 +888,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                       }
                       setDetailStudentId(row.student.id);
                     }}
-                    className="h-8 px-2.5 rounded-lg bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] text-[11px] font-bold"
+                    className="h-8 px-2.5 rounded-lg bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] text-[11px] font-bold"
                   >
                     Monthly Details
                   </button>
@@ -914,7 +914,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             ))}
           </div>
         ) : (
-          <div className="rounded-xl border border-dashed border-[#dae2fd] bg-[#fafbff] px-4 py-6 text-center text-xs text-[#737686]">
+          <div className="rounded-xl border border-dashed border-[#c8dcf8] bg-[#fafbff] px-4 py-6 text-center text-xs text-[#737686]">
             {dateWiseSnapshot.totalStudents === 0
               ? 'No students match the current class/section filter.'
               : dateWiseSnapshot.notMarkedCount === dateWiseSnapshot.totalStudents &&
@@ -933,19 +933,19 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
           onClick={() => setDetailStudentId(null)}
         >
           <div
-            className="bg-white w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl border border-[#eaedff] flex flex-col overflow-hidden"
+            className="bg-white w-full max-w-4xl max-h-[90vh] rounded-2xl shadow-2xl border border-[#dbe8fb] flex flex-col overflow-hidden"
             onClick={e => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="px-4 sm:px-5 py-3.5 border-b border-[#eaedff] bg-[#fafbff] flex items-start justify-between gap-3">
+            <div className="px-4 sm:px-5 py-3.5 border-b border-[#dbe8fb] bg-[#fafbff] flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-base sm:text-lg font-extrabold text-[#131b2e] truncate">
+                <h3 className="text-base sm:text-lg font-extrabold text-[#081226] truncate">
                   {selectedDetailRow.student.name}
                 </h3>
                 <p className="text-xs text-[#737686] mt-0.5">
-                  Roll No: <strong className="font-mono text-[#131b2e]">{selectedDetailRow.rollNo}</strong> · Class &amp; Section:{' '}
-                  <strong className="text-[#131b2e]">{selectedDetailRow.student.classSec}</strong> ·{' '}
-                  <strong className="text-[#004ac6]">{register.monthLabel}</strong>
+                  Roll No: <strong className="font-mono text-[#081226]">{selectedDetailRow.rollNo}</strong> · Class &amp; Section:{' '}
+                  <strong className="text-[#081226]">{selectedDetailRow.student.classSec}</strong> ·{' '}
+                  <strong className="text-[#0b5fff]">{register.monthLabel}</strong>
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -962,7 +962,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                     });
                     showToast(`Downloaded ${file}`);
                   }}
-                  className="h-9 px-2.5 rounded-xl bg-white border border-[#dae2fd] hover:bg-[#f2f3ff] text-xs font-bold flex items-center gap-1 text-[#131b2e]"
+                  className="h-9 px-2.5 rounded-xl bg-white border border-[#c8dcf8] hover:bg-[#edf4ff] text-xs font-bold flex items-center gap-1 text-[#081226]"
                 >
                   <FileSpreadsheet className="w-3.5 h-3.5 text-[#007d55]" />
                   <span className="hidden sm:inline">Excel</span>
@@ -980,7 +980,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                     });
                     showToast(`Downloaded ${file}`);
                   }}
-                  className="h-9 px-2.5 rounded-xl bg-[#004ac6] hover:bg-[#1e3a8a] text-white text-xs font-bold flex items-center gap-1"
+                  className="h-9 px-2.5 rounded-xl bg-[#0b5fff] hover:bg-[#081b44] text-white text-xs font-bold flex items-center gap-1"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">PDF</span>
@@ -989,7 +989,7 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                   type="button"
                   onClick={() => setDetailStudentId(null)}
                   aria-label="Close student attendance details"
-                  className="w-9 h-9 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] flex items-center justify-center text-[#434655]"
+                  className="w-9 h-9 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] flex items-center justify-center text-[#434655]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1000,9 +1000,9 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
             <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
               {/* Summary Strip */}
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
-                <div className="bg-[#f8f9ff] border border-[#eaedff] rounded-xl p-2.5">
+                <div className="bg-[#f8f9ff] border border-[#dbe8fb] rounded-xl p-2.5">
                   <span className="text-[10px] font-semibold text-[#737686] block">Working Days</span>
-                  <span className="text-base font-extrabold text-[#131b2e] tabular-nums">
+                  <span className="text-base font-extrabold text-[#081226] tabular-nums">
                     {selectedDetailRow.summary.totalWorkingDays}
                   </span>
                 </div>
@@ -1031,8 +1031,8 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                   </span>
                 </div>
                 <div className="bg-[#eef2ff] border border-[#c4d1ff] rounded-xl p-2.5">
-                  <span className="text-[10px] font-semibold text-[#004ac6] block">Attendance %</span>
-                  <span className="text-base font-extrabold text-[#004ac6] tabular-nums">
+                  <span className="text-[10px] font-semibold text-[#0b5fff] block">Attendance %</span>
+                  <span className="text-base font-extrabold text-[#0b5fff] tabular-nums">
                     {selectedDetailRow.summary.attendancePercentage}%
                   </span>
                 </div>
@@ -1129,11 +1129,11 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
               )}
 
               {/* Full Date-Wise History Table */}
-              <div className="border border-[#eaedff] rounded-xl overflow-hidden">
+              <div className="border border-[#dbe8fb] rounded-xl overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs border-collapse">
                     <thead>
-                      <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[#434655]">
+                      <tr className="bg-[#edf4ff] border-b border-[#c8dcf8] text-[#434655]">
                         <th className="px-3 py-2 text-left font-bold">Date</th>
                         <th className="px-3 py-2 text-left font-bold">Day</th>
                         <th className="px-3 py-2 text-left font-bold">Attendance Status</th>
@@ -1143,8 +1143,8 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                     </thead>
                     <tbody>
                       {selectedDetailRow.summary.rows.map(r => (
-                        <tr key={r.dateStr} className="border-b border-[#eaedff] last:border-b-0">
-                          <td className="px-3 py-2 font-mono font-bold text-[#131b2e] tabular-nums">
+                        <tr key={r.dateStr} className="border-b border-[#dbe8fb] last:border-b-0">
+                          <td className="px-3 py-2 font-mono font-bold text-[#081226] tabular-nums">
                             {r.dayNumber} ({r.dateStr})
                           </td>
                           <td className="px-3 py-2 font-semibold text-[#434655]">{r.dayName}</td>
@@ -1194,8 +1194,8 @@ export const ClassWiseMonthlyRegister: React.FC = () => {
                                             ? 'bg-[#007d55] text-white border-[#007d55]'
                                             : code === 'A'
                                             ? 'bg-[#ba1a1a] text-white border-[#ba1a1a]'
-                                            : 'bg-[#004ac6] text-white border-[#004ac6]'
-                                          : 'bg-white text-[#434655] border-[#dae2fd] hover:bg-[#f2f3ff]'
+                                            : 'bg-[#0b5fff] text-white border-[#0b5fff]'
+                                          : 'bg-white text-[#434655] border-[#c8dcf8] hover:bg-[#edf4ff]'
                                       }`}
                                     >
                                       {code}

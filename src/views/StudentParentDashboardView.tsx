@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Chart, registerables } from 'chart.js';
 import { useApp } from '../context/AppContext';
 import { APP_LOGO_URL } from '../data/brandingPresets';
-import { CLASS_TIMETABLE, PortalSectionId } from '../utils/permissions';
+import { CLASS_TIMETABLE, PortalSectionId, toClassId } from '../utils/permissions';
 import { Attendance30DayReport } from '../components/Attendance30DayReport';
 import { MonthlyAbsentDashboardPanel } from '../components/MonthlyAbsentDashboardPanel';
+import { t } from '../utils/i18n';
 import {
   User,
   Users,
@@ -25,6 +26,7 @@ import {
   XCircle,
   AlertCircle,
   MinusCircle,
+  ArrowLeftRight,
 } from 'lucide-react';
 
 Chart.register(...registerables);
@@ -40,18 +42,18 @@ function getGrade(pct: number): { grade: string; remark: string } {
   return { grade: 'E', remark: 'Support Needed' };
 }
 
-const SECTION_TABS: { id: PortalSectionId; label: string }[] = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'profile', label: 'Profile' },
-  { id: 'attendance', label: 'Attendance' },
-  { id: 'marks', label: 'Marks & Results' },
-  { id: 'report-card', label: 'Report Card' },
-  { id: 'fees', label: 'Fee Status' },
-  { id: 'notices', label: 'Notices' },
-  { id: 'homework', label: 'Homework' },
-  { id: 'timetable', label: 'Timetable' },
-  { id: 'teachers', label: 'Teachers' },
-  { id: 'updates', label: 'School Updates' },
+const SECTION_TABS: { id: PortalSectionId; labelEn: string; labelHi: string }[] = [
+  { id: 'overview', labelEn: 'Overview', labelHi: 'अवलोकन' },
+  { id: 'profile', labelEn: 'Profile', labelHi: 'प्रोफ़ाइल' },
+  { id: 'attendance', labelEn: 'Attendance', labelHi: 'उपस्थिति' },
+  { id: 'marks', labelEn: 'Marks & Results', labelHi: 'अंक व परिणाम' },
+  { id: 'report-card', labelEn: 'Report Card', labelHi: 'रिपोर्ट कार्ड' },
+  { id: 'fees', labelEn: 'Fee Status', labelHi: 'फीस स्थिति' },
+  { id: 'notices', labelEn: 'Notices', labelHi: 'सूचनाएँ' },
+  { id: 'homework', labelEn: 'Homework', labelHi: 'गृहकार्य' },
+  { id: 'timetable', labelEn: 'Timetable', labelHi: 'समय-सारणी' },
+  { id: 'teachers', labelEn: 'Teachers', labelHi: 'शिक्षक' },
+  { id: 'updates', labelEn: 'School Updates', labelHi: 'स्कूल अपडेट' },
 ];
 
 export const StudentParentDashboardView: React.FC = () => {
@@ -77,104 +79,98 @@ export const StudentParentDashboardView: React.FC = () => {
     currentDateLabel,
     shiftDate,
     studentAttendanceHistory,
+    language,
+    homeworkDocs,
+    linkedStudentIds,
+    activeChildStudentId,
+    setActiveChildStudentId,
+    authorizedPhoneDoc,
+    activeProfile,
+    reopenProfileSelector,
   } = useApp();
 
   const isParent = userRole === 'Parent';
 
-  // Match logged-in Student/Parent to their record when identifier matches roll/email/phone/name/id
-  const matchedStudentIndex = useMemo(() => {
-    const query = (loggedInUser || '').trim().toLowerCase();
-    if (!query) return 0;
-    const cleanDigits = query.replace(/\D/g, '');
+  // Strict RBAC ward/student resolution: never expose unrelated students for Student/Parent
+  const matchedWards = useMemo(() => {
+    if (isSuperAdminSession) return students;
 
-    // 1. Exact roll number or student ID
-    let idx = students.findIndex(
-      s => s.rollNo.toLowerCase() === query || s.id.toLowerCase() === query
-    );
-    if (idx >= 0) return idx;
-
-    // 2. Exact parent phone or WhatsApp match
-    if (cleanDigits.length >= 7) {
-      idx = students.findIndex(s => {
-        const pPhone = (s.parentPhone || '').replace(/\D/g, '');
-        const pWa = (s.parentWhatsApp || '').replace(/\D/g, '');
-        return (pPhone && pPhone.includes(cleanDigits)) || (pWa && pWa.includes(cleanDigits));
-      });
-      if (idx >= 0) return idx;
+    if (linkedStudentIds.length > 0) {
+      const linked = students.filter(s => linkedStudentIds.includes(s.id));
+      if (linked.length > 0) return linked;
     }
 
-    // 3. Name or parent name match
-    idx = students.findIndex(
-      s =>
-        s.name.toLowerCase() === query ||
-        s.name.toLowerCase().includes(query) ||
-        (s.parentName || '').toLowerCase().includes(query) ||
-        (s.parentEmail || '').toLowerCase() === query
-    );
-    return idx >= 0 ? idx : 0;
-  }, [students, loggedInUser]);
-
-  // For parents: resolve all registered wards linked to this parent's phone/email/name
-  const matchedWards = useMemo(() => {
-    const query = (loggedInUser || '').trim().toLowerCase();
+    const phoneSource = authorizedPhoneDoc?.phoneNumber || loggedInUser || '';
+    const query = phoneSource.trim().toLowerCase();
     const cleanDigits = query.replace(/\D/g, '');
-    if (!query) return students;
+    if (!query) return [];
 
-    const wards = students.filter(s => {
+    return students.filter(s => {
+      if (activeProfile?.studentId && s.id === activeProfile.studentId) return true;
       const pPhone = (s.parentPhone || '').replace(/\D/g, '');
       const pWa = (s.parentWhatsApp || '').replace(/\D/g, '');
-      const pEmail = (s.parentEmail || '').toLowerCase();
-      const pName = (s.parentName || '').toLowerCase();
-
-      if (cleanDigits.length >= 7 && (pPhone.includes(cleanDigits) || pWa.includes(cleanDigits))) {
+      const sPhone = (s.studentPhone || '').replace(/\D/g, '');
+      if (
+        cleanDigits.length >= 7 &&
+        ((pPhone && pPhone.includes(cleanDigits)) ||
+          (pWa && pWa.includes(cleanDigits)) ||
+          (sPhone && sPhone.includes(cleanDigits)))
+      ) {
         return true;
       }
-      if (pEmail && pEmail === query) return true;
-      if (pName && pName.includes(query)) return true;
-      if (s.name.toLowerCase().includes(query) || s.rollNo.toLowerCase() === query || s.id.toLowerCase() === query) {
-        return true;
-      }
-      return false;
+      return s.rollNo.toLowerCase() === query || s.id.toLowerCase() === query;
     });
-
-    return wards.length > 0 ? wards : [students[matchedStudentIndex] || students[0]];
-  }, [students, loggedInUser, matchedStudentIndex]);
+  }, [students, isSuperAdminSession, linkedStudentIds, authorizedPhoneDoc, loggedInUser, activeProfile]);
 
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
-    () => students[matchedStudentIndex]?.id || students[0]?.id || ''
+    () => activeChildStudentId || matchedWards[0]?.id || ''
   );
 
   useEffect(() => {
+    if (activeChildStudentId && matchedWards.some(w => w.id === activeChildStudentId)) {
+      if (selectedStudentId !== activeChildStudentId) {
+        setSelectedStudentId(activeChildStudentId);
+      }
+      return;
+    }
     if (userRole === 'Student') {
-      const myId = students[matchedStudentIndex]?.id;
-      if (myId && selectedStudentId !== myId) {
-        setSelectedStudentId(myId);
-      }
+      const targetId = activeProfile?.studentId && matchedWards.some(w => w.id === activeProfile.studentId)
+        ? activeProfile.studentId
+        : matchedWards[0]?.id || '';
+      if (selectedStudentId !== targetId) setSelectedStudentId(targetId);
     } else if (userRole === 'Parent') {
-      if (!matchedWards.some(w => w.id === selectedStudentId) && matchedWards[0]) {
-        setSelectedStudentId(matchedWards[0].id);
+      if (!matchedWards.some(w => w.id === selectedStudentId)) {
+        setSelectedStudentId(matchedWards[0]?.id || '');
       }
-    } else {
+    } else if (isSuperAdminSession) {
       if (!students.some(s => s.id === selectedStudentId) && students[0]) {
-        setSelectedStudentId(students[matchedStudentIndex]?.id || students[0].id);
+        setSelectedStudentId(students[0].id);
       }
     }
-  }, [userRole, matchedStudentIndex, matchedWards, students, selectedStudentId]);
+  }, [userRole, isSuperAdminSession, activeChildStudentId, activeProfile, matchedWards, students, selectedStudentId]);
 
-  const student = useMemo(
-    () => students.find(s => s.id === selectedStudentId) || students[0] || null,
-    [students, selectedStudentId]
-  );
+  const student = useMemo(() => {
+    if (isSuperAdminSession) {
+      return students.find(s => s.id === selectedStudentId) || students[0] || null;
+    }
+    return matchedWards.find(s => s.id === selectedStudentId) || matchedWards[0] || null;
+  }, [isSuperAdminSession, students, matchedWards, selectedStudentId]);
+
+  const studentClassHomework = useMemo(() => {
+    if (!student) return homeworkDocs;
+    const sidClassId = student.classId || toClassId(student.classSec);
+    return homeworkDocs.filter(hw => hw.classId === sidClassId);
+  }, [homeworkDocs, student]);
 
   const feeRecord = useMemo(
     () => (student ? getFeeForStudent(student.id, student.classSec) : null),
     [student, getFeeForStudent]
   );
 
-  const studentTransactions = useMemo(
-    () => (student ? feeTransactions.filter(tx => tx.studentId === student.id) : []),
-    [student, feeTransactions]
-  );
+  const studentTransactions = useMemo(() => {
+    if (!student) return [];
+    return feeTransactions.filter(tx => tx.studentId === student.id);
+  }, [student, feeTransactions]);
 
   // Classmate attendance totals (aggregate read-only summary)
   const classSummary = useMemo(() => {
@@ -300,7 +296,7 @@ export const StudentParentDashboardView: React.FC = () => {
           {
             label: 'Weighted Score (%)',
             data: marksRows.map(r => r.weightedPct),
-            backgroundColor: ['#1e3a8a', '#0284c7', '#0f766e'],
+            backgroundColor: ['#081b44', '#0284c7', '#0f766e'],
             borderRadius: 8,
             maxBarThickness: 48,
           },
@@ -435,55 +431,82 @@ export const StudentParentDashboardView: React.FC = () => {
           </div>
 
           {/* Strict Role Privacy: Student is locked to their own record; Parent sees their own wards */}
-          {userRole === 'Student' ? (
-            <div className="w-full md:w-auto shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
-              <GraduationCap className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>Verified Student Record · Roll #{student.rollNo}</span>
-            </div>
-          ) : isParent ? (
-            matchedWards.length > 1 ? (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {authorizedPhoneDoc && authorizedPhoneDoc.profiles.length > 1 && (
+              <button
+                type="button"
+                onClick={reopenProfileSelector}
+                className="h-10 px-3 rounded-xl bg-blue-50 border border-blue-200 hover:bg-blue-100 text-[#0b5fff] text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>{t(language, 'switchProfile')}</span>
+              </button>
+            )}
+
+            {userRole === 'Student' ? (
+              <div className="w-full md:w-auto shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+                <GraduationCap className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>
+                  {language === 'hi'
+                    ? `सत्यापित छात्र रिकॉर्ड · रोल #${student.rollNo}`
+                    : `Verified Student Record · Roll #${student.rollNo}`}
+                </span>
+              </div>
+            ) : isParent ? (
+              matchedWards.length > 1 ? (
+                <div className="w-full md:w-auto shrink-0">
+                  <label className="block text-[11px] font-bold text-[#0b5fff] mb-1">
+                    {t(language, 'switchChild')} ({matchedWards.length})
+                  </label>
+                  <select
+                    value={student.id}
+                    onChange={e => {
+                      setSelectedStudentId(e.target.value);
+                      setActiveChildStudentId(e.target.value);
+                    }}
+                    aria-label="Select ward profile to view"
+                    className="w-full md:w-60 h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
+                  >
+                    {matchedWards.map(w => (
+                      <option key={w.id} value={w.id}>
+                        {w.name} ({w.classSec} · #{w.rollNo})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : (
+                <div className="w-full md:w-auto shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-semibold">
+                  <Users className="w-4 h-4 text-rose-700 shrink-0" />
+                  <span>
+                    {language === 'hi'
+                      ? `बच्चा: ${student.name} (${student.classSec})`
+                      : `Verified Ward: ${student.name} (${student.classSec})`}
+                  </span>
+                </div>
+              )
+            ) : isSuperAdminSession ? (
               <div className="w-full md:w-auto shrink-0">
                 <label className="block text-[11px] font-medium text-slate-500 mb-1">
-                  Select Ward Profile ({matchedWards.length} Linked)
+                  Admin Previewing Student
                 </label>
                 <select
                   value={student.id}
-                  onChange={e => setSelectedStudentId(e.target.value)}
-                  aria-label="Select ward profile to view"
-                  className="w-full md:w-56 h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                  onChange={e => {
+                    setSelectedStudentId(e.target.value);
+                    setActiveChildStudentId(e.target.value);
+                  }}
+                  aria-label="Select student profile to preview"
+                  className="w-full md:w-56 h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
                 >
-                  {matchedWards.map(w => (
-                    <option key={w.id} value={w.id}>
-                      {w.name} ({w.classSec} · #{w.rollNo})
+                  {students.map(s => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.classSec} · #{s.rollNo})
                     </option>
                   ))}
                 </select>
               </div>
-            ) : (
-              <div className="w-full md:w-auto shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-semibold">
-                <Users className="w-4 h-4 text-rose-700 shrink-0" />
-                <span>Verified Ward: {student.name} ({student.classSec})</span>
-              </div>
-            )
-          ) : isSuperAdminSession ? (
-            <div className="w-full md:w-auto shrink-0">
-              <label className="block text-[11px] font-medium text-slate-500 mb-1">
-                Admin Previewing Student
-              </label>
-              <select
-                value={student.id}
-                onChange={e => setSelectedStudentId(e.target.value)}
-                aria-label="Select student profile to preview"
-                className="w-full md:w-56 h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
-              >
-                {students.map(s => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.classSec} · #{s.rollNo})
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
       </section>
 
@@ -501,11 +524,11 @@ export const StudentParentDashboardView: React.FC = () => {
               onClick={() => setPortalSection(tab.id)}
               className={`min-h-[40px] px-3.5 text-xs font-medium whitespace-nowrap shrink-0 rounded-t-lg border-b-2 transition-colors ${
                 isActive
-                  ? 'border-[#1e3a8a] text-[#1e3a8a] font-semibold bg-white/70'
+                  ? 'border-[#081b44] text-[#081b44] font-semibold bg-white/70'
                   : 'border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
               }`}
             >
-              {tab.label}
+              {language === 'hi' ? tab.labelHi : tab.labelEn}
             </button>
           );
         })}
@@ -540,7 +563,7 @@ export const StudentParentDashboardView: React.FC = () => {
             >
               <div className="flex items-center justify-between text-xs text-slate-500">
                 <span>Academic Standing</span>
-                <Award className="w-4 h-4 text-[#1e3a8a]" />
+                <Award className="w-4 h-4 text-[#081b44]" />
               </div>
               <div className="mt-2 text-lg sm:text-xl font-bold text-slate-900 font-mono tabular-nums">
                 {overallPct}%
@@ -603,7 +626,7 @@ export const StudentParentDashboardView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPortalSection('report-card')}
-                  className="text-xs font-medium text-[#1e3a8a] hover:underline whitespace-nowrap shrink-0"
+                  className="text-xs font-medium text-[#081b44] hover:underline whitespace-nowrap shrink-0"
                 >
                   View Report Card
                 </button>
@@ -636,7 +659,7 @@ export const StudentParentDashboardView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPortalSection('notices')}
-                  className="text-xs font-medium text-[#1e3a8a] hover:underline"
+                  className="text-xs font-medium text-[#081b44] hover:underline"
                 >
                   View All
                 </button>
@@ -665,7 +688,7 @@ export const StudentParentDashboardView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPortalSection(isParent ? 'fees' : 'homework')}
-                  className="text-xs font-medium text-[#1e3a8a] hover:underline"
+                  className="text-xs font-medium text-[#081b44] hover:underline"
                 >
                   Open
                 </button>
@@ -780,7 +803,7 @@ export const StudentParentDashboardView: React.FC = () => {
                 <ChevronLeft className="w-4 h-4 text-slate-700" />
               </button>
               <label className="flex items-center gap-2 px-3 h-10 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer min-w-0">
-                <Calendar className="w-4 h-4 text-[#1e3a8a] shrink-0" />
+                <Calendar className="w-4 h-4 text-[#081b44] shrink-0" />
                 <span className="text-xs sm:text-sm font-semibold text-slate-900 truncate">
                   {currentDateLabel}
                 </span>
@@ -804,7 +827,7 @@ export const StudentParentDashboardView: React.FC = () => {
               <button
                 type="button"
                 onClick={resetAttendanceToToday}
-                className="h-10 px-4 rounded-xl bg-[#1e3a8a] text-white text-xs font-medium self-start sm:self-auto"
+                className="h-10 px-4 rounded-xl bg-[#081b44] text-white text-xs font-medium self-start sm:self-auto"
               >
                 Today
               </button>
@@ -906,7 +929,7 @@ export const StudentParentDashboardView: React.FC = () => {
                       <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">{row.ut2}</td>
                       <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">{row.midTerm}</td>
                       <td className="py-3 px-3 text-right font-mono tabular-nums text-slate-700">{row.finalExam}</td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#1e3a8a]">
+                      <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#081b44]">
                         {row.weightedPct}%
                       </td>
                       <td className="py-3 pl-3 font-semibold text-slate-800">{row.grade}</td>
@@ -941,7 +964,7 @@ export const StudentParentDashboardView: React.FC = () => {
             <button
               type="button"
               onClick={() => window.print()}
-              className="print:hidden h-10 px-4 rounded-xl bg-[#1e3a8a] hover:bg-[#1e40af] text-white text-xs font-medium inline-flex items-center justify-center gap-2 shrink-0"
+              className="print:hidden h-10 px-4 rounded-xl bg-[#081b44] hover:bg-[#1e40af] text-white text-xs font-medium inline-flex items-center justify-center gap-2 shrink-0"
             >
               <Printer className="w-4 h-4" />
               Print Report Card
@@ -1101,39 +1124,72 @@ export const StudentParentDashboardView: React.FC = () => {
 
       {/* SECTION: HOMEWORK & ACADEMIC INFORMATION */}
       {portalSection === 'homework' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="text-sm sm:text-base font-semibold text-slate-900">
-                {syllabus.subject} — Homework &amp; Syllabus Progress
-              </h2>
-              <p className="text-xs text-slate-500">
-                Teacher: {syllabus.teacherName} · {syllabus.overallCompletion}% complete · {syllabus.statusText}
-              </p>
-            </div>
-            <span className="text-xs font-mono tabular-nums text-slate-600">
-              {syllabus.completedChapters}/{syllabus.totalChapters} units
-            </span>
-          </div>
-
-          <div className="divide-y divide-slate-100">
-            {syllabus.chapters.map(ch => (
-              <div key={ch.id} className="py-3.5 first:pt-0 last:pb-0 space-y-1.5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Unit {ch.unitNumber}. {ch.name}
-                  </h3>
-                  <span className="text-xs text-slate-500">{ch.status}</span>
-                </div>
-                <p className="text-xs text-slate-600">
-                  <span className="font-medium text-slate-800">Assigned Homework:</span>{' '}
-                  {ch.assignedHomework || 'No homework assigned'}
-                </p>
-                {ch.lessonNotes && (
-                  <p className="text-xs text-slate-500">Notes: {ch.lessonNotes}</p>
-                )}
+        <div className="space-y-4">
+          {studentClassHomework.length > 0 && (
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900 flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[#0b5fff]" />
+                  <span>
+                    {language === 'hi'
+                      ? `${student.classSec} का नया गृहकार्य (Homework)`
+                      : `Assigned Class Homework — ${student.classSec}`}
+                  </span>
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#0b5fff] text-xs font-bold">
+                  {studentClassHomework.length}
+                </span>
               </div>
-            ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {studentClassHomework.map(hw => (
+                  <div key={hw.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold text-[#0b5fff]">{hw.subject}</span>
+                      <span className="font-mono text-slate-500">Due: {hw.dueDate}</span>
+                    </div>
+                    <h3 className="text-sm font-semibold text-slate-900">{hw.title}</h3>
+                    <p className="text-xs text-slate-600">{hw.description}</p>
+                    <p className="text-[11px] text-slate-400">Posted by {hw.postedByName}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900">
+                  {syllabus.subject} — {language === 'hi' ? 'गृहकार्य व पाठ्यक्रम प्रगति' : 'Homework & Syllabus Progress'}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Teacher: {syllabus.teacherName} · {syllabus.overallCompletion}% complete · {syllabus.statusText}
+                </p>
+              </div>
+              <span className="text-xs font-mono tabular-nums text-slate-600">
+                {syllabus.completedChapters}/{syllabus.totalChapters} units
+              </span>
+            </div>
+
+            <div className="divide-y divide-slate-100">
+              {syllabus.chapters.map(ch => (
+                <div key={ch.id} className="py-3.5 first:pt-0 last:pb-0 space-y-1.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-sm font-semibold text-slate-900">
+                      Unit {ch.unitNumber}. {ch.name}
+                    </h3>
+                    <span className="text-xs text-slate-500">{ch.status}</span>
+                  </div>
+                  <p className="text-xs text-slate-600">
+                    <span className="font-medium text-slate-800">Assigned Homework:</span>{' '}
+                    {ch.assignedHomework || 'No homework assigned'}
+                  </p>
+                  {ch.lessonNotes && (
+                    <p className="text-xs text-slate-500">Notes: {ch.lessonNotes}</p>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}

@@ -35,7 +35,7 @@ export const BottomNav: React.FC = () => {
     ];
 
     return (
-      <nav className="lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md border-t border-[#eaedff]">
+      <nav className="lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 dark:bg-[#070f20]/95 backdrop-blur-md border-t border-[#dbe8fb] dark:border-[#16274a]">
         <div className="flex justify-around items-center h-15 px-1 max-w-xl mx-auto">
           {portalTabs.map(tab => {
             const isActive = activeTab === 'dashboard' && portalSection === tab.id;
@@ -49,8 +49,8 @@ export const BottomNav: React.FC = () => {
                 }}
                 className={`flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 px-1 rounded-xl transition-colors ${
                   isActive
-                    ? 'text-[#004ac6] bg-[#eef2ff]'
-                    : 'text-[#5f6377] hover:text-[#131b2e]'
+                    ? 'text-[#0b5fff] dark:text-[#38bdf8] bg-[#e4efff] dark:bg-[#0f2247]'
+                    : 'text-[#526380] dark:text-slate-400 hover:text-[#081226] dark:hover:text-white'
                 }`}
               >
                 {tab.icon}
@@ -76,7 +76,7 @@ export const BottomNav: React.FC = () => {
   ];
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 backdrop-blur-md border-t border-[#eaedff]">
+    <nav className="lg:hidden fixed bottom-0 left-0 right-0 w-full z-40 pb-safe bg-white/95 dark:bg-[#070f20]/95 backdrop-blur-md border-t border-[#dbe8fb] dark:border-[#16274a]">
       <div className="flex justify-around items-center h-15 px-1 max-w-xl mx-auto">
         {staffTabs.map(tab => {
           const isActive = activeTab === tab.id;
@@ -87,8 +87,8 @@ export const BottomNav: React.FC = () => {
               onClick={() => setActiveTab(tab.id)}
               className={`flex flex-col items-center justify-center flex-1 min-h-[44px] py-1 px-1 rounded-xl transition-colors ${
                 isActive
-                  ? 'text-[#004ac6] bg-[#eef2ff]'
-                  : 'text-[#5f6377] hover:text-[#131b2e]'
+                  ? 'text-[#0b5fff] dark:text-[#38bdf8] bg-[#e4efff] dark:bg-[#0f2247]'
+                  : 'text-[#526380] dark:text-slate-400 hover:text-[#081226] dark:hover:text-white'
               }`}
             >
               {tab.icon}

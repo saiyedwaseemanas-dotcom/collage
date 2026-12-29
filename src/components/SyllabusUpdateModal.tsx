@@ -60,15 +60,15 @@ export const SyllabusUpdateModal: React.FC = () => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#283044]/40 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in">
-      <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[90vh] overflow-y-auto space-y-3 sm:space-y-4 border border-[#eaedff]">
+      <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[90vh] overflow-y-auto space-y-3 sm:space-y-4 border border-[#dbe8fb]">
         {/* Header */}
-        <div className="flex items-center justify-between pb-2 border-b border-[#eaedff]">
+        <div className="flex items-center justify-between pb-2 border-b border-[#dbe8fb]">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#dbe1ff] text-[#004ac6] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#d6e6ff] text-[#0b5fff] flex items-center justify-center shrink-0">
               <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-xs sm:text-sm text-[#131b2e]">
+              <h3 className="font-bold text-xs sm:text-sm text-[#081226]">
                 {isNew ? 'Add New Curriculum Unit' : 'Update Unit Progress'}
               </h3>
               <span className="text-[10px] sm:text-[11px] text-[#737686]">Class 10-A • Mathematics</span>
@@ -76,7 +76,7 @@ export const SyllabusUpdateModal: React.FC = () => {
           </div>
           <button
             onClick={() => setEditingChapterModalData(null)}
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:bg-[#dae2fd] transition-colors active:scale-95"
+            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#edf4ff] flex items-center justify-center text-[#737686] hover:bg-[#c8dcf8] transition-colors active:scale-95"
             type="button"
           >
             <X className="w-4 h-4" />
@@ -96,7 +96,7 @@ export const SyllabusUpdateModal: React.FC = () => {
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="e.g. Arithmetic Progressions"
-              className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
+              className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0b5fff]/30 border border-[#c8dcf8]"
             />
           </div>
 
@@ -109,7 +109,7 @@ export const SyllabusUpdateModal: React.FC = () => {
               <select
                 value={status}
                 onChange={e => setStatus(e.target.value as any)}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0b5fff]/30 border border-[#c8dcf8]"
               >
                 <option value="Not Started">Not Started</option>
                 <option value="In Progress">In Progress</option>
@@ -124,7 +124,7 @@ export const SyllabusUpdateModal: React.FC = () => {
                 type="date"
                 value={date}
                 onChange={e => setDate(e.target.value)}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0b5fff]/30 border border-[#c8dcf8]"
               />
             </div>
           </div>
@@ -139,7 +139,7 @@ export const SyllabusUpdateModal: React.FC = () => {
               value={notes}
               onChange={e => setNotes(e.target.value)}
               placeholder="e.g. Formula sheet distributed, lab demonstration conducted..."
-              className="w-full p-2.5 sm:p-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
+              className="w-full p-2.5 sm:p-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0b5fff]/30 border border-[#c8dcf8]"
             />
           </div>
 
@@ -153,20 +153,20 @@ export const SyllabusUpdateModal: React.FC = () => {
               value={homework}
               onChange={e => setHomework(e.target.value)}
               placeholder="e.g. Exercise 5.3 questions 1 to 10"
-              className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
+              className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] focus:outline-none focus:bg-white focus:ring-2 focus:ring-[#0b5fff]/30 border border-[#c8dcf8]"
             />
           </div>
 
           {/* Notification Checkbox */}
-          <div className="flex items-center gap-2 pt-0.5 bg-[#f2f3ff] p-2.5 sm:p-3 rounded-xl border border-[#dae2fd]">
+          <div className="flex items-center gap-2 pt-0.5 bg-[#edf4ff] p-2.5 sm:p-3 rounded-xl border border-[#c8dcf8]">
             <input
               type="checkbox"
               id="notify-cb"
               checked={notify}
               onChange={e => setNotify(e.target.checked)}
-              className="w-4 h-4 rounded text-[#004ac6] accent-[#004ac6]"
+              className="w-4 h-4 rounded text-[#0b5fff] accent-[#0b5fff]"
             />
-            <label htmlFor="notify-cb" className="text-[11px] sm:text-xs text-[#131b2e] cursor-pointer">
+            <label htmlFor="notify-cb" className="text-[11px] sm:text-xs text-[#081226] cursor-pointer">
               Send instant broadcast notification to <strong>Class 10-A parents</strong>
             </label>
           </div>
@@ -176,13 +176,13 @@ export const SyllabusUpdateModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setEditingChapterModalData(null)}
-              className="flex-1 h-10 sm:h-11 bg-[#eaedff] rounded-xl text-xs font-semibold text-[#131b2e] hover:bg-[#dae2fd] transition-colors active:scale-95"
+              className="flex-1 h-10 sm:h-11 bg-[#dbe8fb] rounded-xl text-xs font-semibold text-[#081226] hover:bg-[#c8dcf8] transition-colors active:scale-95"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="flex-2 h-10 sm:h-11 px-4 bg-[#004ac6] text-white rounded-xl text-xs font-semibold shadow-xs hover:bg-[#2563eb] transition-all flex items-center justify-center gap-1.5 active:scale-95"
+              className="flex-2 h-10 sm:h-11 px-4 bg-[#0b5fff] text-white rounded-xl text-xs font-semibold shadow-xs hover:bg-[#2563eb] transition-all flex items-center justify-center gap-1.5 active:scale-95"
             >
               <Bell className="w-4 h-4" />
               <span>Save & Notify</span>

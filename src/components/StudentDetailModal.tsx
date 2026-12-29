@@ -50,15 +50,15 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#283044]/40 backdrop-blur-sm p-0 sm:p-4 animate-in fade-in">
-        <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[90vh] overflow-y-auto space-y-3 sm:space-y-4 border border-[#eaedff]">
+        <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl p-4 sm:p-5 max-h-[90vh] overflow-y-auto space-y-3 sm:space-y-4 border border-[#dbe8fb]">
           {/* Header */}
-          <div className="flex items-start justify-between pb-3 border-b border-[#eaedff]">
+          <div className="flex items-start justify-between pb-3 border-b border-[#dbe8fb]">
             <div className="flex items-center gap-3">
               <div className="relative shrink-0">
                 <img
                   src={student.avatarUrl}
                   alt={student.name}
-                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover ring-2 ring-[#004ac6]/20 shadow-xs"
+                  className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover ring-2 ring-[#0b5fff]/20 shadow-xs"
                 />
                 {isProcessingPhoto && (
                   <div className="absolute inset-0 bg-black/50 rounded-2xl flex items-center justify-center">
@@ -70,15 +70,15 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
                   onClick={() => setIsCameraOpen(true)}
                   aria-label="Take student photo"
                   title="Take photo"
-                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#004ac6] hover:bg-[#1e3a8a] text-white flex items-center justify-center shadow-md border-2 border-white active:scale-95 transition-all"
+                  className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#0b5fff] hover:bg-[#081b44] text-white flex items-center justify-center shadow-md border-2 border-white active:scale-95 transition-all"
                 >
                   <Camera className="w-3 h-3" />
                 </button>
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-sm sm:text-base text-[#131b2e]">{student.name}</h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#dbe1ff] text-[#004ac6]">
+                  <h3 className="font-bold text-sm sm:text-base text-[#081226]">{student.name}</h3>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#d6e6ff] text-[#0b5fff]">
                     Roll {student.rollNo}
                   </span>
                 </div>
@@ -87,7 +87,7 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
             </div>
             <button
               onClick={onClose}
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:bg-[#dae2fd] active:scale-95 transition-all"
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#edf4ff] flex items-center justify-center text-[#737686] hover:bg-[#c8dcf8] active:scale-95 transition-all"
               type="button"
             >
               <X className="w-4 h-4" />
@@ -100,12 +100,12 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
               type="button"
               disabled={isProcessingPhoto}
               onClick={() => setIsCameraOpen(true)}
-              className="h-9 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
+              className="h-9 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all disabled:opacity-50"
             >
               <Camera className="w-3.5 h-3.5" />
               <span>Take Photo</span>
             </button>
-            <label className="h-9 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all">
+            <label className="h-9 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 transition-all">
               <Upload className="w-3.5 h-3.5" />
               <span>Add Photo</span>
               <input
@@ -120,7 +120,7 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
 
           {/* Attendance & Performance Grid */}
           <div className="grid grid-cols-2 gap-2 sm:gap-3 text-left">
-            <div className="p-2.5 sm:p-3 rounded-xl bg-[#f2f3ff] flex flex-col justify-between">
+            <div className="p-2.5 sm:p-3 rounded-xl bg-[#edf4ff] flex flex-col justify-between">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">Aggregate Attendance</span>
               <div className="flex items-baseline gap-1 mt-1">
                 <span className={`text-lg sm:text-xl font-bold ${student.attendancePct < 75 ? 'text-[#ba1a1a]' : 'text-[#007d55]'}`}>
@@ -137,10 +137,10 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
               )}
             </div>
 
-            <div className="p-2.5 sm:p-3 rounded-xl bg-[#f2f3ff] flex flex-col justify-between">
+            <div className="p-2.5 sm:p-3 rounded-xl bg-[#edf4ff] flex flex-col justify-between">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">UT-2 Score</span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-lg sm:text-xl font-bold text-[#004ac6]">
+                <span className="text-lg sm:text-xl font-bold text-[#0b5fff]">
                   {(student.marks.ut2.math + student.marks.ut2.sci + student.marks.ut2.eng)}
                 </span>
                 <span className="text-[10px] text-[#737686]">/ 150</span>
@@ -152,9 +152,9 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
           </div>
 
           {/* Parent & Contact Info */}
-          <div className="p-3 rounded-xl bg-[#faf8ff] border border-[#eaedff] text-left space-y-2">
+          <div className="p-3 rounded-xl bg-[#f4f8ff] border border-[#dbe8fb] text-left space-y-2">
             <span className="text-[10px] font-bold uppercase tracking-wider text-[#737686]">Guardian & Emergency Contact</span>
-            <div className="grid grid-cols-2 gap-2 text-xs text-[#131b2e]">
+            <div className="grid grid-cols-2 gap-2 text-xs text-[#081226]">
               <div>
                 <span className="text-[#737686] block text-[10px]">Guardian Name</span>
                 <span className="font-semibold truncate block">{student.parentName} ({student.parentRelation})</span>
@@ -165,8 +165,8 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
               </div>
             </div>
             {student.note && (
-              <div className="pt-2 border-t border-[#eaedff] text-xs text-[#434655]">
-                <span className="font-semibold text-[#004ac6]">Official Notes:</span> {student.note}
+              <div className="pt-2 border-t border-[#dbe8fb] text-xs text-[#434655]">
+                <span className="font-semibold text-[#0b5fff]">Official Notes:</span> {student.note}
               </div>
             )}
           </div>
@@ -183,7 +183,7 @@ export const StudentDetailModal: React.FC<{ student: Student | null; onClose: ()
             </button>
             <button
               onClick={handleOpenReportCard}
-              className="h-10 sm:h-11 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              className="h-10 sm:h-11 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
               type="button"
             >
               <Award className="w-4 h-4" />

@@ -252,7 +252,7 @@ export const TeachersRegisterView: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="text-lg sm:text-2xl font-bold text-[#131b2e]">Faculty & Staff Roster</h2>
+            <h2 className="text-lg sm:text-2xl font-bold text-[#081226]">Faculty & Staff Roster</h2>
             <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 bg-[#bdffdb] text-[#002113] font-bold text-[10px] sm:text-xs rounded-full">
               {teachers.length} Active Staff
             </span>
@@ -266,18 +266,18 @@ export const TeachersRegisterView: React.FC = () => {
           {canManageFaculty && (
             <button
               onClick={saveAllData}
-              className="h-10 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+              className="h-10 px-3 bg-white border border-[#c8dcf8] hover:bg-[#dbe8fb] text-[#081226] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
               type="button"
               title={lastSavedAt ? `Last saved: ${lastSavedAt}` : 'Save all data locally'}
             >
-              <Save className="w-3.5 h-3.5 text-[#004ac6]" />
+              <Save className="w-3.5 h-3.5 text-[#0b5fff]" />
               <span className="truncate">Save All</span>
             </button>
           )}
 
           <button
             onClick={() => setIsMonthlyReportOpen(true)}
-            className="h-10 px-3 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+            className="h-10 px-3 bg-[#0b5fff] hover:bg-[#081b44] text-white rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
             type="button"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
@@ -294,7 +294,7 @@ export const TeachersRegisterView: React.FC = () => {
                   defaultRecipientType: 'principal',
                 })
               }
-              className="h-10 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+              className="h-10 px-3 bg-white border border-[#c8dcf8] hover:bg-[#dbe8fb] text-[#081226] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
               type="button"
             >
               <Send className="w-3.5 h-3.5 text-[#007d55]" />
@@ -327,13 +327,13 @@ export const TeachersRegisterView: React.FC = () => {
       )}
 
       {/* Segmented View Mode Controller */}
-      <div className="p-1 bg-[#eaedff] rounded-xl sm:rounded-2xl flex items-center shadow-inner overflow-x-auto no-scrollbar">
+      <div className="p-1 bg-[#dbe8fb] rounded-xl sm:rounded-2xl flex items-center shadow-inner overflow-x-auto no-scrollbar">
         <button
           onClick={() => setActiveTab('roster')}
           className={`flex-1 min-w-[95px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
             activeTab === 'roster'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -345,8 +345,8 @@ export const TeachersRegisterView: React.FC = () => {
           onClick={() => setActiveTab('attendance')}
           className={`flex-1 min-w-[110px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
             activeTab === 'attendance'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -358,8 +358,8 @@ export const TeachersRegisterView: React.FC = () => {
           onClick={() => setActiveTab('30day')}
           className={`flex-1 min-w-[110px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
             activeTab === '30day'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -372,7 +372,7 @@ export const TeachersRegisterView: React.FC = () => {
           className={`flex-1 min-w-[110px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
             activeTab === 'absent'
               ? 'bg-white text-[#ba1a1a] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -385,8 +385,8 @@ export const TeachersRegisterView: React.FC = () => {
           onClick={() => setActiveTab('leaves')}
           className={`flex-1 min-w-[95px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
             activeTab === 'leaves'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -403,8 +403,8 @@ export const TeachersRegisterView: React.FC = () => {
           onClick={() => setActiveTab('payroll')}
           className={`flex-1 min-w-[95px] sm:min-w-0 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 shrink-0 ${
             activeTab === 'payroll'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -415,14 +415,14 @@ export const TeachersRegisterView: React.FC = () => {
 
       {/* Teacher Search Bar (Roster & Daily Attendance) */}
       {(activeTab === 'roster' || activeTab === 'attendance') && (
-        <div className="bg-white p-2.5 rounded-2xl border border-[#eaedff] flex items-center gap-2">
-          <Search className="w-4 h-4 text-[#004ac6] shrink-0" />
+        <div className="bg-white p-2.5 rounded-2xl border border-[#dbe8fb] flex items-center gap-2">
+          <Search className="w-4 h-4 text-[#0b5fff] shrink-0" />
           <input
             type="search"
             value={teacherSearch}
             onChange={e => setTeacherSearch(e.target.value)}
             placeholder="Search teacher by Name, Teacher ID, Subject, or Designation..."
-            className="bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686] outline-none w-full"
+            className="bg-transparent text-xs font-semibold text-[#081226] placeholder:text-[#737686] outline-none w-full"
           />
         </div>
       )}
@@ -433,7 +433,7 @@ export const TeachersRegisterView: React.FC = () => {
           {filteredTeachers.map(teacher => (
             <div
               key={teacher.id}
-              className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-2.5 sm:space-y-3 flex flex-col justify-between hover:shadow-sm transition-shadow"
+              className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] space-y-2.5 sm:space-y-3 flex flex-col justify-between hover:shadow-sm transition-shadow"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -456,7 +456,7 @@ export const TeachersRegisterView: React.FC = () => {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <h4 className="font-bold text-xs sm:text-base text-[#131b2e] truncate">{teacher.name}</h4>
+                    <h4 className="font-bold text-xs sm:text-base text-[#081226] truncate">{teacher.name}</h4>
                     <p className="text-[11px] sm:text-xs text-[#007d55] font-semibold truncate">{teacher.designation} • {teacher.subject}</p>
                     <span className="text-[10px] sm:text-[11px] text-[#737686] block mt-0.5 truncate">ID: {teacher.id} · {teacher.qualification}</span>
                   </div>
@@ -468,10 +468,10 @@ export const TeachersRegisterView: React.FC = () => {
                       teacher.status === 'In Campus'
                         ? 'bg-[#bdffdb] text-[#002113]'
                         : teacher.status === 'On Duty (Exam)'
-                        ? 'bg-[#dbe1ff] text-[#00174b]'
+                        ? 'bg-[#d6e6ff] text-[#00174b]'
                         : teacher.status === 'On Leave'
                         ? 'bg-[#ffdad6] text-[#93000a]'
-                        : 'bg-[#eaedff] text-[#434655]'
+                        : 'bg-[#dbe8fb] text-[#434655]'
                     }`}
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse"></span>
@@ -485,14 +485,14 @@ export const TeachersRegisterView: React.FC = () => {
                         setFocusedTeacherId(teacher.id);
                         setActiveTab('30day');
                       }}
-                      className="px-2 py-1 text-[10px] font-bold text-[#004ac6] bg-[#f2f3ff] hover:bg-[#eaedff] rounded-lg transition-colors"
+                      className="px-2 py-1 text-[10px] font-bold text-[#0b5fff] bg-[#edf4ff] hover:bg-[#dbe8fb] rounded-lg transition-colors"
                     >
                       30-Day
                     </button>
                     {canManageFaculty && (
                       <button
                         onClick={() => handleEdit(teacher)}
-                        className="p-1 sm:p-1.5 text-[#737686] hover:text-[#004ac6] hover:bg-[#f2f3ff] rounded-lg transition-colors"
+                        className="p-1 sm:p-1.5 text-[#737686] hover:text-[#0b5fff] hover:bg-[#edf4ff] rounded-lg transition-colors"
                         title="Edit Faculty Record"
                         type="button"
                       >
@@ -504,7 +504,7 @@ export const TeachersRegisterView: React.FC = () => {
               </div>
 
               {/* Shift & Biometric Telemetry */}
-              <div className="grid grid-cols-2 gap-2 bg-[#f2f3ff] p-2.5 rounded-xl sm:rounded-2xl text-xs">
+              <div className="grid grid-cols-2 gap-2 bg-[#edf4ff] p-2.5 rounded-xl sm:rounded-2xl text-xs">
                 <div>
                   <span className="text-[10px] text-[#737686] font-semibold block">Biometric Punch</span>
                   <div className="flex items-center gap-1 text-[#007d55] font-bold font-mono text-[11px] sm:text-xs mt-0.5">
@@ -523,27 +523,27 @@ export const TeachersRegisterView: React.FC = () => {
               </div>
 
               {/* Leave Balances Pill Matrix */}
-              <div className="flex items-center justify-between text-[11px] bg-[#faf8ff] p-2 rounded-xl border border-[#eaedff]">
+              <div className="flex items-center justify-between text-[11px] bg-[#f4f8ff] p-2 rounded-xl border border-[#dbe8fb]">
                 <span className="text-[#737686] font-semibold text-[10px] uppercase">Leave Balances:</span>
                 <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold">
-                  <span className="bg-[#f2f3ff] px-2 py-0.5 rounded text-[#004ac6]">
+                  <span className="bg-[#edf4ff] px-2 py-0.5 rounded text-[#0b5fff]">
                     CL: {teacher.leaveBalance?.cl ?? 8}
                   </span>
-                  <span className="bg-[#f2f3ff] px-2 py-0.5 rounded text-[#007d55]">
+                  <span className="bg-[#edf4ff] px-2 py-0.5 rounded text-[#007d55]">
                     SL: {teacher.leaveBalance?.sl ?? 6}
                   </span>
-                  <span className="bg-[#f2f3ff] px-2 py-0.5 rounded text-[#434655]">
+                  <span className="bg-[#edf4ff] px-2 py-0.5 rounded text-[#434655]">
                     EL: {teacher.leaveBalance?.el ?? 10}
                   </span>
                 </div>
               </div>
 
               {/* Footer Quick Action Buttons */}
-              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#eaedff]">
+              <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#dbe8fb]">
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => handleCallTeacher(teacher.phone, teacher.name)}
-                    className="p-1.5 bg-[#f2f3ff] text-[#004ac6] hover:bg-[#eaedff] rounded-xl transition-colors"
+                    className="p-1.5 bg-[#edf4ff] text-[#0b5fff] hover:bg-[#dbe8fb] rounded-xl transition-colors"
                     title={`Call ${teacher.phone}`}
                     type="button"
                   >
@@ -551,7 +551,7 @@ export const TeachersRegisterView: React.FC = () => {
                   </button>
                   <button
                     onClick={() => handleEmailTeacher(teacher.email)}
-                    className="p-1.5 bg-[#f2f3ff] text-[#004ac6] hover:bg-[#eaedff] rounded-xl transition-colors"
+                    className="p-1.5 bg-[#edf4ff] text-[#0b5fff] hover:bg-[#dbe8fb] rounded-xl transition-colors"
                     title={`Email ${teacher.email}`}
                     type="button"
                   >
@@ -562,7 +562,7 @@ export const TeachersRegisterView: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={() => handleOpenApplyLeave(teacher)}
-                    className="h-8 px-2.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-xl text-[11px] font-bold flex items-center gap-1"
+                    className="h-8 px-2.5 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] rounded-xl text-[11px] font-bold flex items-center gap-1"
                     type="button"
                   >
                     <FileText className="w-3 h-3" />
@@ -574,7 +574,7 @@ export const TeachersRegisterView: React.FC = () => {
                       const slip = calculateFacultySalary(teacher);
                       setSelectedFacultyForSlip(slip);
                     }}
-                    className="h-8 px-3 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-xs active:scale-95 transition-all"
+                    className="h-8 px-3 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-xs active:scale-95 transition-all"
                     type="button"
                   >
                     <Wallet className="w-3 h-3" />
@@ -599,21 +599,21 @@ export const TeachersRegisterView: React.FC = () => {
             </div>
           )}
 
-          <div className="bg-[#f2f3ff] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dae2fd] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+          <div className="bg-[#edf4ff] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#c8dcf8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5">
               <div className="w-10 h-10 rounded-2xl bg-[#007d55] text-white flex items-center justify-center shrink-0 shadow-xs">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-xs sm:text-sm text-[#131b2e]">Daily Faculty Attendance Register</h3>
+                <h3 className="font-bold text-xs sm:text-sm text-[#081226]">Daily Faculty Attendance Register</h3>
                 <p className="text-[10px] sm:text-xs text-[#737686]">
                   Attendance alter/update requires Admin or Principal authorization with logged audit trail.
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-[#dae2fd] text-[11px] font-bold text-[#131b2e]">
-                <Calendar className="w-3.5 h-3.5 text-[#004ac6]" />
+              <label className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-xl border border-[#c8dcf8] text-[11px] font-bold text-[#081226]">
+                <Calendar className="w-3.5 h-3.5 text-[#0b5fff]" />
                 <input
                   type="date"
                   value={selectedAttendanceDate}
@@ -625,7 +625,7 @@ export const TeachersRegisterView: React.FC = () => {
                 <button
                   type="button"
                   onClick={resetAttendanceToToday}
-                  className="h-8 px-2.5 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-[11px] font-bold active:scale-95 transition-all"
+                  className="h-8 px-2.5 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-xl text-[11px] font-bold active:scale-95 transition-all"
                 >
                   Today
                 </button>
@@ -649,11 +649,11 @@ export const TeachersRegisterView: React.FC = () => {
           </div>
 
           {/* Daily Attendance Sheet Table */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] overflow-hidden">
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] sm:text-[11px] font-bold text-[#737686] uppercase tracking-wider">
+                  <tr className="bg-[#edf4ff] border-b border-[#c8dcf8] text-[10px] sm:text-[11px] font-bold text-[#737686] uppercase tracking-wider">
                     <th className="py-3 px-3 sm:px-4">Faculty Member</th>
                     <th className="py-3 px-2">Designation</th>
                     <th className="py-3 px-2">Selected Date Status</th>
@@ -664,14 +664,14 @@ export const TeachersRegisterView: React.FC = () => {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eaedff]">
+                <tbody className="divide-y divide-[#dbe8fb]">
                   {filteredTeachers.map(t => (
-                    <tr key={t.id} className="hover:bg-[#faf8ff] transition-colors">
-                      <td className="py-3 px-3 sm:px-4 font-bold text-[#131b2e] flex items-center gap-2">
+                    <tr key={t.id} className="hover:bg-[#f4f8ff] transition-colors">
+                      <td className="py-3 px-3 sm:px-4 font-bold text-[#081226] flex items-center gap-2">
                         <img
                           src={t.avatarUrl}
                           alt={t.name}
-                          className="w-7 h-7 rounded-xl object-cover ring-1 ring-[#dae2fd] shrink-0"
+                          className="w-7 h-7 rounded-xl object-cover ring-1 ring-[#c8dcf8] shrink-0"
                         />
                         <div className="min-w-0">
                           <span className="truncate block font-bold">{t.name}</span>
@@ -708,9 +708,9 @@ export const TeachersRegisterView: React.FC = () => {
                                 isPresent
                                   ? 'bg-[#bdffdb] text-[#002113]'
                                   : isOD
-                                  ? 'bg-[#dbe1ff] text-[#00174b]'
+                                  ? 'bg-[#d6e6ff] text-[#00174b]'
                                   : isUnmarked
-                                  ? 'bg-[#eaedff] text-[#737686]'
+                                  ? 'bg-[#dbe8fb] text-[#737686]'
                                   : 'bg-[#ffdad6] text-[#93000a]'
                               }`}
                             >
@@ -747,7 +747,7 @@ export const TeachersRegisterView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => initiateAttendanceChange(t, 'OD')}
-                              className="px-2 py-1 bg-[#dbe1ff] hover:bg-[#c4d2ff] text-[#00174b] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
+                              className="px-2 py-1 bg-[#d6e6ff] hover:bg-[#c4d2ff] text-[#00174b] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
                               title="Mark On Duty"
                             >
                               OD
@@ -755,7 +755,7 @@ export const TeachersRegisterView: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => initiateAttendanceChange(t, 'HD')}
-                              className="px-2 py-1 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] border border-[#dae2fd] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
+                              className="px-2 py-1 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] border border-[#c8dcf8] rounded-lg text-[10px] font-bold active:scale-95 transition-all"
                               title="Mark Half Day"
                             >
                               HD
@@ -776,7 +776,7 @@ export const TeachersRegisterView: React.FC = () => {
                               setFocusedTeacherId(t.id);
                               setActiveTab('30day');
                             }}
-                            className="px-2.5 py-1 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-lg text-[11px] font-bold"
+                            className="px-2.5 py-1 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] rounded-lg text-[11px] font-bold"
                           >
                             View 30-Day
                           </button>
@@ -790,9 +790,9 @@ export const TeachersRegisterView: React.FC = () => {
           </div>
 
           {/* Audit Logs Trail */}
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-2.5">
+          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-xs sm:text-sm text-[#131b2e] flex items-center gap-1.5">
+              <span className="font-bold text-xs sm:text-sm text-[#081226] flex items-center gap-1.5">
                 <ShieldCheck className="w-4 h-4 text-[#007d55]" />
                 <span>Principal Authorization Audit Trail</span>
               </span>
@@ -803,12 +803,12 @@ export const TeachersRegisterView: React.FC = () => {
               {facultyAttendanceLogs.map(log => (
                 <div
                   key={log.id}
-                  className="p-2.5 rounded-xl bg-[#faf8ff] border border-[#eaedff] flex items-start justify-between gap-2 text-xs"
+                  className="p-2.5 rounded-xl bg-[#f4f8ff] border border-[#dbe8fb] flex items-start justify-between gap-2 text-xs"
                 >
                   <div className="space-y-0.5 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-[#131b2e] truncate">{log.teacherName}</span>
-                      <span className="px-1.5 py-0.2 bg-[#dbe1ff] text-[#004ac6] text-[9px] font-bold rounded">
+                      <span className="font-bold text-[#081226] truncate">{log.teacherName}</span>
+                      <span className="px-1.5 py-0.2 bg-[#d6e6ff] text-[#0b5fff] text-[9px] font-bold rounded">
                         {log.status === 'P' ? 'Present' : log.status === 'OD' ? 'On Duty' : log.status === 'L' ? 'Leave' : log.status}
                       </span>
                       <span className="text-[9px] text-[#737686]">{log.date}</span>
@@ -852,7 +852,7 @@ export const TeachersRegisterView: React.FC = () => {
         <div className="space-y-3 sm:space-y-4">
           {/* Header Summary Ribbon */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
-            <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
               <span className="text-[11px] font-bold text-[#ba1a1a] uppercase tracking-wider">Pending Approvals</span>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-xl sm:text-2xl font-extrabold text-[#ba1a1a]">{pendingLeaves.length}</span>
@@ -860,7 +860,7 @@ export const TeachersRegisterView: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
               <span className="text-[11px] font-bold text-[#007d55] uppercase tracking-wider">Approved Leaves</span>
               <div className="mt-2 flex items-baseline justify-between">
                 <span className="text-xl sm:text-2xl font-extrabold text-[#007d55]">{approvedLeaves.length}</span>
@@ -868,23 +868,23 @@ export const TeachersRegisterView: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
-              <span className="text-[11px] font-bold text-[#004ac6] uppercase tracking-wider">Staff On Leave Today</span>
+            <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
+              <span className="text-[11px] font-bold text-[#0b5fff] uppercase tracking-wider">Staff On Leave Today</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-xl sm:text-2xl font-extrabold text-[#004ac6]">
+                <span className="text-xl sm:text-2xl font-extrabold text-[#0b5fff]">
                   {teachers.filter(t => t.status === 'On Leave').length}
                 </span>
                 <span className="text-[10px] text-[#737686]">Authorized</span>
               </div>
             </div>
 
-            <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+            <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
               <span className="text-[11px] font-bold text-[#737686] uppercase tracking-wider">Total Faculty</span>
               <div className="mt-2 flex items-baseline justify-between">
-                <span className="text-xl sm:text-2xl font-extrabold text-[#131b2e]">{teachers.length}</span>
+                <span className="text-xl sm:text-2xl font-extrabold text-[#081226]">{teachers.length}</span>
                 <button
                   onClick={() => handleOpenApplyLeave()}
-                  className="text-xs font-bold text-[#004ac6] hover:underline"
+                  className="text-xs font-bold text-[#0b5fff] hover:underline"
                 >
                   + Apply Leave
                 </button>
@@ -893,16 +893,16 @@ export const TeachersRegisterView: React.FC = () => {
           </div>
 
           {/* Action Bar */}
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold text-sm sm:text-base text-[#131b2e]">Teacher Leave Management & Sanctions</h3>
+              <h3 className="font-bold text-sm sm:text-base text-[#081226]">Teacher Leave Management & Sanctions</h3>
               <p className="text-xs text-[#737686]">
                 Sanctioned leaves automatically deduct from leave balances and update daily attendance logs.
               </p>
             </div>
             <button
               onClick={() => handleOpenApplyLeave()}
-              className="h-9 px-4 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              className="h-9 px-4 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
               type="button"
             >
               <Plus className="w-4 h-4" />
@@ -923,25 +923,25 @@ export const TeachersRegisterView: React.FC = () => {
                   <div key={app.id} className="bg-white p-3.5 rounded-2xl border border-amber-200 shadow-xs space-y-2.5">
                     <div className="flex items-start justify-between">
                       <div>
-                        <h4 className="font-bold text-sm text-[#131b2e]">{app.teacherName}</h4>
-                        <span className="text-xs text-[#004ac6] font-semibold">{app.teacherSubject}</span>
+                        <h4 className="font-bold text-sm text-[#081226]">{app.teacherName}</h4>
+                        <span className="text-xs text-[#0b5fff] font-semibold">{app.teacherSubject}</span>
                       </div>
                       <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
                         {app.leaveType}
                       </span>
                     </div>
 
-                    <div className="bg-[#faf8ff] p-2.5 rounded-xl space-y-1 text-xs text-[#434655]">
+                    <div className="bg-[#f4f8ff] p-2.5 rounded-xl space-y-1 text-xs text-[#434655]">
                       <div className="flex justify-between">
                         <span className="text-[#737686]">Dates:</span>
-                        <span className="font-semibold text-[#131b2e]">{app.fromDate} to {app.toDate} ({app.daysCount} days)</span>
+                        <span className="font-semibold text-[#081226]">{app.fromDate} to {app.toDate} ({app.daysCount} days)</span>
                       </div>
                       <div>
                         <span className="text-[#737686] block text-[10px] uppercase font-bold">Reason:</span>
-                        <p className="text-[#131b2e] italic mt-0.5">"{app.reason}"</p>
+                        <p className="text-[#081226] italic mt-0.5">"{app.reason}"</p>
                       </div>
                       {app.substituteTeacherName && (
-                        <div className="flex justify-between pt-1 border-t border-[#eaedff] text-[11px]">
+                        <div className="flex justify-between pt-1 border-t border-[#dbe8fb] text-[11px]">
                           <span className="text-[#737686]">Substitute:</span>
                           <span className="font-semibold text-[#007d55]">{app.substituteTeacherName}</span>
                         </div>
@@ -950,7 +950,7 @@ export const TeachersRegisterView: React.FC = () => {
 
                     {/* Action buttons (Admin / Principal Only) */}
                     {canManageFaculty && (
-                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#eaedff]">
+                      <div className="flex items-center justify-end gap-2 pt-1 border-t border-[#dbe8fb]">
                         <button
                           onClick={() => handleOpenReview(app, 'Rejected')}
                           className="h-8 px-3 rounded-xl bg-[#ffdad6] hover:bg-[#ffb4ab] text-[#ba1a1a] text-xs font-bold transition-all"
@@ -975,16 +975,16 @@ export const TeachersRegisterView: React.FC = () => {
           )}
 
           {/* ALL LEAVE APPLICATIONS REGISTER */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs overflow-hidden">
-            <div className="p-3.5 sm:p-4 border-b border-[#eaedff] flex items-center justify-between">
-              <h4 className="font-bold text-xs sm:text-sm text-[#131b2e]">All Leave Applications & Decision History</h4>
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs overflow-hidden">
+            <div className="p-3.5 sm:p-4 border-b border-[#dbe8fb] flex items-center justify-between">
+              <h4 className="font-bold text-xs sm:text-sm text-[#081226]">All Leave Applications & Decision History</h4>
               <span className="text-xs text-[#737686]">{leaveApplications.length} Recorded Requests</span>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] sm:text-[11px] font-bold text-[#737686] uppercase tracking-wider">
+                  <tr className="bg-[#edf4ff] border-b border-[#c8dcf8] text-[10px] sm:text-[11px] font-bold text-[#737686] uppercase tracking-wider">
                     <th className="py-3 px-3 sm:px-4">Applicant</th>
                     <th className="py-3 px-2">Leave Type</th>
                     <th className="py-3 px-2">Duration</th>
@@ -993,14 +993,14 @@ export const TeachersRegisterView: React.FC = () => {
                     <th className="py-3 px-3 sm:px-4 text-right">Principal Review</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eaedff]">
+                <tbody className="divide-y divide-[#dbe8fb]">
                   {leaveApplications.map(app => (
-                    <tr key={app.id} className="hover:bg-[#faf8ff] transition-colors">
+                    <tr key={app.id} className="hover:bg-[#f4f8ff] transition-colors">
                       <td className="py-3 px-3 sm:px-4">
-                        <span className="font-bold text-[#131b2e] block">{app.teacherName}</span>
+                        <span className="font-bold text-[#081226] block">{app.teacherName}</span>
                         <span className="text-[10px] text-[#737686]">{app.teacherSubject}</span>
                       </td>
-                      <td className="py-3 px-2 font-semibold text-[#004ac6]">{app.leaveType}</td>
+                      <td className="py-3 px-2 font-semibold text-[#0b5fff]">{app.leaveType}</td>
                       <td className="py-3 px-2 font-mono text-[11px]">
                         {app.fromDate} ({app.daysCount}d)
                       </td>
@@ -1040,9 +1040,9 @@ export const TeachersRegisterView: React.FC = () => {
           </div>
 
           {/* FACULTY LEAVE BALANCES MATRIX */}
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs space-y-3">
+          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] flex items-center gap-1.5">
+              <h4 className="font-bold text-xs sm:text-sm text-[#081226] flex items-center gap-1.5">
                 <Calendar className="w-4 h-4 text-[#007d55]" />
                 <span>Annual Leave Balance Matrix (CL / SL / EL)</span>
               </h4>
@@ -1051,25 +1051,25 @@ export const TeachersRegisterView: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               {teachers.map(t => (
-                <div key={t.id} className="p-3 bg-[#f2f3ff] rounded-2xl border border-[#dae2fd] space-y-2">
+                <div key={t.id} className="p-3 bg-[#edf4ff] rounded-2xl border border-[#c8dcf8] space-y-2">
                   <div className="flex items-center gap-2">
                     <img src={t.avatarUrl} alt={t.name} className="w-7 h-7 rounded-xl object-cover" />
                     <div className="min-w-0">
-                      <span className="font-bold text-xs text-[#131b2e] block truncate">{t.name}</span>
+                      <span className="font-bold text-xs text-[#081226] block truncate">{t.name}</span>
                       <span className="text-[10px] text-[#737686] truncate block">{t.designation}</span>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-3 gap-1 text-center font-mono">
-                    <div className="bg-white p-1.5 rounded-xl border border-[#dae2fd]">
+                    <div className="bg-white p-1.5 rounded-xl border border-[#c8dcf8]">
                       <span className="text-[9px] text-[#737686] block">CL</span>
-                      <span className="text-xs font-bold text-[#004ac6]">{t.leaveBalance?.cl ?? 8}</span>
+                      <span className="text-xs font-bold text-[#0b5fff]">{t.leaveBalance?.cl ?? 8}</span>
                     </div>
-                    <div className="bg-white p-1.5 rounded-xl border border-[#dae2fd]">
+                    <div className="bg-white p-1.5 rounded-xl border border-[#c8dcf8]">
                       <span className="text-[9px] text-[#737686] block">SL</span>
                       <span className="text-xs font-bold text-[#007d55]">{t.leaveBalance?.sl ?? 6}</span>
                     </div>
-                    <div className="bg-white p-1.5 rounded-xl border border-[#dae2fd]">
+                    <div className="bg-white p-1.5 rounded-xl border border-[#c8dcf8]">
                       <span className="text-[9px] text-[#737686] block">EL</span>
                       <span className="text-xs font-bold text-[#434655]">{t.leaveBalance?.el ?? 10}</span>
                     </div>
@@ -1084,13 +1084,13 @@ export const TeachersRegisterView: React.FC = () => {
       {/* TAB 4: ATTENDANCE-BASED SALARY & PAYROLL LEDGER */}
       {activeTab === 'payroll' && (
         <div className="space-y-3 sm:space-y-4">
-          <div className="bg-[#f2f3ff] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dae2fd] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+          <div className="bg-[#edf4ff] p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#c8dcf8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-[#004ac6] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-10 h-10 rounded-2xl bg-[#0b5fff] text-white flex items-center justify-center shrink-0 shadow-xs">
                 <Wallet className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-xs sm:text-sm text-[#131b2e]">Automated Attendance-Based Faculty Payroll</h3>
+                <h3 className="font-bold text-xs sm:text-sm text-[#081226]">Automated Attendance-Based Faculty Payroll</h3>
                 <p className="text-[10px] sm:text-xs text-[#737686]">
                   Calculated automatically based on working days, biometric punches, approved leaves, and loss-of-pay (LOP).
                 </p>
@@ -1106,7 +1106,7 @@ export const TeachersRegisterView: React.FC = () => {
                   defaultRecipientType: 'principal',
                 })
               }
-              className="h-9 px-3.5 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
+              className="h-9 px-3.5 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
               type="button"
             >
               <FileSpreadsheet className="w-4 h-4" />
@@ -1115,11 +1115,11 @@ export const TeachersRegisterView: React.FC = () => {
           </div>
 
           {/* Payroll Matrix Table */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] overflow-hidden">
+          <div className="bg-white rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[10px] sm:text-[11px] font-bold text-[#737686] uppercase tracking-wider">
+                  <tr className="bg-[#edf4ff] border-b border-[#c8dcf8] text-[10px] sm:text-[11px] font-bold text-[#737686] uppercase tracking-wider">
                     <th className="py-3 px-3 sm:px-4">Faculty Member</th>
                     <th className="py-3 px-2 text-right">Base Salary</th>
                     <th className="py-3 px-2 text-center">Attendance Log (P / OD / L)</th>
@@ -1129,27 +1129,27 @@ export const TeachersRegisterView: React.FC = () => {
                     <th className="py-3 px-3 sm:px-4 text-right">Payslip</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eaedff]">
+                <tbody className="divide-y divide-[#dbe8fb]">
                   {teachers.map(teacher => {
                     const slip = calculateFacultySalary(teacher);
                     return (
-                      <tr key={teacher.id} className="hover:bg-[#faf8ff] transition-colors">
-                        <td className="py-3 px-3 sm:px-4 font-bold text-[#131b2e]">
+                      <tr key={teacher.id} className="hover:bg-[#f4f8ff] transition-colors">
+                        <td className="py-3 px-3 sm:px-4 font-bold text-[#081226]">
                           <span className="block">{teacher.name}</span>
                           <span className="text-[10px] text-[#737686] font-normal">{teacher.subject} • {teacher.designation}</span>
                         </td>
-                        <td className="py-3 px-2 text-right font-mono font-bold text-[#131b2e]">
+                        <td className="py-3 px-2 text-right font-mono font-bold text-[#081226]">
                           {institution.currencySymbol}{slip.baseMonthlySalary.toLocaleString()}
                         </td>
                         <td className="py-3 px-2 text-center font-mono text-[11px]">
                           <span className="text-[#007d55] font-bold">{slip.presentDays}P</span> /{' '}
-                          <span className="text-[#004ac6] font-bold">{slip.onDutyDays}OD</span> /{' '}
+                          <span className="text-[#0b5fff] font-bold">{slip.onDutyDays}OD</span> /{' '}
                           <span className="text-[#ba1a1a] font-bold">{slip.unpaidAbsences}LOP</span>
                         </td>
                         <td className="py-3 px-2 text-right font-mono text-[#ba1a1a]">
                           {slip.lopDeduction > 0 ? `-${institution.currencySymbol}${slip.lopDeduction.toLocaleString()}` : '₹0'}
                         </td>
-                        <td className="py-3 px-2 text-right font-mono text-[#004ac6]">
+                        <td className="py-3 px-2 text-right font-mono text-[#0b5fff]">
                           {slip.dutyAllowance > 0 ? `+${institution.currencySymbol}${slip.dutyAllowance.toLocaleString()}` : '₹0'}
                         </td>
                         <td className="py-3 px-2 text-right font-mono font-extrabold text-[#007d55] text-sm">
@@ -1158,7 +1158,7 @@ export const TeachersRegisterView: React.FC = () => {
                         <td className="py-3 px-3 sm:px-4 text-right">
                           <button
                             onClick={() => setSelectedFacultyForSlip(slip)}
-                            className="h-8 px-3 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl font-bold text-xs active:scale-95 transition-all"
+                            className="h-8 px-3 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl font-bold text-xs active:scale-95 transition-all"
                             type="button"
                           >
                             View Slip
@@ -1178,10 +1178,10 @@ export const TeachersRegisterView: React.FC = () => {
       {isApplyLeaveModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-4 sm:p-5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-4 sm:p-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
                   <FileText className="w-5 h-5 text-white" />
@@ -1206,7 +1206,7 @@ export const TeachersRegisterView: React.FC = () => {
                 <select
                   value={leaveApplicantId}
                   onChange={e => setLeaveApplicantId(e.target.value)}
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8]"
                 >
                   {teachers.map(t => (
                     <option key={t.id} value={t.id}>
@@ -1221,7 +1221,7 @@ export const TeachersRegisterView: React.FC = () => {
                 <select
                   value={selectedLeaveType}
                   onChange={e => setSelectedLeaveType(e.target.value as TeacherLeaveType)}
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd]"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8]"
                 >
                   <option value="Casual Leave (CL)">Casual Leave (CL)</option>
                   <option value="Sick Leave (SL)">Sick Leave (SL)</option>
@@ -1239,7 +1239,7 @@ export const TeachersRegisterView: React.FC = () => {
                     required
                     value={leaveFromDate}
                     onChange={e => setLeaveFromDate(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
                 <div className="space-y-1">
@@ -1249,7 +1249,7 @@ export const TeachersRegisterView: React.FC = () => {
                     required
                     value={leaveToDate}
                     onChange={e => setLeaveToDate(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
               </div>
@@ -1262,7 +1262,7 @@ export const TeachersRegisterView: React.FC = () => {
                   value={leaveReason}
                   onChange={e => setLeaveReason(e.target.value)}
                   placeholder="e.g. Attending sister's wedding / Urgent medical consultation"
-                  className="w-full p-2.5 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                  className="w-full p-2.5 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                 />
               </div>
 
@@ -1273,7 +1273,7 @@ export const TeachersRegisterView: React.FC = () => {
                   value={leaveSubstitute}
                   onChange={e => setLeaveSubstitute(e.target.value)}
                   placeholder="e.g. Ms. Preeti Sharma (Assigned substitution periods)"
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                 />
               </div>
 
@@ -1287,7 +1287,7 @@ export const TeachersRegisterView: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 bg-[#004ac6] hover:bg-[#2563eb] text-white text-xs font-bold rounded-xl shadow-xs active:scale-95"
+                  className="h-10 px-5 bg-[#0b5fff] hover:bg-[#2563eb] text-white text-xs font-bold rounded-xl shadow-xs active:scale-95"
                 >
                   Submit for Approval
                 </button>
@@ -1301,7 +1301,7 @@ export const TeachersRegisterView: React.FC = () => {
       {isReviewModalOpen && reviewingApp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
             <div className={`p-4 sm:p-5 text-white flex items-center justify-between ${
@@ -1319,9 +1319,9 @@ export const TeachersRegisterView: React.FC = () => {
             </div>
 
             <form onSubmit={handleConfirmReview} className="p-4 sm:p-5 space-y-3 text-xs">
-              <div className="p-3 bg-[#f2f3ff] rounded-xl space-y-1">
-                <div className="font-bold text-[#131b2e] text-sm">{reviewingApp.teacherName}</div>
-                <div className="text-[#004ac6]">{reviewingApp.leaveType} • {reviewingApp.fromDate} to {reviewingApp.toDate}</div>
+              <div className="p-3 bg-[#edf4ff] rounded-xl space-y-1">
+                <div className="font-bold text-[#081226] text-sm">{reviewingApp.teacherName}</div>
+                <div className="text-[#0b5fff]">{reviewingApp.leaveType} • {reviewingApp.fromDate} to {reviewingApp.toDate}</div>
                 <p className="text-[#737686] italic">"{reviewingApp.reason}"</p>
               </div>
 
@@ -1332,7 +1332,7 @@ export const TeachersRegisterView: React.FC = () => {
                   rows={3}
                   value={reviewRemarks}
                   onChange={e => setReviewRemarks(e.target.value)}
-                  className="w-full p-2.5 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                  className="w-full p-2.5 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                 />
               </div>
 
@@ -1362,10 +1362,10 @@ export const TeachersRegisterView: React.FC = () => {
       {isAuthModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
-            <div className="bg-[#004ac6] text-white p-4 flex items-center justify-between">
+            <div className="bg-[#0b5fff] text-white p-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-[#6ffbbe]" />
                 <h3 className="font-bold text-sm sm:text-base">
@@ -1382,9 +1382,9 @@ export const TeachersRegisterView: React.FC = () => {
             </div>
 
             <form onSubmit={confirmAttendanceChange} className="p-4 space-y-3 text-xs">
-              <div className="p-3 bg-[#f2f3ff] rounded-xl space-y-1">
+              <div className="p-3 bg-[#edf4ff] rounded-xl space-y-1">
                 <span className="text-[10px] font-bold text-[#737686] uppercase">Selected Action:</span>
-                <p className="font-bold text-[#131b2e] text-xs">
+                <p className="font-bold text-[#081226] text-xs">
                   Change Status to <span className="text-[#007d55] font-mono font-bold">[{pendingStatusChange}]</span>
                 </p>
               </div>
@@ -1399,7 +1399,7 @@ export const TeachersRegisterView: React.FC = () => {
                   value={authNote}
                   onChange={e => setAuthNote(e.target.value)}
                   placeholder="e.g. Sanctioned by Principal for external university board evaluation"
-                  className="w-full p-2.5 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                  className="w-full p-2.5 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
                 />
               </div>
 
@@ -1414,7 +1414,7 @@ export const TeachersRegisterView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAuthModalOpen(false)}
-                  className="h-9 px-3 bg-white border border-[#dae2fd] rounded-xl text-xs font-bold text-[#434655]"
+                  className="h-9 px-3 bg-white border border-[#c8dcf8] rounded-xl text-xs font-bold text-[#434655]"
                 >
                   Cancel
                 </button>

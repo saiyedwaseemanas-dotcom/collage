@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { NoticeItem, BroadcastGroup, Student } from '../types';
+import { toClassId } from '../utils/permissions';
 import {
   BellRing,
   Plus,
@@ -69,7 +70,20 @@ export const NoticeBoardView: React.FC = () => {
     institution,
     showToast,
     activeAcademicYear,
+    permissions,
+    hasAdminAccess,
+    userRole,
+    assignedClassIds,
   } = useApp();
+
+  const visibleClasses = useMemo(() => {
+    if (userRole === 'Teacher / Faculty' && assignedClassIds.length > 0) {
+      return classes.filter(
+        c => assignedClassIds.includes(c.id) || assignedClassIds.includes(toClassId(c.name))
+      );
+    }
+    return classes;
+  }, [classes, userRole, assignedClassIds]);
 
   // Navigation tab within Notice Board
   const [activeTab, setActiveTab] = useState<'notices' | 'groups' | 'dispatcher'>('notices');
@@ -405,8 +419,8 @@ export const NoticeBoardView: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="text-lg sm:text-2xl font-bold text-[#131b2e]">Notice Board & Broadcast Groups</h1>
-            <span className="px-2.5 py-0.5 bg-[#dbe1ff] text-[#00174b] font-bold text-[10px] sm:text-xs rounded-full">
+            <h1 className="text-lg sm:text-2xl font-bold text-[#081226]">Notice Board & Broadcast Groups</h1>
+            <span className="px-2.5 py-0.5 bg-[#d6e6ff] text-[#00174b] font-bold text-[10px] sm:text-xs rounded-full">
               Class-Wise & Groups
             </span>
           </div>
@@ -415,47 +429,51 @@ export const NoticeBoardView: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={handleOpenAddGroup}
-            className="flex-1 sm:flex-initial h-10 px-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
-            title="Create a new broadcast group (Class, Transport, Activity, etc.)"
-          >
-            <FolderPlus className="w-4 h-4 text-purple-200" />
-            <span>+ Add Group</span>
-          </button>
+        {permissions.canManageNotices && (
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {hasAdminAccess && (
+              <button
+                type="button"
+                onClick={handleOpenAddGroup}
+                className="flex-1 sm:flex-initial h-10 px-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                title="Create a new broadcast group (Class, Transport, Activity, etc.)"
+              >
+                <FolderPlus className="w-4 h-4 text-purple-200" />
+                <span>+ Add Group</span>
+              </button>
+            )}
 
-          <button
-            type="button"
-            onClick={() => handleOpenClassBroadcast()}
-            className="flex-1 sm:flex-initial h-10 px-3.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
-            title="Send WhatsApp + SMS + Push to students & parents of a specific class in 1-click"
-          >
-            <Zap className="w-4 h-4 text-amber-200" />
-            <span>⚡ Class Message</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => handleOpenClassBroadcast()}
+              className="flex-1 sm:flex-initial h-10 px-3.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              title="Send WhatsApp + SMS + Push to students & parents of a specific class in 1-click"
+            >
+              <Zap className="w-4 h-4 text-amber-200" />
+              <span>⚡ Class Message</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setIsAddNoticeModalOpen(true)}
-            className="flex-1 sm:flex-initial h-10 px-3.5 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Publish Notice</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setIsAddNoticeModalOpen(true)}
+              className="flex-1 sm:flex-initial h-10 px-3.5 bg-gradient-to-r from-[#0b5fff] to-[#081b44] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ Publish Notice</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Main View Mode Selector Tabs */}
-      <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-[#eaedff] shadow-xs">
+      <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-[#dbe8fb] shadow-xs">
         <button
           type="button"
           onClick={() => setActiveTab('notices')}
           className={`flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all ${
             activeTab === 'notices'
-              ? 'bg-[#004ac6] text-white shadow-xs'
-              : 'text-[#434655] hover:bg-[#f2f3ff]'
+              ? 'bg-[#0b5fff] text-white shadow-xs'
+              : 'text-[#434655] hover:bg-[#edf4ff]'
           }`}
         >
           <BellRing className="w-4 h-4" />
@@ -493,7 +511,7 @@ export const NoticeBoardView: React.FC = () => {
       {activeTab === 'notices' && (
         <div className="space-y-3 sm:space-y-4">
           {/* Quick Filter Strip */}
-          <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
             {/* Search */}
             <div className="relative w-full sm:w-72">
               <Search className="w-4 h-4 text-[#737686] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -502,7 +520,7 @@ export const NoticeBoardView: React.FC = () => {
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search circulars, groups, keywords..."
-                className="w-full h-9 pl-9 pr-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-9 pl-9 pr-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
 
@@ -511,17 +529,19 @@ export const NoticeBoardView: React.FC = () => {
               <select
                 value={selectedClassFilter}
                 onChange={e => setSelectedClassFilter(e.target.value)}
-                className="h-9 px-3 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#004ac6] border border-[#dae2fd] outline-none"
+                className="h-9 px-3 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#0b5fff] border border-[#c8dcf8] outline-none"
               >
-                <option value="ALL">All Classes & Audiences</option>
-                {classes.map(c => (
+                <option value="ALL">
+                  {userRole === 'Teacher / Faculty' ? 'My Assigned Classes' : 'All Classes & Audiences'}
+                </option>
+                {visibleClasses.map(c => (
                   <option key={c.id} value={c.name}>
                     {c.name}
                   </option>
                 ))}
               </select>
 
-              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar bg-[#f2f3ff] p-1 rounded-xl border border-[#dae2fd]">
+              <div className="flex items-center gap-1 overflow-x-auto no-scrollbar bg-[#edf4ff] p-1 rounded-xl border border-[#c8dcf8]">
                 {['All', 'Urgent', 'Fees', 'Holiday', 'Exams', 'PTM', 'General'].map(cat => (
                   <button
                     key={cat}
@@ -529,8 +549,8 @@ export const NoticeBoardView: React.FC = () => {
                     onClick={() => setSelectedCategory(cat)}
                     className={`px-3 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all ${
                       selectedCategory === cat
-                        ? 'bg-white text-[#004ac6] shadow-xs'
-                        : 'text-[#434655] hover:text-[#131b2e]'
+                        ? 'bg-white text-[#0b5fff] shadow-xs'
+                        : 'text-[#434655] hover:text-[#081226]'
                     }`}
                   >
                     {cat}
@@ -542,19 +562,21 @@ export const NoticeBoardView: React.FC = () => {
 
           {/* Notices Feed */}
           {filteredNotices.length === 0 ? (
-            <div className="bg-white rounded-3xl p-10 text-center border border-[#eaedff] space-y-3">
-              <div className="w-12 h-12 rounded-full bg-[#f2f3ff] text-[#737686] flex items-center justify-center mx-auto">
+            <div className="bg-white rounded-3xl p-10 text-center border border-[#dbe8fb] space-y-3">
+              <div className="w-12 h-12 rounded-full bg-[#edf4ff] text-[#737686] flex items-center justify-center mx-auto">
                 <BellRing className="w-6 h-6" />
               </div>
-              <h3 className="font-bold text-sm text-[#131b2e]">No Circulars Found</h3>
+              <h3 className="font-bold text-sm text-[#081226]">No Circulars Found</h3>
               <p className="text-xs text-[#737686]">No notices match your current search and filter settings.</p>
-              <button
-                type="button"
-                onClick={() => setIsAddNoticeModalOpen(true)}
-                className="px-4 py-2 bg-[#004ac6] text-white text-xs font-bold rounded-xl"
-              >
-                + Publish First Notice
-              </button>
+              {permissions.canManageNotices && (
+                <button
+                  type="button"
+                  onClick={() => setIsAddNoticeModalOpen(true)}
+                  className="px-4 py-2 bg-[#0b5fff] text-white text-xs font-bold rounded-xl"
+                >
+                  + Publish First Notice
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
@@ -566,7 +588,7 @@ export const NoticeBoardView: React.FC = () => {
                   <div
                     key={notice.id}
                     className={`bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border shadow-xs flex flex-col justify-between space-y-3 transition-all ${
-                      notice.isPinned ? 'border-[#004ac6]/40 bg-[#f9faff]' : 'border-[#eaedff]'
+                      notice.isPinned ? 'border-[#0b5fff]/40 bg-[#f9faff]' : 'border-[#dbe8fb]'
                     }`}
                   >
                     <div className="space-y-2">
@@ -579,10 +601,10 @@ export const NoticeBoardView: React.FC = () => {
                                 : notice.category === 'Urgent'
                                 ? 'bg-[#ffdad6] text-[#ba1a1a]'
                                 : notice.category === 'Exams'
-                                ? 'bg-[#dbe1ff] text-[#00174b]'
+                                ? 'bg-[#d6e6ff] text-[#00174b]'
                                 : notice.category === 'Holiday'
                                 ? 'bg-[#bdffdb] text-[#002113]'
-                                : 'bg-[#eaedff] text-[#131b2e]'
+                                : 'bg-[#dbe8fb] text-[#081226]'
                             }`}
                           >
                             {notice.category}
@@ -602,7 +624,7 @@ export const NoticeBoardView: React.FC = () => {
                           )}
 
                           {notice.isPinned && (
-                            <span className="flex items-center gap-1 text-[10px] font-bold text-[#004ac6]">
+                            <span className="flex items-center gap-1 text-[10px] font-bold text-[#0b5fff]">
                               <Pin className="w-3 h-3 rotate-45" />
                               Pinned
                             </span>
@@ -622,7 +644,7 @@ export const NoticeBoardView: React.FC = () => {
                         </span>
                       </div>
 
-                      <h3 className="font-bold text-sm sm:text-base text-[#131b2e] leading-snug">
+                      <h3 className="font-bold text-sm sm:text-base text-[#081226] leading-snug">
                         {notice.title}
                       </h3>
 
@@ -631,9 +653,9 @@ export const NoticeBoardView: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="pt-3 border-t border-[#eaedff] flex items-center justify-between gap-2 flex-wrap text-xs">
+                    <div className="pt-3 border-t border-[#dbe8fb] flex items-center justify-between gap-2 flex-wrap text-xs">
                       <div className="text-[11px] text-[#737686]">
-                        <span className="font-bold text-[#131b2e]">Target: </span>
+                        <span className="font-bold text-[#081226]">Target: </span>
                         <span>{notice.targetAudience}</span>
                         {notice.broadcastSent && (
                           <span className="ml-2 text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded-md">
@@ -642,25 +664,29 @@ export const NoticeBoardView: React.FC = () => {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-1.5 ml-auto">
-                        <button
-                          type="button"
-                          onClick={() => handleOpenBroadcastModal(notice)}
-                          className="h-8 px-3 rounded-xl bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white font-bold text-xs flex items-center gap-1.5 active:scale-95 shadow-xs"
-                          title="Broadcast this circular via WhatsApp & SMS"
-                        >
-                          <Send className="w-3 h-3" />
-                          <span>Broadcast</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteNotice(notice.id)}
-                          className="w-8 h-8 rounded-xl bg-[#ffdad6]/50 text-[#ba1a1a] hover:bg-[#ffdad6] flex items-center justify-center active:scale-95"
-                          title="Delete notice"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                      {permissions.canManageNotices && (
+                        <div className="flex items-center gap-1.5 ml-auto">
+                          <button
+                            type="button"
+                            onClick={() => handleOpenBroadcastModal(notice)}
+                            className="h-8 px-3 rounded-xl bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white font-bold text-xs flex items-center gap-1.5 active:scale-95 shadow-xs"
+                            title="Broadcast this circular via WhatsApp & SMS"
+                          >
+                            <Send className="w-3 h-3" />
+                            <span>Broadcast</span>
+                          </button>
+                          {hasAdminAccess && (
+                            <button
+                              type="button"
+                              onClick={() => deleteNotice(notice.id)}
+                              className="w-8 h-8 rounded-xl bg-[#ffdad6]/50 text-[#ba1a1a] hover:bg-[#ffdad6] flex items-center justify-center active:scale-95"
+                              title="Delete notice"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
@@ -692,18 +718,20 @@ export const NoticeBoardView: React.FC = () => {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleOpenAddGroup}
-              className="w-full sm:w-auto h-10 px-5 bg-white text-purple-900 hover:bg-purple-50 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all shrink-0"
-            >
-              <FolderPlus className="w-4 h-4 text-purple-700" />
-              <span>+ Create New Broadcast Group</span>
-            </button>
+            {hasAdminAccess && (
+              <button
+                type="button"
+                onClick={handleOpenAddGroup}
+                className="w-full sm:w-auto h-10 px-5 bg-white text-purple-900 hover:bg-purple-50 rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-all shrink-0"
+              >
+                <FolderPlus className="w-4 h-4 text-purple-700" />
+                <span>+ Create New Broadcast Group</span>
+              </button>
+            )}
           </div>
 
           {/* Group Category Filter Strip */}
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-white p-2 rounded-2xl border border-[#eaedff]">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar bg-white p-2 rounded-2xl border border-[#dbe8fb]">
             <span className="text-xs font-bold text-[#737686] px-2">Filter Group:</span>
             {['All', ...GROUP_CATEGORIES].map(cat => (
               <button
@@ -713,7 +741,7 @@ export const NoticeBoardView: React.FC = () => {
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                   selectedGroupCategoryFilter === cat
                     ? 'bg-purple-600 text-white shadow-xs'
-                    : 'bg-[#f2f3ff] text-[#434655] hover:bg-[#eaedff]'
+                    : 'bg-[#edf4ff] text-[#434655] hover:bg-[#dbe8fb]'
                 }`}
               >
                 {cat}
@@ -730,7 +758,7 @@ export const NoticeBoardView: React.FC = () => {
               return (
                 <div
                   key={group.id}
-                  className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-[#eaedff] shadow-xs flex flex-col justify-between space-y-3.5 hover:shadow-md transition-all"
+                  className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-[#dbe8fb] shadow-xs flex flex-col justify-between space-y-3.5 hover:shadow-md transition-all"
                 >
                   <div className="space-y-2.5">
                     {/* Top Badges */}
@@ -750,7 +778,7 @@ export const NoticeBoardView: React.FC = () => {
 
                     {/* Title & Description */}
                     <div>
-                      <h4 className="font-bold text-sm sm:text-base text-[#131b2e] leading-snug">
+                      <h4 className="font-bold text-sm sm:text-base text-[#081226] leading-snug">
                         {group.name}
                       </h4>
                       {group.description && (
@@ -761,7 +789,7 @@ export const NoticeBoardView: React.FC = () => {
                     </div>
 
                     {/* Member Avatars Stack */}
-                    <div className="bg-[#f8f9ff] p-2.5 rounded-xl border border-[#eaedff] flex items-center justify-between">
+                    <div className="bg-[#f8f9ff] p-2.5 rounded-xl border border-[#dbe8fb] flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
                         <div className="flex -space-x-2 overflow-hidden">
                           {memberStudents.slice(0, 4).map(s => (
@@ -773,7 +801,7 @@ export const NoticeBoardView: React.FC = () => {
                             />
                           ))}
                         </div>
-                        <span className="text-xs font-bold text-[#131b2e] ml-1">
+                        <span className="text-xs font-bold text-[#081226] ml-1">
                           {memberStudents.length} Students & Parents
                         </span>
                       </div>
@@ -790,14 +818,14 @@ export const NoticeBoardView: React.FC = () => {
 
                     {/* Expandable Member List */}
                     {isExpanded && (
-                      <div className="bg-[#f2f3ff] p-2.5 rounded-xl border border-[#dae2fd] space-y-1.5 max-h-48 overflow-y-auto">
+                      <div className="bg-[#edf4ff] p-2.5 rounded-xl border border-[#c8dcf8] space-y-1.5 max-h-48 overflow-y-auto">
                         <span className="text-[10px] font-bold uppercase text-[#737686] block">Group Members Roster:</span>
                         {memberStudents.map(s => (
                           <div key={s.id} className="bg-white p-2 rounded-lg flex items-center justify-between text-xs">
                             <div className="flex items-center gap-2 min-w-0">
                               <img src={s.avatarUrl} alt={s.name} className="w-6 h-6 rounded-full object-cover shrink-0" />
                               <div className="min-w-0">
-                                <span className="font-bold text-[#131b2e] truncate block text-[11px]">{s.name}</span>
+                                <span className="font-bold text-[#081226] truncate block text-[11px]">{s.name}</span>
                                 <span className="text-[10px] text-[#737686] truncate block">{s.parentRelation}: {s.parentName}</span>
                               </div>
                             </div>
@@ -817,47 +845,53 @@ export const NoticeBoardView: React.FC = () => {
                   </div>
 
                   {/* Actions Toolbar */}
-                  <div className="pt-2 border-t border-[#eaedff] flex items-center justify-between gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleOpenGroupBroadcast(group)}
-                      className="flex-1 h-8 px-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
-                    >
-                      <Send className="w-3 h-3" />
-                      <span>Send to Group</span>
-                    </button>
+                  {permissions.canManageNotices && (
+                    <div className="pt-2 border-t border-[#dbe8fb] flex items-center justify-between gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenGroupBroadcast(group)}
+                        className="flex-1 h-8 px-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:opacity-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                      >
+                        <Send className="w-3 h-3" />
+                        <span>Send to Group</span>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleStartOneByOneDispatch(group.name, memberStudents)}
-                      className="h-8 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px] rounded-xl flex items-center gap-1 active:scale-95"
-                      title="Step-by-step 1-by-1 WhatsApp verification"
-                    >
-                      <span>1-by-1</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => handleStartOneByOneDispatch(group.name, memberStudents)}
+                        className="h-8 px-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px] rounded-xl flex items-center gap-1 active:scale-95"
+                        title="Step-by-step 1-by-1 WhatsApp verification"
+                      >
+                        <span>1-by-1</span>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditGroup(group)}
-                      className="w-8 h-8 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] rounded-xl flex items-center justify-center active:scale-95"
-                      title="Edit group"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                    </button>
+                      {hasAdminAccess && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => handleOpenEditGroup(group)}
+                            className="w-8 h-8 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#434655] rounded-xl flex items-center justify-center active:scale-95"
+                            title="Edit group"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
 
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (confirm(`Delete broadcast group "${group.name}"?`)) {
-                          deleteBroadcastGroup(group.id);
-                        }
-                      }}
-                      className="w-8 h-8 bg-[#ffdad6]/50 hover:bg-[#ffdad6] text-[#ba1a1a] rounded-xl flex items-center justify-center active:scale-95"
-                      title="Delete group"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm(`Delete broadcast group "${group.name}"?`)) {
+                                deleteBroadcastGroup(group.id);
+                              }
+                            }}
+                            className="w-8 h-8 bg-[#ffdad6]/50 hover:bg-[#ffdad6] text-[#ba1a1a] rounded-xl flex items-center justify-center active:scale-95"
+                            title="Delete group"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -869,9 +903,9 @@ export const NoticeBoardView: React.FC = () => {
       {activeTab === 'dispatcher' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Left Column: Quick Class Selection */}
-          <div className="lg:col-span-1 space-y-3 bg-white p-4 sm:p-5 rounded-3xl border border-[#eaedff] shadow-xs">
-            <h3 className="font-bold text-sm text-[#131b2e] flex items-center gap-2">
-              <GraduationCap className="w-4 h-4 text-[#004ac6]" />
+          <div className="lg:col-span-1 space-y-3 bg-white p-4 sm:p-5 rounded-3xl border border-[#dbe8fb] shadow-xs">
+            <h3 className="font-bold text-sm text-[#081226] flex items-center gap-2">
+              <GraduationCap className="w-4 h-4 text-[#0b5fff]" />
               <span>Class-Wise Quick Dispatch</span>
             </h3>
             <p className="text-xs text-[#737686]">
@@ -879,37 +913,39 @@ export const NoticeBoardView: React.FC = () => {
             </p>
 
             <div className="space-y-2">
-              {classes.map(c => {
+              {visibleClasses.map(c => {
                 const classStudents = students.filter(s => s.classSec === c.name || s.gradeLevel === c.name);
                 return (
                   <div
                     key={c.id}
-                    className="p-3 bg-[#f8f9ff] hover:bg-[#eef2ff] rounded-2xl border border-[#eaedff] flex items-center justify-between transition-all"
+                    className="p-3 bg-[#f8f9ff] hover:bg-[#eef2ff] rounded-2xl border border-[#dbe8fb] flex items-center justify-between transition-all"
                   >
                     <div>
-                      <h4 className="font-bold text-xs text-[#131b2e]">{c.name}</h4>
+                      <h4 className="font-bold text-xs text-[#081226]">{c.name}</h4>
                       <p className="text-[10px] text-[#737686]">
                         {classStudents.length} Students • {c.category}
                       </p>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleStartOneByOneDispatch(c.name, classStudents)}
-                        className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[10px] rounded-lg"
-                        title="Step-by-step 1-by-1 delivery"
-                      >
-                        1-by-1
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenClassBroadcast(c.name)}
-                        className="px-2.5 py-1.5 bg-[#004ac6] hover:bg-[#003899] text-white font-bold text-[10px] rounded-lg shadow-xs"
-                      >
-                        ⚡ Broadcast
-                      </button>
-                    </div>
+                    {permissions.canManageNotices && (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleStartOneByOneDispatch(c.name, classStudents)}
+                          className="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[10px] rounded-lg"
+                          title="Step-by-step 1-by-1 delivery"
+                        >
+                          1-by-1
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenClassBroadcast(c.name)}
+                          className="px-2.5 py-1.5 bg-[#0b5fff] hover:bg-[#003899] text-white font-bold text-[10px] rounded-lg shadow-xs"
+                        >
+                          ⚡ Broadcast
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -917,20 +953,22 @@ export const NoticeBoardView: React.FC = () => {
           </div>
 
           {/* Right Column: Custom Groups Quick Dispatch */}
-          <div className="lg:col-span-2 space-y-3 bg-white p-4 sm:p-5 rounded-3xl border border-[#eaedff] shadow-xs">
+          <div className="lg:col-span-2 space-y-3 bg-white p-4 sm:p-5 rounded-3xl border border-[#dbe8fb] shadow-xs">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm text-[#131b2e] flex items-center gap-2">
+              <h3 className="font-bold text-sm text-[#081226] flex items-center gap-2">
                 <Users className="w-4 h-4 text-purple-600" />
                 <span>Custom Group Broadcast Queues</span>
               </h3>
-              <button
-                type="button"
-                onClick={handleOpenAddGroup}
-                className="text-xs font-bold text-purple-700 hover:underline flex items-center gap-1"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>New Group</span>
-              </button>
+              {hasAdminAccess && (
+                <button
+                  type="button"
+                  onClick={handleOpenAddGroup}
+                  className="text-xs font-bold text-purple-700 hover:underline flex items-center gap-1"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>New Group</span>
+                </button>
+              )}
             </div>
             <p className="text-xs text-[#737686]">
               Special interest batches, bus routes, olympiad cohorts, and executive committees.
@@ -953,29 +991,31 @@ export const NoticeBoardView: React.FC = () => {
                           {grpStudents.length} Members
                         </span>
                       </div>
-                      <h4 className="font-bold text-xs text-[#131b2e] mt-1">{grp.name}</h4>
+                      <h4 className="font-bold text-xs text-[#081226] mt-1">{grp.name}</h4>
                       {grp.description && (
                         <p className="text-[11px] text-[#737686] line-clamp-1 mt-0.5">{grp.description}</p>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 pt-1 border-t border-purple-100">
-                      <button
-                        type="button"
-                        onClick={() => handleStartOneByOneDispatch(grp.name, grpStudents)}
-                        className="flex-1 py-1.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px] rounded-xl flex items-center justify-center gap-1"
-                      >
-                        <span>1-by-1 Messenger</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleOpenGroupBroadcast(grp)}
-                        className="flex-1 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] rounded-xl flex items-center justify-center gap-1 shadow-xs"
-                      >
-                        <Send className="w-3 h-3" />
-                        <span>Instant Push</span>
-                      </button>
-                    </div>
+                    {permissions.canManageNotices && (
+                      <div className="flex items-center gap-2 pt-1 border-t border-purple-100">
+                        <button
+                          type="button"
+                          onClick={() => handleStartOneByOneDispatch(grp.name, grpStudents)}
+                          className="flex-1 py-1.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold text-[11px] rounded-xl flex items-center justify-center gap-1"
+                        >
+                          <span>1-by-1 Messenger</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenGroupBroadcast(grp)}
+                          className="flex-1 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-[11px] rounded-xl flex items-center justify-center gap-1 shadow-xs"
+                        >
+                          <Send className="w-3 h-3" />
+                          <span>Instant Push</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -988,7 +1028,7 @@ export const NoticeBoardView: React.FC = () => {
       {isGroupModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-2xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left flex flex-col max-h-[90vh]"
+            className="bg-white w-full max-w-2xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left flex flex-col max-h-[90vh]"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
@@ -1026,7 +1066,7 @@ export const NoticeBoardView: React.FC = () => {
                     value={groupName}
                     onChange={e => setGroupName(e.target.value)}
                     placeholder="e.g. Bus Route #4 Parents, Science Olympiad, Grade 10 Batch"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-semibold focus:bg-white outline-none"
                   />
                 </div>
 
@@ -1035,7 +1075,7 @@ export const NoticeBoardView: React.FC = () => {
                   <select
                     value={groupCategory}
                     onChange={e => setGroupCategory(e.target.value as BroadcastGroup['category'])}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-purple-800 focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold text-purple-800 focus:bg-white outline-none"
                   >
                     {GROUP_CATEGORIES.map(cat => (
                       <option key={cat} value={cat}>
@@ -1052,7 +1092,7 @@ export const NoticeBoardView: React.FC = () => {
                   <select
                     value={groupTargetClass}
                     onChange={e => setGroupTargetClass(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold focus:bg-white outline-none"
                   >
                     <option value="ALL">All Classes / Multi-Grade</option>
                     {classes.map(c => (
@@ -1070,17 +1110,17 @@ export const NoticeBoardView: React.FC = () => {
                     value={groupDescription}
                     onChange={e => setGroupDescription(e.target.value)}
                     placeholder="e.g. Transit notifications, academic announcements, contest training"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs focus:bg-white outline-none"
                   />
                 </div>
               </div>
 
               {/* Member Selector Strip */}
-              <div className="p-3.5 bg-[#f8f9ff] rounded-2xl border border-[#dae2fd] space-y-2.5">
+              <div className="p-3.5 bg-[#f8f9ff] rounded-2xl border border-[#c8dcf8] space-y-2.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-purple-700" />
-                    <span className="font-bold text-xs text-[#131b2e]">
+                    <span className="font-bold text-xs text-[#081226]">
                       Select Group Members ({groupMemberIds.length} Selected)
                     </span>
                   </div>
@@ -1098,7 +1138,7 @@ export const NoticeBoardView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setGroupMemberIds(students.map(s => s.id))}
-                      className="px-2 py-1 bg-[#eaedff] text-[#004ac6] rounded-lg text-[10px] font-bold"
+                      className="px-2 py-1 bg-[#dbe8fb] text-[#0b5fff] rounded-lg text-[10px] font-bold"
                     >
                       All {students.length}
                     </button>
@@ -1120,7 +1160,7 @@ export const NoticeBoardView: React.FC = () => {
                     value={groupMemberSearch}
                     onChange={e => setGroupMemberSearch(e.target.value)}
                     placeholder="Search student by name, roll number, or class..."
-                    className="w-full h-8 pl-8 pr-3 bg-white rounded-xl text-[11px] border border-[#dae2fd] outline-none"
+                    className="w-full h-8 pl-8 pr-3 bg-white rounded-xl text-[11px] border border-[#c8dcf8] outline-none"
                   />
                 </div>
 
@@ -1134,7 +1174,7 @@ export const NoticeBoardView: React.FC = () => {
                         className={`p-2 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
                           isSelected
                             ? 'bg-purple-50 border-purple-300 ring-1 ring-purple-400'
-                            : 'bg-white border-[#eaedff] hover:bg-gray-50'
+                            : 'bg-white border-[#dbe8fb] hover:bg-gray-50'
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
@@ -1154,7 +1194,7 @@ export const NoticeBoardView: React.FC = () => {
                             className="w-6 h-6 rounded-full object-cover shrink-0"
                           />
                           <div className="min-w-0">
-                            <span className="font-bold text-[#131b2e] block truncate text-[11px]">{student.name}</span>
+                            <span className="font-bold text-[#081226] block truncate text-[11px]">{student.name}</span>
                             <span className="text-[10px] text-[#737686] truncate block">{student.classSec} • Roll #{student.rollNo}</span>
                           </div>
                         </div>
@@ -1171,7 +1211,7 @@ export const NoticeBoardView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsGroupModalOpen(false)}
-                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>
@@ -1192,7 +1232,7 @@ export const NoticeBoardView: React.FC = () => {
       {isClassBroadcastModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
@@ -1221,7 +1261,7 @@ export const NoticeBoardView: React.FC = () => {
 
             <form onSubmit={handleSendClassBroadcast} className="p-4 sm:p-5 space-y-3 text-xs max-h-[82vh] overflow-y-auto">
               {/* Broadcast Target Toggle: Class vs Custom Group */}
-              <div className="grid grid-cols-2 gap-2 bg-[#f2f3ff] p-1 rounded-xl border border-[#dae2fd]">
+              <div className="grid grid-cols-2 gap-2 bg-[#edf4ff] p-1 rounded-xl border border-[#c8dcf8]">
                 <button
                   type="button"
                   onClick={() => setBroadcastMode('class')}
@@ -1250,7 +1290,7 @@ export const NoticeBoardView: React.FC = () => {
                     <select
                       value={selectedBroadcastClass}
                       onChange={e => setSelectedBroadcastClass(e.target.value)}
-                      className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#004ac6] focus:bg-white outline-none"
+                      className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold text-[#0b5fff] focus:bg-white outline-none"
                     >
                       <option value="ALL">All Classes ({students.length} Students)</option>
                       {classes.map(c => (
@@ -1266,7 +1306,7 @@ export const NoticeBoardView: React.FC = () => {
                     <select
                       value={broadcastTargetRole}
                       onChange={e => setBroadcastTargetRole(e.target.value as any)}
-                      className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold focus:bg-white outline-none"
+                      className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold focus:bg-white outline-none"
                     >
                       <option value="parents">Parents / Guardians Only</option>
                       <option value="students">Students Only</option>
@@ -1387,7 +1427,7 @@ export const NoticeBoardView: React.FC = () => {
                   value={classBroadcastTitle}
                   onChange={e => setClassBroadcastTitle(e.target.value)}
                   placeholder="e.g. Schedule Update for Class 10-A"
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold focus:bg-white outline-none"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-semibold focus:bg-white outline-none"
                 />
               </div>
 
@@ -1399,7 +1439,7 @@ export const NoticeBoardView: React.FC = () => {
                   value={classBroadcastBody}
                   onChange={e => setClassBroadcastBody(e.target.value)}
                   placeholder="Enter circular details..."
-                  className="w-full p-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs focus:bg-white outline-none"
+                  className="w-full p-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs focus:bg-white outline-none"
                 />
               </div>
 
@@ -1408,7 +1448,7 @@ export const NoticeBoardView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsClassBroadcastModalOpen(false)}
-                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>
@@ -1430,7 +1470,7 @@ export const NoticeBoardView: React.FC = () => {
       {isOneByOneModalOpen && oneByOneTargetGroup && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
@@ -1466,7 +1506,7 @@ export const NoticeBoardView: React.FC = () => {
                         <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
                           <CheckCircle2 className="w-6 h-6" />
                         </div>
-                        <h4 className="font-bold text-sm text-[#131b2e]">All Reminders Sent!</h4>
+                        <h4 className="font-bold text-sm text-[#081226]">All Reminders Sent!</h4>
                         <p className="text-xs text-[#737686]">Completed 1-by-1 dispatch to {oneByOneTargetGroup.students.length} recipients.</p>
                         <button
                           type="button"
@@ -1485,8 +1525,8 @@ export const NoticeBoardView: React.FC = () => {
                   return (
                     <div className="space-y-4">
                       {/* Step Progress Counter */}
-                      <div className="flex items-center justify-between bg-[#f2f3ff] p-3 rounded-2xl">
-                        <span className="font-bold text-[#131b2e]">
+                      <div className="flex items-center justify-between bg-[#edf4ff] p-3 rounded-2xl">
+                        <span className="font-bold text-[#081226]">
                           Recipient {oneByOneCurrentIndex + 1} of {oneByOneTargetGroup.students.length}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
@@ -1502,7 +1542,7 @@ export const NoticeBoardView: React.FC = () => {
                           className="w-14 h-14 rounded-2xl object-cover border border-emerald-300 shadow-xs"
                         />
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-bold text-sm text-[#131b2e] truncate">{currentStudent.name}</h4>
+                          <h4 className="font-bold text-sm text-[#081226] truncate">{currentStudent.name}</h4>
                           <p className="text-[11px] text-[#737686] truncate">
                             {currentStudent.classSec} • Roll #{currentStudent.rollNo}
                           </p>
@@ -1528,7 +1568,7 @@ export const NoticeBoardView: React.FC = () => {
                             }
                           }}
                           disabled={oneByOneCurrentIndex === 0}
-                          className="px-3 py-2.5 rounded-xl border border-[#dae2fd] text-xs font-bold disabled:opacity-40"
+                          className="px-3 py-2.5 rounded-xl border border-[#c8dcf8] text-xs font-bold disabled:opacity-40"
                         >
                           Previous
                         </button>
@@ -1574,11 +1614,11 @@ export const NoticeBoardView: React.FC = () => {
       {isAddNoticeModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-4 sm:p-5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-4 sm:p-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
                   <Plus className="w-5 h-5 text-white" />
@@ -1607,7 +1647,7 @@ export const NoticeBoardView: React.FC = () => {
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   placeholder="e.g. Quarterly Examination Schedule, Sports Day Registration"
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold focus:bg-white outline-none"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-semibold focus:bg-white outline-none"
                 />
               </div>
 
@@ -1617,7 +1657,7 @@ export const NoticeBoardView: React.FC = () => {
                   <select
                     value={category}
                     onChange={e => setCategory(e.target.value as NoticeItem['category'])}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold focus:bg-white outline-none"
                   >
                     <option value="General">General Notice</option>
                     <option value="Urgent">Urgent / Emergency</option>
@@ -1633,7 +1673,7 @@ export const NoticeBoardView: React.FC = () => {
                   <select
                     value={priority}
                     onChange={e => setPriority(e.target.value as NoticeItem['priority'])}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold focus:bg-white outline-none"
                   >
                     <option value="Normal">Normal</option>
                     <option value="High">High</option>
@@ -1649,7 +1689,7 @@ export const NoticeBoardView: React.FC = () => {
                   <select
                     value={targetAudienceType}
                     onChange={e => setTargetAudienceType(e.target.value as any)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#004ac6] focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold text-[#0b5fff] focus:bg-white outline-none"
                   >
                     <option value="All Parents">All Parents & Guardians</option>
                     <option value="Class-Specific">Class-Specific Audience</option>
@@ -1665,9 +1705,9 @@ export const NoticeBoardView: React.FC = () => {
                     <select
                       value={targetClass}
                       onChange={e => setTargetClass(e.target.value)}
-                      className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold focus:bg-white outline-none"
+                      className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold focus:bg-white outline-none"
                     >
-                      {classes.map(c => (
+                      {visibleClasses.map(c => (
                         <option key={c.id} value={c.name}>
                           {c.name}
                         </option>
@@ -1702,7 +1742,7 @@ export const NoticeBoardView: React.FC = () => {
                   value={content}
                   onChange={e => setContent(e.target.value)}
                   placeholder="Type official circular body..."
-                  className="w-full p-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs focus:bg-white outline-none"
+                  className="w-full p-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs focus:bg-white outline-none"
                 />
               </div>
 
@@ -1712,9 +1752,9 @@ export const NoticeBoardView: React.FC = () => {
                   id="pinCheck"
                   checked={isPinned}
                   onChange={e => setIsPinned(e.target.checked)}
-                  className="rounded text-[#004ac6] focus:ring-0"
+                  className="rounded text-[#0b5fff] focus:ring-0"
                 />
-                <label htmlFor="pinCheck" className="text-xs font-bold text-[#131b2e] cursor-pointer">
+                <label htmlFor="pinCheck" className="text-xs font-bold text-[#081226] cursor-pointer">
                   📌 Pin this circular to top of Notice Board & Parent App
                 </label>
               </div>
@@ -1724,13 +1764,13 @@ export const NoticeBoardView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddNoticeModalOpen(false)}
-                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5"
+                  className="h-10 px-5 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Publish Notice</span>
@@ -1745,7 +1785,7 @@ export const NoticeBoardView: React.FC = () => {
       {isBroadcastModalOpen && selectedNoticeForBroadcast && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
             <div className="bg-gradient-to-r from-[#007d55] to-[#005236] text-white p-4 sm:p-5 flex items-center justify-between">
@@ -1774,7 +1814,7 @@ export const NoticeBoardView: React.FC = () => {
                   rows={6}
                   value={broadcastMessage}
                   onChange={e => setBroadcastMessage(e.target.value)}
-                  className="w-full p-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-mono focus:bg-white outline-none"
+                  className="w-full p-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-mono focus:bg-white outline-none"
                 />
               </div>
 
@@ -1797,7 +1837,7 @@ export const NoticeBoardView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsBroadcastModalOpen(false)}
-                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>

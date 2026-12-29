@@ -97,8 +97,8 @@ export function buildInitialsAvatar(name: string): string {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
     <defs>
       <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#004ac6" />
-        <stop offset="100%" stop-color="#1e3a8a" />
+        <stop offset="0%" stop-color="#0b5fff" />
+        <stop offset="100%" stop-color="#081b44" />
       </linearGradient>
     </defs>
     <rect width="240" height="240" fill="url(#bg)" />

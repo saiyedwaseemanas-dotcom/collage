@@ -157,8 +157,8 @@ export const AcademicCalendarView: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="text-lg sm:text-2xl font-bold text-[#131b2e]">Academic Calendar & Holiday Ledger</h1>
-            <span className="px-2.5 py-0.5 bg-[#dbe1ff] text-[#00174b] font-bold text-[10px] sm:text-xs rounded-full">
+            <h1 className="text-lg sm:text-2xl font-bold text-[#081226]">Academic Calendar & Holiday Ledger</h1>
+            <span className="px-2.5 py-0.5 bg-[#d6e6ff] text-[#00174b] font-bold text-[10px] sm:text-xs rounded-full">
               Year {currentYear} Session
             </span>
           </div>
@@ -170,7 +170,7 @@ export const AcademicCalendarView: React.FC = () => {
         <div className="flex items-center gap-2 w-full sm:w-auto">
           <button
             onClick={handleExportCalendar}
-            className="flex-1 sm:flex-initial h-10 px-3.5 bg-white border border-[#dae2fd] text-[#131b2e] hover:bg-[#f2f3ff] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+            className="flex-1 sm:flex-initial h-10 px-3.5 bg-white border border-[#c8dcf8] text-[#081226] hover:bg-[#edf4ff] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
             type="button"
           >
             <Download className="w-4 h-4 text-[#007d55]" />
@@ -182,7 +182,7 @@ export const AcademicCalendarView: React.FC = () => {
               setSelectedDateForNewEvent(`${currentYear}-${String(currentMonthIndex + 1).padStart(2, '0')}-15`);
               setIsAddEventModalOpen(true);
             }}
-            className="flex-1 sm:flex-initial h-10 px-4 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+            className="flex-1 sm:flex-initial h-10 px-4 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
             type="button"
           >
             <Plus className="w-4 h-4" />
@@ -194,16 +194,16 @@ export const AcademicCalendarView: React.FC = () => {
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {/* Working Days */}
-        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
           <span className="text-[10px] font-bold text-[#737686] uppercase tracking-wider">Working Days ({MONTH_NAMES[currentMonthIndex]})</span>
           <div className="mt-1">
-            <div className="text-xl sm:text-2xl font-extrabold text-[#004ac6]">{monthlyStats.workingDays} Days</div>
+            <div className="text-xl sm:text-2xl font-extrabold text-[#0b5fff]">{monthlyStats.workingDays} Days</div>
             <span className="text-[10px] text-[#737686] mt-0.5 block">Excluding Sundays & Gazetted Holidays</span>
           </div>
         </div>
 
         {/* Sundays Off */}
-        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
           <span className="text-[10px] font-bold text-[#ba1a1a] uppercase tracking-wider">Sundays (Weekly Off)</span>
           <div className="mt-1">
             <div className="text-xl sm:text-2xl font-extrabold text-[#ba1a1a]">{monthlyStats.sundaysCount} Sundays</div>
@@ -212,7 +212,7 @@ export const AcademicCalendarView: React.FC = () => {
         </div>
 
         {/* Gazetted Holidays */}
-        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
           <span className="text-[10px] font-bold text-[#007d55] uppercase tracking-wider">Gazetted Holidays</span>
           <div className="mt-1">
             <div className="text-xl sm:text-2xl font-extrabold text-[#007d55]">{monthlyStats.holidaysCount} Holidays</div>
@@ -221,10 +221,10 @@ export const AcademicCalendarView: React.FC = () => {
         </div>
 
         {/* Academic Events / Exams */}
-        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
-          <span className="text-[10px] font-bold text-[#131b2e] uppercase tracking-wider">Exams & Events</span>
+        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
+          <span className="text-[10px] font-bold text-[#081226] uppercase tracking-wider">Exams & Events</span>
           <div className="mt-1">
-            <div className="text-xl sm:text-2xl font-extrabold text-[#131b2e]">
+            <div className="text-xl sm:text-2xl font-extrabold text-[#081226]">
               {monthlyStats.examsCount + monthlyStats.ptmCount + monthlyStats.feeDueCount} Milestones
             </div>
             <span className="text-[10px] text-[#737686] mt-0.5 block">Exams, PTMs & Fee Clearance</span>
@@ -233,19 +233,19 @@ export const AcademicCalendarView: React.FC = () => {
       </div>
 
       {/* Month Navigator & Filter Bar */}
-      <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+      <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
         {/* Month Switcher */}
         <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-start">
           <button
             onClick={handlePrevMonth}
-            className="w-9 h-9 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] flex items-center justify-center transition-all active:scale-95"
+            className="w-9 h-9 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] flex items-center justify-center transition-all active:scale-95"
             type="button"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
           
           <div className="text-center min-w-44">
-            <h2 className="text-base sm:text-lg font-bold text-[#131b2e]">
+            <h2 className="text-base sm:text-lg font-bold text-[#081226]">
               {MONTH_NAMES[currentMonthIndex]} {currentYear}
             </h2>
             <span className="text-[10px] text-[#737686]">{monthlyStats.daysInMonth} Total Days</span>
@@ -253,7 +253,7 @@ export const AcademicCalendarView: React.FC = () => {
 
           <button
             onClick={handleNextMonth}
-            className="w-9 h-9 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] flex items-center justify-center transition-all active:scale-95"
+            className="w-9 h-9 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] flex items-center justify-center transition-all active:scale-95"
             type="button"
           >
             <ChevronRight className="w-5 h-5" />
@@ -261,7 +261,7 @@ export const AcademicCalendarView: React.FC = () => {
         </div>
 
         {/* Filter Segmented Buttons */}
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar w-full sm:w-auto bg-[#f2f3ff] p-1 rounded-xl border border-[#dae2fd]">
+        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar w-full sm:w-auto bg-[#edf4ff] p-1 rounded-xl border border-[#c8dcf8]">
           {[
             { id: 'all', label: 'All Days' },
             { id: 'holidays', label: 'Holidays' },
@@ -275,8 +275,8 @@ export const AcademicCalendarView: React.FC = () => {
               onClick={() => setSelectedFilter(f.id as any)}
               className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all ${
                 selectedFilter === f.id
-                  ? 'bg-white text-[#004ac6] shadow-xs'
-                  : 'text-[#434655] hover:text-[#131b2e]'
+                  ? 'bg-white text-[#0b5fff] shadow-xs'
+                  : 'text-[#434655] hover:text-[#081226]'
               }`}
               type="button"
             >
@@ -287,9 +287,9 @@ export const AcademicCalendarView: React.FC = () => {
       </div>
 
       {/* Main Calendar Grid */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs overflow-hidden">
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 border-b border-[#eaedff] bg-[#faf8ff] text-center font-bold text-xs py-2.5">
+        <div className="grid grid-cols-7 border-b border-[#dbe8fb] bg-[#f4f8ff] text-center font-bold text-xs py-2.5">
           {DAYS_OF_WEEK.map((day, idx) => (
             <div
               key={day}
@@ -303,10 +303,10 @@ export const AcademicCalendarView: React.FC = () => {
         </div>
 
         {/* Days Cells */}
-        <div className="grid grid-cols-7 divide-x divide-y divide-[#eaedff]">
+        <div className="grid grid-cols-7 divide-x divide-y divide-[#dbe8fb]">
           {/* Empty cells before 1st day */}
           {Array.from({ length: firstDayOfWeek }).map((_, idx) => (
-            <div key={`empty-${idx}`} className="h-24 sm:h-32 bg-[#faf8ff]/40 p-1.5" />
+            <div key={`empty-${idx}`} className="h-24 sm:h-32 bg-[#f4f8ff]/40 p-1.5" />
           ))}
 
           {/* Actual days */}
@@ -337,7 +337,7 @@ export const AcademicCalendarView: React.FC = () => {
                   setSelectedDateForNewEvent(dateStr);
                   setIsAddEventModalOpen(true);
                 }}
-                className={`h-24 sm:h-32 p-1.5 sm:p-2 transition-all cursor-pointer flex flex-col justify-between hover:bg-[#f2f3ff]/60 ${
+                className={`h-24 sm:h-32 p-1.5 sm:p-2 transition-all cursor-pointer flex flex-col justify-between hover:bg-[#edf4ff]/60 ${
                   isSunday ? 'bg-[#fff5f5]' : hasHoliday ? 'bg-[#e7f8ef]/40' : 'bg-white'
                 } ${isDimmed ? 'opacity-30' : 'opacity-100'}`}
               >
@@ -348,7 +348,7 @@ export const AcademicCalendarView: React.FC = () => {
                         ? 'bg-[#ba1a1a] text-white'
                         : hasHoliday
                         ? 'bg-[#007d55] text-white'
-                        : 'text-[#131b2e]'
+                        : 'text-[#081226]'
                     }`}
                   >
                     {dayNum}
@@ -378,8 +378,8 @@ export const AcademicCalendarView: React.FC = () => {
                           : ev.type === 'fee-due'
                           ? 'bg-[#fff3c4] text-[#7a5900]'
                           : ev.type === 'ptm'
-                          ? 'bg-[#dbe1ff] text-[#00174b]'
-                          : 'bg-[#eaedff] text-[#131b2e]'
+                          ? 'bg-[#d6e6ff] text-[#00174b]'
+                          : 'bg-[#dbe8fb] text-[#081226]'
                       }`}
                       title={`${ev.title}: ${ev.description || ''}`}
                     >
@@ -397,16 +397,16 @@ export const AcademicCalendarView: React.FC = () => {
       {/* Add Event Modal */}
       {isAddEventModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[#eaedff] space-y-4 text-left">
+          <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[#dbe8fb] space-y-4 text-left">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-[#004ac6]" />
-                <h3 className="font-bold text-base text-[#131b2e]">Add Holiday or Academic Event</h3>
+                <Calendar className="w-5 h-5 text-[#0b5fff]" />
+                <h3 className="font-bold text-base text-[#081226]">Add Holiday or Academic Event</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddEventModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686]"
+                className="w-8 h-8 rounded-full bg-[#edf4ff] flex items-center justify-center text-[#737686]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -421,7 +421,7 @@ export const AcademicCalendarView: React.FC = () => {
                   value={newEventTitle}
                   onChange={e => setNewEventTitle(e.target.value)}
                   placeholder="e.g. Maha Shivratri, UT-3 Examination, Science Exhibition"
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8] focus:bg-white"
                 />
               </div>
 
@@ -433,7 +433,7 @@ export const AcademicCalendarView: React.FC = () => {
                     required
                     value={selectedDateForNewEvent}
                     onChange={e => setSelectedDateForNewEvent(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
 
@@ -442,7 +442,7 @@ export const AcademicCalendarView: React.FC = () => {
                   <select
                     value={newEventType}
                     onChange={e => setNewEventType(e.target.value as any)}
-                    className="w-full h-10 px-2.5 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-2.5 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8]"
                   >
                     <option value="holiday">Gazetted Holiday</option>
                     <option value="exam">Examination</option>
@@ -460,7 +460,7 @@ export const AcademicCalendarView: React.FC = () => {
                   value={newEventDesc}
                   onChange={e => setNewEventDesc(e.target.value)}
                   placeholder="Instructions for faculty, students or parents..."
-                  className="w-full p-2.5 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                  className="w-full p-2.5 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
                 />
               </div>
 
@@ -468,13 +468,13 @@ export const AcademicCalendarView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddEventModalOpen(false)}
-                  className="flex-1 h-10 bg-[#f2f3ff] text-[#434655] font-bold rounded-xl text-xs"
+                  className="flex-1 h-10 bg-[#edf4ff] text-[#434655] font-bold rounded-xl text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-10 bg-[#004ac6] text-white font-bold rounded-xl text-xs shadow-md active:scale-95 transition-all"
+                  className="flex-1 h-10 bg-[#0b5fff] text-white font-bold rounded-xl text-xs shadow-md active:scale-95 transition-all"
                 >
                   Save to Calendar
                 </button>

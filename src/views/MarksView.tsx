@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { Student } from '../types';
 import { CameraCaptureModal } from '../components/CameraCaptureModal';
+import { toClassId } from '../utils/permissions';
 import {
   Award,
   Send,
@@ -91,7 +92,20 @@ export const MarksView: React.FC = () => {
     activeAcademicYear,
     setActiveAcademicYear,
     setIsAcademicSessionModalOpen,
+    permissions,
+    hasAdminAccess,
+    userRole,
+    assignedClassIds,
   } = useApp();
+
+  const visibleClasses = useMemo(() => {
+    if (userRole === 'Teacher / Faculty' && assignedClassIds.length > 0) {
+      return classes.filter(
+        c => assignedClassIds.includes(c.id) || assignedClassIds.includes(toClassId(c.name))
+      );
+    }
+    return classes;
+  }, [classes, userRole, assignedClassIds]);
 
   const [activeSubView, setActiveSubView] = useState<'marksheet' | 'analytics' | 'report'>('marksheet');
   const [selectedSubjectScope, setSelectedSubjectScope] = useState<string>('All');
@@ -136,16 +150,20 @@ export const MarksView: React.FC = () => {
   const [editedMarksBuffer, setEditedMarksBuffer] = useState<{ [key: string]: number }>({});
   const [isSavedRecently, setIsSavedRecently] = useState(false);
 
-  // Normalize selected class filter
+  // Normalize selected class filter & teacher scope
   const classStudents = useMemo(() => {
-    if (selectedClass === 'ALL') return students;
-    return students.filter(s => {
+    const teacherScoped =
+      userRole === 'Teacher / Faculty' && assignedClassIds.length > 0
+        ? students.filter(s => assignedClassIds.includes(s.classId || toClassId(s.classSec)))
+        : students;
+    if (selectedClass === 'ALL') return teacherScoped;
+    return teacherScoped.filter(s => {
       const targetGrade = selectedClass.replace(/^class\s*/i, '').trim().toLowerCase();
       const sGrade = s.gradeLevel ? s.gradeLevel.toLowerCase() : '';
       const sClass = s.classSec ? s.classSec.toLowerCase() : '';
       return sGrade === targetGrade || sClass === selectedClass.toLowerCase() || sClass.includes(targetGrade);
     });
-  }, [students, selectedClass]);
+  }, [students, selectedClass, userRole, assignedClassIds]);
 
   // Active subjects to display in table
   const activeSubjects = useMemo(() => {
@@ -219,13 +237,13 @@ export const MarksView: React.FC = () => {
         gradeBadgeClass = 'bg-[#bdffdb] text-[#002113]';
       } else if (pct >= 80) {
         grade = 'A';
-        gradeBadgeClass = 'bg-[#dbe1ff] text-[#00174b]';
+        gradeBadgeClass = 'bg-[#d6e6ff] text-[#00174b]';
       } else if (pct >= 70) {
         grade = 'B';
-        gradeBadgeClass = 'bg-[#eaedff] text-[#131b2e]';
+        gradeBadgeClass = 'bg-[#dbe8fb] text-[#081226]';
       } else if (pct >= 50) {
         grade = 'C';
-        gradeBadgeClass = 'bg-[#f2f3ff] text-[#434655]';
+        gradeBadgeClass = 'bg-[#edf4ff] text-[#434655]';
       }
 
       return {
@@ -266,7 +284,10 @@ export const MarksView: React.FC = () => {
 
   // Filtered students for Report Card session (supporting Class filter & live Search)
   const reportFilteredStudents = useMemo(() => {
-    let list = students;
+    let list =
+      userRole === 'Teacher / Faculty' && assignedClassIds.length > 0
+        ? students.filter(s => assignedClassIds.includes(s.classId || toClassId(s.classSec)))
+        : students;
     if (reportClassFilter !== 'ALL') {
       const targetGrade = reportClassFilter.replace(/^class\s*/i, '').trim().toLowerCase();
       list = list.filter(s => {
@@ -280,7 +301,7 @@ export const MarksView: React.FC = () => {
       list = list.filter(s => s.name.toLowerCase().includes(q) || s.rollNo.toLowerCase().includes(q));
     }
     return list;
-  }, [students, reportClassFilter, searchStudentTerm]);
+  }, [students, reportClassFilter, searchStudentTerm, userRole, assignedClassIds]);
 
   const reportTargetStudent = useMemo(() => {
     if (activeStudentForReport && reportFilteredStudents.some(s => s.id === activeStudentForReport.id)) {
@@ -294,7 +315,7 @@ export const MarksView: React.FC = () => {
     total: 240,
     pct: 80,
     grade: 'A',
-    gradeBadgeClass: 'bg-[#dbe1ff] text-[#00174b]',
+    gradeBadgeClass: 'bg-[#d6e6ff] text-[#00174b]',
   };
   const reportRank = reportTargetStudent ? (rankMap.get(reportTargetStudent.id) || 1) : 1;
 
@@ -507,9 +528,9 @@ export const MarksView: React.FC = () => {
       {/* Breadcrumb & Term Context Strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Award className="w-5 h-5 sm:w-6 sm:h-6 text-[#004ac6] shrink-0" />
+          <Award className="w-5 h-5 sm:w-6 sm:h-6 text-[#0b5fff] shrink-0" />
           <div>
-            <h2 className="text-sm sm:text-lg md:text-xl font-bold text-[#131b2e]">Examinations & Grading Ledger</h2>
+            <h2 className="text-sm sm:text-lg md:text-xl font-bold text-[#081226]">Examinations & Grading Ledger</h2>
             <p className="text-[10px] sm:text-xs text-[#737686]">{institution.name} • {institution.boardName}</p>
           </div>
         </div>
@@ -525,7 +546,7 @@ export const MarksView: React.FC = () => {
                 targetClass: selectedClass,
               })
             }
-            className="h-9 px-3.5 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+            className="h-9 px-3.5 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
             type="button"
           >
             <Send className="w-3.5 h-3.5 shrink-0" />
@@ -547,8 +568,8 @@ export const MarksView: React.FC = () => {
               }}
               className={`px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 active:scale-95 shrink-0 ${
                 isSelected
-                  ? 'bg-[#004ac6] text-white shadow-xs'
-                  : 'bg-white text-[#434655] border border-[#dae2fd] hover:bg-[#eaedff]'
+                  ? 'bg-[#0b5fff] text-white shadow-xs'
+                  : 'bg-white text-[#434655] border border-[#c8dcf8] hover:bg-[#dbe8fb]'
               }`}
               type="button"
             >
@@ -558,52 +579,61 @@ export const MarksView: React.FC = () => {
           );
         })}
 
-        <button
-          onClick={() => setIsAddExamModalOpen(true)}
-          className="px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-dashed border-[#004ac6]/40 flex items-center gap-1 shrink-0"
-          type="button"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>+ Add Exam</span>
-        </button>
+        {permissions.canManageMarks && (
+          <button
+            onClick={() => setIsAddExamModalOpen(true)}
+            className="px-3 py-1.5 sm:py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-dashed border-[#0b5fff]/40 flex items-center gap-1 shrink-0"
+            type="button"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>+ Add Exam</span>
+          </button>
+        )}
       </div>
 
       {/* Class & Subject Options Bar */}
-      <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-3">
+      <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           {/* Class Option (Universal Dropdown + Manage Classes) */}
-          <div className="flex flex-col bg-[#f2f3ff] p-2.5 rounded-2xl border border-[#dae2fd]">
+          <div className="flex flex-col bg-[#edf4ff] p-2.5 rounded-2xl border border-[#c8dcf8]">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#737686] flex items-center gap-1">
-                <Layers className="w-3 h-3 text-[#004ac6]" />
-                Class Option ({classes.length} Classes)
+                <Layers className="w-3 h-3 text-[#0b5fff]" />
+                Class Option ({visibleClasses.length} Classes)
               </span>
               <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleOpenAddStudentModal}
-                  className="text-[10px] font-bold text-[#007d55] hover:underline"
-                >
-                  + Add Student
-                </button>
-                <span>•</span>
-                <button
-                  type="button"
-                  onClick={() => setIsClassModalOpen(true)}
-                  className="text-[10px] font-bold text-[#004ac6] hover:underline"
-                >
-                  + Add Class
-                </button>
+                {permissions.canManageStudents && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAddStudentModal}
+                    className="text-[10px] font-bold text-[#007d55] hover:underline"
+                  >
+                    + Add Student
+                  </button>
+                )}
+                {hasAdminAccess && (
+                  <button
+                    type="button"
+                    onClick={() => setIsClassModalOpen(true)}
+                    className="text-[10px] font-bold text-[#0b5fff] hover:underline"
+                  >
+                    + Add Class
+                  </button>
+                )}
               </div>
             </div>
             <div className="flex items-center justify-between mt-1">
               <select
                 value={selectedClass}
                 onChange={e => setSelectedClass(e.target.value)}
-                className="bg-transparent text-xs font-bold text-[#131b2e] focus:outline-none cursor-pointer w-full"
+                className="bg-transparent text-xs font-bold text-[#081226] focus:outline-none cursor-pointer w-full"
               >
-                <option value="ALL">All Enrolled Classes ({students.length} Students)</option>
-                {classes.map(c => (
+                <option value="ALL">
+                  {userRole === 'Teacher / Faculty'
+                    ? `My Assigned Classes (${classStudents.length} Students)`
+                    : `All Enrolled Classes (${classStudents.length} Students)`}
+                </option>
+                {visibleClasses.map(c => (
                   <option key={c.id} value={c.name}>
                     {c.name} ({c.category})
                   </option>
@@ -613,25 +643,27 @@ export const MarksView: React.FC = () => {
           </div>
 
           {/* Subject Option (Dynamic Subjects + Add Subject) */}
-          <div className="flex flex-col bg-[#f2f3ff] p-2.5 rounded-2xl border border-[#dae2fd]">
+          <div className="flex flex-col bg-[#edf4ff] p-2.5 rounded-2xl border border-[#c8dcf8]">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#737686] flex items-center gap-1">
                 <BookOpen className="w-3 h-3 text-[#007d55]" />
                 Subject Option ({examSubjects.length} Active)
               </span>
-              <button
-                type="button"
-                onClick={() => setIsAddSubjectModalOpen(true)}
-                className="text-[10px] font-bold text-[#007d55] hover:underline"
-              >
-                + Add Subject
-              </button>
+              {permissions.canManageMarks && (
+                <button
+                  type="button"
+                  onClick={() => setIsAddSubjectModalOpen(true)}
+                  className="text-[10px] font-bold text-[#007d55] hover:underline"
+                >
+                  + Add Subject
+                </button>
+              )}
             </div>
             <div className="flex items-center justify-between mt-1">
               <select
                 value={selectedSubjectScope}
                 onChange={e => setSelectedSubjectScope(e.target.value)}
-                className="bg-transparent text-xs font-bold text-[#131b2e] focus:outline-none cursor-pointer w-full truncate"
+                className="bg-transparent text-xs font-bold text-[#081226] focus:outline-none cursor-pointer w-full truncate"
               >
                 <option value="All">All Subjects ({examSubjects.length})</option>
                 {examSubjects.map(sub => (
@@ -644,35 +676,43 @@ export const MarksView: React.FC = () => {
           </div>
 
           {/* Save Buffer Button */}
-          <div className="flex items-center justify-between bg-[#faf8ff] p-2.5 rounded-2xl border border-[#dae2fd] sm:col-span-2 lg:col-span-1">
-            <div className="text-xs">
-              <span className="text-[10px] text-[#737686] block">Unsaved Marks Buffer:</span>
-              <strong className="text-[#131b2e]">{Object.keys(editedMarksBuffer).length} Edits Pending</strong>
+          {permissions.canManageMarks ? (
+            <div className="flex items-center justify-between bg-[#f4f8ff] p-2.5 rounded-2xl border border-[#c8dcf8] sm:col-span-2 lg:col-span-1">
+              <div className="text-xs">
+                <span className="text-[10px] text-[#737686] block">Unsaved Marks Buffer:</span>
+                <strong className="text-[#081226]">{Object.keys(editedMarksBuffer).length} Edits Pending</strong>
+              </div>
+              <button
+                type="button"
+                onClick={handleSaveMarks}
+                className={`h-9 px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all ${
+                  Object.keys(editedMarksBuffer).length > 0 || isSavedRecently
+                    ? 'bg-[#007d55] text-white'
+                    : 'bg-[#edf4ff] text-[#737686]'
+                }`}
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{isSavedRecently ? 'Saved!' : 'Save All Marks'}</span>
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={handleSaveMarks}
-              className={`h-9 px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all ${
-                Object.keys(editedMarksBuffer).length > 0 || isSavedRecently
-                  ? 'bg-[#007d55] text-white'
-                  : 'bg-[#f2f3ff] text-[#737686]'
-              }`}
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{isSavedRecently ? 'Saved!' : 'Save All Marks'}</span>
-            </button>
-          </div>
+          ) : (
+            <div className="flex items-center justify-between bg-amber-50 p-2.5 rounded-2xl border border-amber-200 sm:col-span-2 lg:col-span-1">
+              <span className="text-xs font-semibold text-amber-900">
+                View-Only Marks Mode (Edit Marks permission disabled)
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Segmented View Mode Controller */}
-      <div className="bg-[#eaedff] p-1 rounded-2xl flex items-center shadow-inner">
+      <div className="bg-[#dbe8fb] p-1 rounded-2xl flex items-center shadow-inner">
         <button
           onClick={() => setActiveSubView('marksheet')}
           className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             activeSubView === 'marksheet'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -684,8 +724,8 @@ export const MarksView: React.FC = () => {
           onClick={() => setActiveSubView('analytics')}
           className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             activeSubView === 'analytics'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -697,14 +737,14 @@ export const MarksView: React.FC = () => {
           onClick={() => setActiveSubView('report')}
           className={`flex-1 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             activeSubView === 'report'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
           <FileText className="w-4 h-4 shrink-0" />
           <span>Report Card Session</span>
-          <span className="hidden md:inline-block px-1.5 py-0.5 bg-[#dbe1ff] text-[#00174b] text-[9px] font-bold rounded-full">
+          <span className="hidden md:inline-block px-1.5 py-0.5 bg-[#d6e6ff] text-[#00174b] text-[9px] font-bold rounded-full">
             Student Option
           </span>
         </button>
@@ -712,14 +752,14 @@ export const MarksView: React.FC = () => {
 
       {/* VIEW 1: Marksheet Table */}
       {activeSubView === 'marksheet' && (
-        <section className="bg-white rounded-2xl sm:rounded-3xl border border-[#eaedff] overflow-hidden shadow-xs space-y-3">
-          <div className="p-3 sm:p-4 border-b border-[#eaedff] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <section className="bg-white rounded-2xl sm:rounded-3xl border border-[#dbe8fb] overflow-hidden shadow-xs space-y-3">
+          <div className="p-3 sm:p-4 border-b border-[#dbe8fb] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-xs sm:text-sm font-bold text-[#131b2e]">
+                <h3 className="text-xs sm:text-sm font-bold text-[#081226]">
                   {selectedExam} Results Matrix — {selectedClass}
                 </h3>
-                <span className="text-[10px] font-bold text-[#004ac6] bg-[#dbe1ff] px-2.5 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold text-[#0b5fff] bg-[#d6e6ff] px-2.5 py-0.5 rounded-full">
                   Max Marks: 50 / Subject
                 </span>
               </div>
@@ -729,14 +769,14 @@ export const MarksView: React.FC = () => {
             </div>
 
             {/* Filter: All / Active / Excluded */}
-            <div className="flex items-center gap-1.5 p-1 bg-[#f2f3ff] rounded-xl self-start sm:self-auto">
+            <div className="flex items-center gap-1.5 p-1 bg-[#edf4ff] rounded-xl self-start sm:self-auto">
               <button
                 type="button"
                 onClick={() => setExamStatusFilter('all')}
                 className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold transition-all ${
                   examStatusFilter === 'all'
-                    ? 'bg-white text-[#004ac6] shadow-xs'
-                    : 'text-[#737686] hover:text-[#131b2e]'
+                    ? 'bg-white text-[#0b5fff] shadow-xs'
+                    : 'text-[#737686] hover:text-[#081226]'
                 }`}
               >
                 All ({studentStats.length})
@@ -747,7 +787,7 @@ export const MarksView: React.FC = () => {
                 className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold transition-all ${
                   examStatusFilter === 'active'
                     ? 'bg-white text-[#007d55] shadow-xs'
-                    : 'text-[#737686] hover:text-[#131b2e]'
+                    : 'text-[#737686] hover:text-[#081226]'
                 }`}
               >
                 Active ({activeCount})
@@ -758,7 +798,7 @@ export const MarksView: React.FC = () => {
                 className={`px-2.5 py-1 rounded-lg text-[10px] sm:text-xs font-bold transition-all ${
                   examStatusFilter === 'excluded'
                     ? 'bg-white text-[#ba1a1a] shadow-xs'
-                    : 'text-[#737686] hover:text-[#131b2e]'
+                    : 'text-[#737686] hover:text-[#081226]'
                 }`}
               >
                 Excluded ({excludedCount})
@@ -769,8 +809,8 @@ export const MarksView: React.FC = () => {
           <div className="overflow-x-auto max-h-[600px] w-full">
             <table className="w-full text-left border-collapse text-xs min-w-[700px]">
               <thead>
-                <tr className="bg-[#faf8ff] border-b border-[#eaedff] text-[10px] uppercase font-bold text-[#737686]">
-                  <th className="py-3 px-3 sticky left-0 bg-[#faf8ff] z-20">Roll & Student</th>
+                <tr className="bg-[#f4f8ff] border-b border-[#dbe8fb] text-[10px] uppercase font-bold text-[#737686]">
+                  <th className="py-3 px-3 sticky left-0 bg-[#f4f8ff] z-20">Roll & Student</th>
                   <th className="py-3 px-3">Class</th>
                   {activeSubjects.map(sub => (
                     <th key={sub} className="py-3 px-3 text-center">
@@ -785,7 +825,7 @@ export const MarksView: React.FC = () => {
                   <th className="py-3 px-3 text-right">Report</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#eaedff]">
+              <tbody className="divide-y divide-[#dbe8fb]">
                 {visibleStudentStats.length === 0 ? (
                   <tr>
                     <td colSpan={activeSubjects.length + 6} className="text-center py-8 text-[#737686]">
@@ -799,7 +839,7 @@ export const MarksView: React.FC = () => {
                       <tr
                         key={student.id}
                         className={`transition-colors ${
-                          isExcluded ? 'bg-red-50/30 text-gray-500' : 'hover:bg-[#f2f3ff]/40'
+                          isExcluded ? 'bg-red-50/30 text-gray-500' : 'hover:bg-[#edf4ff]/40'
                         }`}
                       >
                         <td className="py-2.5 px-3 sticky left-0 bg-white z-10">
@@ -807,10 +847,10 @@ export const MarksView: React.FC = () => {
                             <img
                               src={student.avatarUrl}
                               alt={student.name}
-                              className="w-7 h-7 rounded-full object-cover border border-[#dae2fd]"
+                              className="w-7 h-7 rounded-full object-cover border border-[#c8dcf8]"
                             />
                             <div className="min-w-0">
-                              <span className="font-bold text-[#131b2e] block truncate max-w-[130px]">
+                              <span className="font-bold text-[#081226] block truncate max-w-[130px]">
                                 {student.name}
                               </span>
                               <span className="text-[10px] text-[#737686]">Roll #{student.rollNo}</span>
@@ -826,24 +866,28 @@ export const MarksView: React.FC = () => {
                             <td key={sub} className="py-2.5 px-2 text-center">
                               {isExcluded ? (
                                 <span className="text-[11px] text-gray-400 font-mono italic">Excl.</span>
-                              ) : (
+                              ) : permissions.canManageMarks ? (
                                 <input
                                   type="number"
                                   min={0}
                                   max={100}
                                   value={currentScore}
                                   onChange={e => handleScoreChange(student.id, sub, e.target.value)}
-                                  className="w-14 h-8 text-center font-bold text-xs bg-[#f2f3ff] rounded-lg border border-[#dae2fd] focus:bg-white focus:border-[#004ac6] focus:ring-1 focus:ring-[#004ac6]"
+                                  className="w-14 h-8 text-center font-bold text-xs bg-[#edf4ff] rounded-lg border border-[#c8dcf8] focus:bg-white focus:border-[#0b5fff] focus:ring-1 focus:ring-[#0b5fff]"
                                 />
+                              ) : (
+                                <span className="inline-flex w-14 h-8 items-center justify-center font-bold text-xs bg-slate-100 rounded-lg text-slate-700">
+                                  {currentScore}
+                                </span>
                               )}
                             </td>
                           );
                         })}
 
-                        <td className="py-2.5 px-3 text-center font-bold text-[#131b2e]">
+                        <td className="py-2.5 px-3 text-center font-bold text-[#081226]">
                           {isExcluded ? '-' : total}
                         </td>
-                        <td className="py-2.5 px-3 text-center font-bold text-[#004ac6]">
+                        <td className="py-2.5 px-3 text-center font-bold text-[#0b5fff]">
                           {isExcluded ? '-' : `${pct}%`}
                         </td>
                         <td className="py-2.5 px-3 text-center">
@@ -851,26 +895,30 @@ export const MarksView: React.FC = () => {
                             {grade}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-center font-bold text-[#131b2e]">
+                        <td className="py-2.5 px-3 text-center font-bold text-[#081226]">
                           {isExcluded ? '-' : rank ? `#${rank}` : '-'}
                         </td>
 
                         {/* Exam Status & Remove/Restore Action */}
                         <td className="py-2.5 px-3 text-center">
                           {isExcluded ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                restoreStudentToExam(student.id, examKey);
-                                showToast(`${student.name} restored back to ${selectedExam}`);
-                              }}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#bdffdb] text-[#002113] hover:bg-[#a6fcd0] rounded-lg text-[10px] font-bold transition-all active:scale-95"
-                              title="Restore student back into this exam"
-                            >
-                              <UserPlus className="w-3 h-3 text-[#007d55]" />
-                              <span>Restore</span>
-                            </button>
-                          ) : (
+                            permissions.canManageMarks ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  restoreStudentToExam(student.id, examKey);
+                                  showToast(`${student.name} restored back to ${selectedExam}`);
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#bdffdb] text-[#002113] hover:bg-[#a6fcd0] rounded-lg text-[10px] font-bold transition-all active:scale-95"
+                                title="Restore student back into this exam"
+                              >
+                                <UserPlus className="w-3 h-3 text-[#007d55]" />
+                                <span>Restore</span>
+                              </button>
+                            ) : (
+                              <span className="text-[10px] font-bold text-red-600">Excluded</span>
+                            )
+                          ) : permissions.canManageMarks ? (
                             <button
                               type="button"
                               onClick={() => {
@@ -885,6 +933,8 @@ export const MarksView: React.FC = () => {
                               <UserMinus className="w-3 h-3 text-[#ba1a1a]" />
                               <span>Remove</span>
                             </button>
+                          ) : (
+                            <span className="text-[10px] font-bold text-emerald-700">Active</span>
                           )}
                         </td>
 
@@ -895,7 +945,7 @@ export const MarksView: React.FC = () => {
                               setActiveStudentForReport(student);
                               setActiveSubView('report');
                             }}
-                            className="px-2.5 py-1 bg-[#004ac6] text-white rounded-lg text-[10px] font-bold active:scale-95"
+                            className="px-2.5 py-1 bg-[#0b5fff] text-white rounded-lg text-[10px] font-bold active:scale-95"
                           >
                             View Card
                           </button>
@@ -915,13 +965,13 @@ export const MarksView: React.FC = () => {
         <section className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {/* Class Topper Card */}
-            <div className="bg-white p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex items-center gap-3">
+            <div className="bg-white p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex items-center gap-3">
               <div className="w-12 h-12 rounded-2xl bg-[#bdffdb] text-[#002113] flex items-center justify-center font-bold text-xl shrink-0">
                 <Trophy className="w-6 h-6 text-[#007d55]" />
               </div>
               <div className="min-w-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#007d55]">Valedictorian / Rank #1</span>
-                <h4 className="text-sm font-bold text-[#131b2e] truncate">{topper?.student.name}</h4>
+                <h4 className="text-sm font-bold text-[#081226] truncate">{topper?.student.name}</h4>
                 <p className="text-xs text-[#737686]">
                   {topper?.total} Marks ({topper?.pct}%) • Grade {topper?.grade}
                 </p>
@@ -929,13 +979,13 @@ export const MarksView: React.FC = () => {
             </div>
 
             {/* Class Average */}
-            <div className="bg-white p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#dbe1ff] text-[#004ac6] flex items-center justify-center font-bold text-xl shrink-0">
-                <TrendingUp className="w-6 h-6 text-[#004ac6]" />
+            <div className="bg-white p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#d6e6ff] text-[#0b5fff] flex items-center justify-center font-bold text-xl shrink-0">
+                <TrendingUp className="w-6 h-6 text-[#0b5fff]" />
               </div>
               <div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#004ac6]">Class Average</span>
-                <h4 className="text-sm font-bold text-[#131b2e]">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#0b5fff]">Class Average</span>
+                <h4 className="text-sm font-bold text-[#081226]">
                   {studentStats.length > 0 ? (studentStats.reduce((a, b) => a + b.pct, 0) / studentStats.length).toFixed(1) : 0}%
                 </h4>
                 <p className="text-xs text-[#737686]">Across {examSubjects.length} subjects</p>
@@ -943,13 +993,13 @@ export const MarksView: React.FC = () => {
             </div>
 
             {/* Total Assessed */}
-            <div className="bg-white p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-[#eaedff] text-[#131b2e] flex items-center justify-center font-bold text-xl shrink-0">
-                <UserCheck className="w-6 h-6 text-[#131b2e]" />
+            <div className="bg-white p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-[#dbe8fb] text-[#081226] flex items-center justify-center font-bold text-xl shrink-0">
+                <UserCheck className="w-6 h-6 text-[#081226]" />
               </div>
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-[#737686]">Total Assessed</span>
-                <h4 className="text-sm font-bold text-[#131b2e]">{classStudents.length} Students</h4>
+                <h4 className="text-sm font-bold text-[#081226]">{classStudents.length} Students</h4>
                 <p className="text-xs text-[#737686]">100% Marksheets Generated</p>
               </div>
             </div>
@@ -961,13 +1011,13 @@ export const MarksView: React.FC = () => {
       {activeSubView === 'report' && (
         <section className="space-y-4">
           {/* STUDENT OPTION COMMAND BAR */}
-          <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs space-y-3">
+          <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs space-y-3">
             {/* Top Row: Academic Session, Class Option Filter, Search & Quick Action Buttons */}
             <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Academic Session Option */}
-                <div className="flex items-center gap-1.5 bg-[#f2f3ff] px-2.5 py-1.5 rounded-xl border border-[#dae2fd]">
-                  <Calendar className="w-3.5 h-3.5 text-[#004ac6] shrink-0" />
+                <div className="flex items-center gap-1.5 bg-[#edf4ff] px-2.5 py-1.5 rounded-xl border border-[#c8dcf8]">
+                  <Calendar className="w-3.5 h-3.5 text-[#0b5fff] shrink-0" />
                   <span className="text-[10px] font-bold text-[#737686] uppercase">Session:</span>
                   <select
                     value={activeAcademicYear}
@@ -975,7 +1025,7 @@ export const MarksView: React.FC = () => {
                       setActiveAcademicYear(e.target.value);
                       showToast(`Switched Academic Session to ${e.target.value}`, 'info');
                     }}
-                    className="bg-transparent text-xs font-bold text-[#004ac6] focus:outline-none cursor-pointer"
+                    className="bg-transparent text-xs font-bold text-[#0b5fff] focus:outline-none cursor-pointer"
                   >
                     {academicSessions.map(sess => (
                       <option key={sess.id} value={sess.name}>
@@ -986,7 +1036,7 @@ export const MarksView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsAcademicSessionModalOpen(true)}
-                    className="text-[10px] text-[#004ac6] hover:underline font-bold"
+                    className="text-[10px] text-[#0b5fff] hover:underline font-bold"
                     title="Manage Academic Sessions"
                   >
                     Manage
@@ -994,13 +1044,13 @@ export const MarksView: React.FC = () => {
                 </div>
 
                 {/* Class Option Filter */}
-                <div className="flex items-center gap-1.5 bg-[#f2f3ff] px-2.5 py-1.5 rounded-xl border border-[#dae2fd]">
+                <div className="flex items-center gap-1.5 bg-[#edf4ff] px-2.5 py-1.5 rounded-xl border border-[#c8dcf8]">
                   <Layers className="w-3.5 h-3.5 text-[#007d55] shrink-0" />
                   <span className="text-[10px] font-bold text-[#737686] uppercase">Class:</span>
                   <select
                     value={reportClassFilter}
                     onChange={e => setReportClassFilter(e.target.value)}
-                    className="bg-transparent text-xs font-bold text-[#131b2e] focus:outline-none cursor-pointer"
+                    className="bg-transparent text-xs font-bold text-[#081226] focus:outline-none cursor-pointer"
                   >
                     <option value="ALL">All Classes ({students.length})</option>
                     {classes.map(c => (
@@ -1019,7 +1069,7 @@ export const MarksView: React.FC = () => {
                     placeholder="Search student / roll..."
                     value={searchStudentTerm}
                     onChange={e => setSearchStudentTerm(e.target.value)}
-                    className="w-full h-8.5 pl-8 pr-7 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] placeholder:text-[#737686] outline-none focus:bg-white"
+                    className="w-full h-8.5 pl-8 pr-7 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] placeholder:text-[#737686] outline-none focus:bg-white"
                   />
                   {searchStudentTerm && (
                     <button
@@ -1035,21 +1085,23 @@ export const MarksView: React.FC = () => {
 
               {/* Action Buttons: Add Student Option, Edit Student Option, Print, WhatsApp */}
               <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={handleOpenAddStudentModal}
-                  className="h-8.5 px-3 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
-                  title="Enroll new student and generate official report card"
-                >
-                  <UserPlus className="w-3.5 h-3.5" />
-                  <span>+ Add Student Option</span>
-                </button>
+                {permissions.canManageStudents && (
+                  <button
+                    type="button"
+                    onClick={handleOpenAddStudentModal}
+                    className="h-8.5 px-3 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                    title="Enroll new student and generate official report card"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                    <span>+ Add Student Option</span>
+                  </button>
+                )}
 
-                {reportTargetStudent && (
+                {reportTargetStudent && permissions.canManageStudents && (
                   <button
                     type="button"
                     onClick={handleOpenEditStudentModal}
-                    className="h-8.5 px-2.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
+                    className="h-8.5 px-2.5 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center gap-1 active:scale-95 transition-all"
                     title="Edit selected student profile, remarks and attendance"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -1070,7 +1122,7 @@ export const MarksView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="h-8.5 px-2.5 bg-[#004ac6] text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs active:scale-95"
+                  className="h-8.5 px-2.5 bg-[#0b5fff] text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs active:scale-95"
                   title="Print or Save PDF Report Card"
                 >
                   <Printer className="w-3.5 h-3.5" />
@@ -1080,7 +1132,7 @@ export const MarksView: React.FC = () => {
             </div>
 
             {/* Bottom Row: Student Selector with Prev / Next Navigation and Quick Stats */}
-            <div className="pt-2 border-t border-[#eaedff] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+            <div className="pt-2 border-t border-[#dbe8fb] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
               <div className="flex items-center gap-2 flex-wrap">
                 {/* Prev & Next Navigation Buttons */}
                 <div className="flex items-center gap-1">
@@ -1088,7 +1140,7 @@ export const MarksView: React.FC = () => {
                     type="button"
                     onClick={handlePrevStudent}
                     disabled={reportFilteredStudents.length <= 1}
-                    className="w-8 h-8 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] disabled:opacity-40 flex items-center justify-center text-[#131b2e] border border-[#dae2fd]"
+                    className="w-8 h-8 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] disabled:opacity-40 flex items-center justify-center text-[#081226] border border-[#c8dcf8]"
                     title="Previous Student Report Card"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -1097,7 +1149,7 @@ export const MarksView: React.FC = () => {
                     type="button"
                     onClick={handleNextStudent}
                     disabled={reportFilteredStudents.length <= 1}
-                    className="w-8 h-8 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] disabled:opacity-40 flex items-center justify-center text-[#131b2e] border border-[#dae2fd]"
+                    className="w-8 h-8 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] disabled:opacity-40 flex items-center justify-center text-[#081226] border border-[#c8dcf8]"
                     title="Next Student Report Card"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -1115,7 +1167,7 @@ export const MarksView: React.FC = () => {
                       const s = students.find(x => x.id === e.target.value);
                       if (s) setActiveStudentForReport(s);
                     }}
-                    className="h-8.5 px-3 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#004ac6] border border-[#dae2fd] max-w-[280px] sm:max-w-[340px] truncate"
+                    className="h-8.5 px-3 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#0b5fff] border border-[#c8dcf8] max-w-[280px] sm:max-w-[340px] truncate"
                   >
                     {reportFilteredStudents.map(s => (
                       <option key={s.id} value={s.id}>
@@ -1132,10 +1184,10 @@ export const MarksView: React.FC = () => {
                   <span className="px-2 py-0.5 bg-[#bdffdb] text-[#002113] rounded-full text-[10px] font-bold">
                     Class Rank #{reportRank}
                   </span>
-                  <span className="text-[11px] font-bold text-[#131b2e]">
+                  <span className="text-[11px] font-bold text-[#081226]">
                     Total: {reportStats.total}/{examSubjects.length * 50} ({reportStats.pct}%)
                   </span>
-                  <span className="px-2 py-0.5 bg-[#dbe1ff] text-[#00174b] rounded-full text-[10px] font-bold">
+                  <span className="px-2 py-0.5 bg-[#d6e6ff] text-[#00174b] rounded-full text-[10px] font-bold">
                     Grade {reportStats.grade}
                   </span>
                 </div>
@@ -1144,26 +1196,26 @@ export const MarksView: React.FC = () => {
           </div>
 
           {/* Official Report Card Printable Canvas */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#eaedff] shadow-lg max-w-4xl mx-auto space-y-6 text-left">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#dbe8fb] shadow-lg max-w-4xl mx-auto space-y-6 text-left">
             {/* Report Card Header */}
-            <div className="border-b-2 border-[#004ac6] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="border-b-2 border-[#0b5fff] pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <img
                   src={institution.logoUrl}
                   alt={institution.name}
-                  className="w-16 h-16 rounded-2xl object-cover border border-[#dae2fd]"
+                  className="w-16 h-16 rounded-2xl object-cover border border-[#c8dcf8]"
                 />
                 <div>
-                  <h1 className="text-xl font-extrabold text-[#131b2e] tracking-tight">{institution.name.toUpperCase()}</h1>
+                  <h1 className="text-xl font-extrabold text-[#081226] tracking-tight">{institution.name.toUpperCase()}</h1>
                   <p className="text-xs text-[#737686]">{institution.boardName} • Affiliation #{institution.affiliationCode}</p>
                   <p className="text-[11px] text-[#737686]">{institution.address}</p>
                 </div>
               </div>
               <div className="text-left sm:text-right">
-                <span className="px-3 py-1 bg-[#004ac6] text-white font-bold text-xs rounded-xl uppercase">
+                <span className="px-3 py-1 bg-[#0b5fff] text-white font-bold text-xs rounded-xl uppercase">
                   Progress Report Card
                 </span>
-                <p className="text-xs font-bold text-[#004ac6] mt-1.5">
+                <p className="text-xs font-bold text-[#0b5fff] mt-1.5">
                   Academic Session: {reportTargetStudent?.academicYear || activeAcademicYear || institution.academicSession}
                 </p>
                 <p className="text-[10px] text-[#737686]">Exam: {selectedExam}</p>
@@ -1171,18 +1223,18 @@ export const MarksView: React.FC = () => {
             </div>
 
             {/* Student Profile Strip with Student Photo & Edit Option */}
-            <div className="bg-[#faf8ff] p-4 rounded-2xl border border-[#dae2fd] flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="bg-[#f4f8ff] p-4 rounded-2xl border border-[#c8dcf8] flex flex-col md:flex-row items-center justify-between gap-4">
               <div className="flex items-center gap-4 w-full md:w-auto">
                 <div className="relative group shrink-0">
                   <img
                     src={reportTargetStudent?.avatarUrl || STUDENT_AVATAR_PRESETS[0]}
                     alt={reportTargetStudent?.name}
-                    className="w-16 h-16 rounded-2xl object-cover border-2 border-[#004ac6] shadow-sm"
+                    className="w-16 h-16 rounded-2xl object-cover border-2 border-[#0b5fff] shadow-sm"
                   />
                   <button
                     type="button"
                     onClick={handleOpenEditStudentModal}
-                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#004ac6] text-white flex items-center justify-center shadow-xs hover:scale-105"
+                    className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#0b5fff] text-white flex items-center justify-center shadow-xs hover:scale-105"
                     title="Change Student Photo / Details"
                   >
                     <Edit3 className="w-3 h-3" />
@@ -1190,17 +1242,17 @@ export const MarksView: React.FC = () => {
                 </div>
                 <div className="space-y-0.5 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-[#131b2e] truncate">{reportTargetStudent?.name}</h3>
+                    <h3 className="text-base font-bold text-[#081226] truncate">{reportTargetStudent?.name}</h3>
                     <button
                       type="button"
                       onClick={handleOpenEditStudentModal}
-                      className="text-[#004ac6] hover:underline text-[10px] font-bold"
+                      className="text-[#0b5fff] hover:underline text-[10px] font-bold"
                     >
                       (Edit)
                     </button>
                   </div>
                   <p className="text-xs text-[#737686]">
-                    Roll No: <strong className="text-[#131b2e]">#{reportTargetStudent?.rollNo}</strong> • Class: <strong className="text-[#131b2e]">{reportTargetStudent?.classSec}</strong>
+                    Roll No: <strong className="text-[#081226]">#{reportTargetStudent?.rollNo}</strong> • Class: <strong className="text-[#081226]">{reportTargetStudent?.classSec}</strong>
                   </p>
                   <p className="text-xs text-[#737686]">
                     Parent: {reportTargetStudent?.parentName} ({reportTargetStudent?.parentRelation || 'Father'}) • Contact: {reportTargetStudent?.parentPhone}
@@ -1209,11 +1261,11 @@ export const MarksView: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-2 text-center text-xs w-full md:w-auto">
-                <div className="bg-white p-2.5 rounded-xl border border-[#dae2fd]">
+                <div className="bg-white p-2.5 rounded-xl border border-[#c8dcf8]">
                   <span className="text-[10px] text-[#737686] block">Class Rank</span>
-                  <span className="font-extrabold text-base text-[#004ac6]">#{reportRank}</span>
+                  <span className="font-extrabold text-base text-[#0b5fff]">#{reportRank}</span>
                 </div>
-                <div className="bg-white p-2.5 rounded-xl border border-[#dae2fd]">
+                <div className="bg-white p-2.5 rounded-xl border border-[#c8dcf8]">
                   <span className="text-[10px] text-[#737686] block">Attendance</span>
                   <span className="font-extrabold text-base text-[#007d55]">{reportTargetStudent?.attendancePct || 96}%</span>
                 </div>
@@ -1221,10 +1273,10 @@ export const MarksView: React.FC = () => {
             </div>
 
             {/* Subject Marks Breakdown Table */}
-            <div className="overflow-hidden rounded-2xl border border-[#eaedff]">
+            <div className="overflow-hidden rounded-2xl border border-[#dbe8fb]">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#f2f3ff] text-[#131b2e] font-bold text-[11px] uppercase border-b border-[#eaedff]">
+                  <tr className="bg-[#edf4ff] text-[#081226] font-bold text-[11px] uppercase border-b border-[#dbe8fb]">
                     <th className="py-2.5 px-4">Subject Name</th>
                     <th className="py-2.5 px-4 text-center">Max Marks</th>
                     <th className="py-2.5 px-4 text-center">Pass Marks</th>
@@ -1233,16 +1285,16 @@ export const MarksView: React.FC = () => {
                     <th className="py-2.5 px-4 text-center">Grade Point</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eaedff]">
+                <tbody className="divide-y divide-[#dbe8fb]">
                   {examSubjects.map(sub => {
                     const score = reportTargetStudent ? getScore(reportTargetStudent, sub) : 45;
                     const subPct = (score / 50) * 100;
                     return (
                       <tr key={sub}>
-                        <td className="py-2.5 px-4 font-bold text-[#131b2e]">{sub}</td>
+                        <td className="py-2.5 px-4 font-bold text-[#081226]">{sub}</td>
                         <td className="py-2.5 px-4 text-center text-[#737686]">50</td>
                         <td className="py-2.5 px-4 text-center text-[#737686]">17</td>
-                        <td className="py-2.5 px-4 text-center font-bold text-[#004ac6]">{score}</td>
+                        <td className="py-2.5 px-4 text-center font-bold text-[#0b5fff]">{score}</td>
                         <td className="py-2.5 px-4 text-center font-medium text-[#434655]">{subPct.toFixed(0)}%</td>
                         <td className="py-2.5 px-4 text-center font-bold text-[#007d55]">
                           {subPct >= 90 ? 'A1' : subPct >= 80 ? 'A2' : subPct >= 70 ? 'B1' : 'B2'}
@@ -1250,37 +1302,37 @@ export const MarksView: React.FC = () => {
                       </tr>
                     );
                   })}
-                  <tr className="bg-[#faf8ff] font-bold border-t-2 border-[#dae2fd]">
-                    <td className="py-3 px-4 text-sm text-[#131b2e]">Aggregate Total</td>
+                  <tr className="bg-[#f4f8ff] font-bold border-t-2 border-[#c8dcf8]">
+                    <td className="py-3 px-4 text-sm text-[#081226]">Aggregate Total</td>
                     <td className="py-3 px-4 text-center text-sm">{examSubjects.length * 50}</td>
                     <td className="py-3 px-4 text-center text-sm">{examSubjects.length * 17}</td>
-                    <td className="py-3 px-4 text-center text-sm text-[#004ac6]">{reportStats.total}</td>
+                    <td className="py-3 px-4 text-center text-sm text-[#0b5fff]">{reportStats.total}</td>
                     <td className="py-3 px-4 text-center text-sm text-[#007d55]">{reportStats.pct}%</td>
-                    <td className="py-3 px-4 text-center text-sm font-extrabold text-[#004ac6]">{reportStats.grade}</td>
+                    <td className="py-3 px-4 text-center text-sm font-extrabold text-[#0b5fff]">{reportStats.grade}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
 
             {/* Co-Scholastic & Discipline Assessment */}
-            <div className="bg-[#faf8ff] p-3.5 rounded-2xl border border-[#eaedff] space-y-2">
+            <div className="bg-[#f4f8ff] p-3.5 rounded-2xl border border-[#dbe8fb] space-y-2">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#737686] block">
                 Co-Scholastic & Discipline Assessment
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                <div className="bg-white p-2 rounded-xl border border-[#dae2fd] text-center">
+                <div className="bg-white p-2 rounded-xl border border-[#c8dcf8] text-center">
                   <span className="text-[10px] text-[#737686] block">Work Education</span>
                   <span className="font-bold text-[#007d55]">Grade A+</span>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-[#dae2fd] text-center">
+                <div className="bg-white p-2 rounded-xl border border-[#c8dcf8] text-center">
                   <span className="text-[10px] text-[#737686] block">Art & Culture</span>
                   <span className="font-bold text-[#007d55]">Grade A</span>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-[#dae2fd] text-center">
+                <div className="bg-white p-2 rounded-xl border border-[#c8dcf8] text-center">
                   <span className="text-[10px] text-[#737686] block">Health & Sports</span>
                   <span className="font-bold text-[#007d55]">Grade A+</span>
                 </div>
-                <div className="bg-white p-2 rounded-xl border border-[#dae2fd] text-center">
+                <div className="bg-white p-2 rounded-xl border border-[#c8dcf8] text-center">
                   <span className="text-[10px] text-[#737686] block">Discipline & Conduct</span>
                   <span className="font-bold text-[#007d55]">Grade A+</span>
                 </div>
@@ -1288,19 +1340,19 @@ export const MarksView: React.FC = () => {
             </div>
 
             {/* Remarks & Signatures */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[#eaedff]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-[#dbe8fb]">
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <span className="text-[10px] font-bold uppercase text-[#737686]">Class Teacher Remarks:</span>
                   <button
                     type="button"
                     onClick={handleOpenEditStudentModal}
-                    className="text-[10px] text-[#004ac6] hover:underline font-bold"
+                    className="text-[10px] text-[#0b5fff] hover:underline font-bold"
                   >
                     Edit Remarks
                   </button>
                 </div>
-                <p className="text-xs text-[#434655] italic bg-[#faf8ff] p-3 rounded-xl border border-[#dae2fd]">
+                <p className="text-xs text-[#434655] italic bg-[#f4f8ff] p-3 rounded-xl border border-[#c8dcf8]">
                   "{customRemarksMap[reportTargetStudent?.id || ''] || reportTargetStudent?.note || REMARK_PRESETS[0]}"
                 </p>
                 {/* Quick remark templates */}
@@ -1316,7 +1368,7 @@ export const MarksView: React.FC = () => {
                           showToast('Teacher remark updated!', 'info');
                         }
                       }}
-                      className="text-[9px] px-2 py-0.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-full border border-[#dae2fd]"
+                      className="text-[9px] px-2 py-0.5 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] rounded-full border border-[#c8dcf8]"
                     >
                       Template {idx + 1}
                     </button>
@@ -1327,7 +1379,7 @@ export const MarksView: React.FC = () => {
               <div className="flex flex-col items-center md:items-end justify-end">
                 <div className="text-center">
                   <div className="w-36 h-10 border-b border-dashed border-[#737686] mb-1 flex items-center justify-center">
-                    <span className="text-xs font-serif italic text-[#004ac6]">{institution.principalName}</span>
+                    <span className="text-xs font-serif italic text-[#0b5fff]">{institution.principalName}</span>
                   </div>
                   <span className="text-[10px] font-bold text-[#737686] uppercase block">
                     {institution.principalDesignation} Signature & Stamp
@@ -1343,16 +1395,16 @@ export const MarksView: React.FC = () => {
       {/* Add Exam Modal */}
       {isAddExamModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[#eaedff] space-y-4 text-left">
+          <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[#dbe8fb] space-y-4 text-left">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Award className="w-5 h-5 text-[#004ac6]" />
-                <h3 className="font-bold text-base text-[#131b2e]">Create New Examination</h3>
+                <Award className="w-5 h-5 text-[#0b5fff]" />
+                <h3 className="font-bold text-base text-[#081226]">Create New Examination</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddExamModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686]"
+                className="w-8 h-8 rounded-full bg-[#edf4ff] flex items-center justify-center text-[#737686]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1367,7 +1419,7 @@ export const MarksView: React.FC = () => {
                   value={newExamName}
                   onChange={e => setNewExamName(e.target.value)}
                   placeholder="e.g. Unit Test 3, Pre-Board Exam, Semester 1"
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8] focus:bg-white"
                 />
               </div>
 
@@ -1380,7 +1432,7 @@ export const MarksView: React.FC = () => {
                     value={newExamCode}
                     onChange={e => setNewExamCode(e.target.value)}
                     placeholder="e.g. UT-3, PRE-BOARD"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono font-bold text-[#004ac6] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono font-bold text-[#0b5fff] border border-[#c8dcf8]"
                   />
                 </div>
 
@@ -1393,7 +1445,7 @@ export const MarksView: React.FC = () => {
                     max={200}
                     value={newExamMaxMarks}
                     onChange={e => setNewExamMaxMarks(parseInt(e.target.value, 10) || 50)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
               </div>
@@ -1402,13 +1454,13 @@ export const MarksView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddExamModalOpen(false)}
-                  className="flex-1 h-10 bg-[#f2f3ff] text-[#434655] font-bold rounded-xl text-xs"
+                  className="flex-1 h-10 bg-[#edf4ff] text-[#434655] font-bold rounded-xl text-xs"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="flex-1 h-10 bg-[#004ac6] text-white font-bold rounded-xl text-xs shadow-md active:scale-95 transition-all"
+                  className="flex-1 h-10 bg-[#0b5fff] text-white font-bold rounded-xl text-xs shadow-md active:scale-95 transition-all"
                 >
                   Create Examination
                 </button>
@@ -1421,16 +1473,16 @@ export const MarksView: React.FC = () => {
       {/* Add Subject Modal */}
       {isAddSubjectModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[#eaedff] space-y-4 text-left">
+          <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[#dbe8fb] space-y-4 text-left">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <BookOpen className="w-5 h-5 text-[#007d55]" />
-                <h3 className="font-bold text-base text-[#131b2e]">Add Subject to Examination</h3>
+                <h3 className="font-bold text-base text-[#081226]">Add Subject to Examination</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setIsAddSubjectModalOpen(false)}
-                className="w-8 h-8 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686]"
+                className="w-8 h-8 rounded-full bg-[#edf4ff] flex items-center justify-center text-[#737686]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1445,7 +1497,7 @@ export const MarksView: React.FC = () => {
                   value={newSubjectName}
                   onChange={e => setNewSubjectName(e.target.value)}
                   placeholder="e.g. Computer Science, Physics, Chemistry, Hindi"
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8] focus:bg-white"
                 />
               </div>
 
@@ -1453,7 +1505,7 @@ export const MarksView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddSubjectModalOpen(false)}
-                  className="flex-1 h-10 bg-[#f2f3ff] text-[#434655] font-bold rounded-xl text-xs"
+                  className="flex-1 h-10 bg-[#edf4ff] text-[#434655] font-bold rounded-xl text-xs"
                 >
                   Cancel
                 </button>
@@ -1473,11 +1525,11 @@ export const MarksView: React.FC = () => {
       {isAddStudentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-4 sm:p-5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-4 sm:p-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
                   <UserPlus className="w-5 h-5 text-white" />
@@ -1504,7 +1556,7 @@ export const MarksView: React.FC = () => {
                   <select
                     value={newStudentSession}
                     onChange={e => setNewStudentSession(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#004ac6] focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold text-[#0b5fff] focus:bg-white outline-none"
                   >
                     {academicSessions.map(sess => (
                       <option key={sess.id} value={sess.name}>
@@ -1518,7 +1570,7 @@ export const MarksView: React.FC = () => {
                   <select
                     value={newStudentClass}
                     onChange={e => setNewStudentClass(e.target.value)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold focus:bg-white outline-none"
                   >
                     {classes.map(c => (
                       <option key={c.id} value={c.name}>
@@ -1539,7 +1591,7 @@ export const MarksView: React.FC = () => {
                     value={newStudentName}
                     onChange={e => setNewStudentName(e.target.value)}
                     placeholder="e.g. Aarav Sharma"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-semibold focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1548,7 +1600,7 @@ export const MarksView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setNewStudentRoll(`DPS-${Math.floor(1000 + Math.random() * 9000)}`)}
-                      className="text-[10px] font-bold text-[#004ac6] hover:underline"
+                      className="text-[10px] font-bold text-[#0b5fff] hover:underline"
                     >
                       Auto-Gen Roll
                     </button>
@@ -1559,19 +1611,19 @@ export const MarksView: React.FC = () => {
                     value={newStudentRoll}
                     onChange={e => setNewStudentRoll(e.target.value)}
                     placeholder="DPS-1024"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
               </div>
 
               {/* Student Photo & Camera Studio */}
-              <div className="p-3 bg-[#f2f3ff] rounded-2xl border border-[#dae2fd] space-y-2.5">
+              <div className="p-3 bg-[#edf4ff] rounded-2xl border border-[#c8dcf8] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="font-bold uppercase text-[10px] text-[#737686] flex items-center gap-1.5">
-                    <Camera className="w-3.5 h-3.5 text-[#004ac6]" />
+                    <Camera className="w-3.5 h-3.5 text-[#0b5fff]" />
                     Student Photo & Profile Picture
                   </label>
-                  <span className="text-[10px] text-[#004ac6] font-semibold">Camera, Upload or Presets</span>
+                  <span className="text-[10px] text-[#0b5fff] font-semibold">Camera, Upload or Presets</span>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -1580,12 +1632,12 @@ export const MarksView: React.FC = () => {
                     <img
                       src={newStudentAvatar}
                       alt="Student Preview"
-                      className="w-14 h-14 rounded-2xl object-cover border-2 border-[#004ac6] shadow-xs bg-white"
+                      className="w-14 h-14 rounded-2xl object-cover border-2 border-[#0b5fff] shadow-xs bg-white"
                     />
                     <button
                       type="button"
                       onClick={() => setIsAddStudentCameraOpen(true)}
-                      className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#004ac6] hover:bg-[#003899] text-white flex items-center justify-center shadow active:scale-95 transition-all"
+                      className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#0b5fff] hover:bg-[#003899] text-white flex items-center justify-center shadow active:scale-95 transition-all"
                       title="Take Photo with Camera"
                     >
                       <Camera className="w-3 h-3" />
@@ -1598,13 +1650,13 @@ export const MarksView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setIsAddStudentCameraOpen(true)}
-                        className="flex-1 h-8 px-2.5 bg-gradient-to-r from-[#004ac6] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                        className="flex-1 h-8 px-2.5 bg-gradient-to-r from-[#0b5fff] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
                       >
                         <Camera className="w-3.5 h-3.5" />
                         <span>Camera</span>
                       </button>
 
-                      <label className="flex-1 h-8 px-2.5 bg-white hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
+                      <label className="flex-1 h-8 px-2.5 bg-white hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
                         <Upload className="w-3.5 h-3.5" />
                         <span>Upload</span>
                         <input
@@ -1633,7 +1685,7 @@ export const MarksView: React.FC = () => {
                           const rand = STUDENT_AVATAR_PRESETS[Math.floor(Math.random() * STUDENT_AVATAR_PRESETS.length)];
                           setNewStudentAvatar(rand);
                         }}
-                        className="h-8 px-2.5 bg-white hover:bg-[#eaedff] text-[#434655] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center gap-1"
+                        className="h-8 px-2.5 bg-white hover:bg-[#dbe8fb] text-[#434655] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center gap-1"
                         title="Random Avatar"
                       >
                         <RefreshCw className="w-3 h-3" />
@@ -1649,7 +1701,7 @@ export const MarksView: React.FC = () => {
                             type="button"
                             onClick={() => setNewStudentAvatar(url)}
                             className={`relative rounded-lg p-0.5 transition-all shrink-0 ${
-                              isSelected ? 'ring-2 ring-[#004ac6] scale-105' : 'opacity-70 hover:opacity-100'
+                              isSelected ? 'ring-2 ring-[#0b5fff] scale-105' : 'opacity-70 hover:opacity-100'
                             }`}
                           >
                             <img src={url} alt={`Preset ${idx + 1}`} className="w-7 h-7 rounded-md object-cover" />
@@ -1670,7 +1722,7 @@ export const MarksView: React.FC = () => {
                     value={newParentName}
                     onChange={e => setNewParentName(e.target.value)}
                     placeholder="e.g. Mr. Rajesh Sharma"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1683,7 +1735,7 @@ export const MarksView: React.FC = () => {
                       setNewParentWhatsApp(e.target.value);
                     }}
                     placeholder="9876543210"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-mono focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-mono focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1694,26 +1746,26 @@ export const MarksView: React.FC = () => {
                     max={100}
                     value={newStudentAttendance}
                     onChange={e => setNewStudentAttendance(Math.min(100, Math.max(0, parseInt(e.target.value, 10) || 0)))}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#007d55] text-center focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold text-[#007d55] text-center focus:bg-white outline-none"
                   />
                 </div>
               </div>
 
               {/* Subject Marks for Current Exam with live calculation */}
-              <div className="pt-2 border-t border-[#eaedff]">
+              <div className="pt-2 border-t border-[#dbe8fb]">
                 <div className="flex items-center justify-between mb-2">
                   <label className="font-bold uppercase text-[10px] text-[#737686]">
                     Subject Marks for {selectedExam} (Max 50)
                   </label>
-                  <span className="text-[10px] text-[#004ac6] font-semibold">Pre-filled with passing scores</span>
+                  <span className="text-[10px] text-[#0b5fff] font-semibold">Pre-filled with passing scores</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {examSubjects.map(sub => {
                     const subKey = sub.toLowerCase().replace(/[^a-z0-9]/g, '');
                     const currentVal = newStudentInitialMarks[subKey] !== undefined ? newStudentInitialMarks[subKey] : 42;
                     return (
-                      <div key={sub} className="bg-[#f2f3ff] p-2 rounded-xl border border-[#dae2fd]">
-                        <span className="text-[10px] font-bold text-[#131b2e] block truncate mb-1">{sub}</span>
+                      <div key={sub} className="bg-[#edf4ff] p-2 rounded-xl border border-[#c8dcf8]">
+                        <span className="text-[10px] font-bold text-[#081226] block truncate mb-1">{sub}</span>
                         <input
                           type="number"
                           min={0}
@@ -1723,7 +1775,7 @@ export const MarksView: React.FC = () => {
                             const val = Math.max(0, Math.min(50, parseInt(e.target.value, 10) || 0));
                             setNewStudentInitialMarks(prev => ({ ...prev, [subKey]: val }));
                           }}
-                          className="w-full h-8 px-2 bg-white rounded-lg border border-[#dae2fd] text-center font-bold text-xs outline-none"
+                          className="w-full h-8 px-2 bg-white rounded-lg border border-[#c8dcf8] text-center font-bold text-xs outline-none"
                         />
                       </div>
                     );
@@ -1732,7 +1784,7 @@ export const MarksView: React.FC = () => {
               </div>
 
               {/* Teacher Remarks for Report Card */}
-              <div className="pt-2 border-t border-[#eaedff]">
+              <div className="pt-2 border-t border-[#dbe8fb]">
                 <label className="font-bold uppercase text-[10px] text-[#737686] block mb-1">
                   Class Teacher Remark on Report Card
                 </label>
@@ -1741,7 +1793,7 @@ export const MarksView: React.FC = () => {
                   value={newStudentRemarks}
                   onChange={e => setNewStudentRemarks(e.target.value)}
                   placeholder="Enter remarks about student's performance..."
-                  className="w-full p-2.5 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs text-[#131b2e] focus:bg-white outline-none"
+                  className="w-full p-2.5 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs text-[#081226] focus:bg-white outline-none"
                 />
                 <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                   <span className="text-[9px] font-bold text-[#737686]">Suggestions:</span>
@@ -1750,7 +1802,7 @@ export const MarksView: React.FC = () => {
                       key={idx}
                       type="button"
                       onClick={() => setNewStudentRemarks(rem)}
-                      className="text-[9px] px-2 py-0.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-full border border-[#dae2fd]"
+                      className="text-[9px] px-2 py-0.5 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] rounded-full border border-[#c8dcf8]"
                     >
                       {idx === 0 ? 'Exemplary' : idx === 1 ? 'Analytical' : idx === 2 ? 'Hardworking' : 'Attentive'}
                     </button>
@@ -1763,13 +1815,13 @@ export const MarksView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddStudentModalOpen(false)}
-                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5"
+                  className="h-10 px-5 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>Enroll & Generate Report Card</span>
@@ -1784,11 +1836,11 @@ export const MarksView: React.FC = () => {
       {isEditStudentModalOpen && reportTargetStudent && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-4 sm:p-5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-4 sm:p-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
                   <Edit3 className="w-5 h-5 text-white" />
@@ -1816,7 +1868,7 @@ export const MarksView: React.FC = () => {
                     required
                     value={editStudentData.name || ''}
                     onChange={e => setEditStudentData(prev => ({ ...prev, name: e.target.value }))}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-semibold focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1826,7 +1878,7 @@ export const MarksView: React.FC = () => {
                     required
                     value={editStudentData.rollNo || ''}
                     onChange={e => setEditStudentData(prev => ({ ...prev, rollNo: e.target.value }))}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
               </div>
@@ -1842,7 +1894,7 @@ export const MarksView: React.FC = () => {
                       classSec: e.target.value,
                       gradeLevel: e.target.value.replace(/^Class\s*/i, ''),
                     }))}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold focus:bg-white outline-none"
                   >
                     {classes.map(c => (
                       <option key={c.id} value={c.name}>
@@ -1856,7 +1908,7 @@ export const MarksView: React.FC = () => {
                   <select
                     value={editStudentData.academicYear || activeAcademicYear}
                     onChange={e => setEditStudentData(prev => ({ ...prev, academicYear: e.target.value }))}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#004ac6] focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold text-[#0b5fff] focus:bg-white outline-none"
                   >
                     {academicSessions.map(sess => (
                       <option key={sess.id} value={sess.name}>
@@ -1868,13 +1920,13 @@ export const MarksView: React.FC = () => {
               </div>
 
               {/* Student Photo & Camera Studio */}
-              <div className="p-3 bg-[#f2f3ff] rounded-2xl border border-[#dae2fd] space-y-2.5">
+              <div className="p-3 bg-[#edf4ff] rounded-2xl border border-[#c8dcf8] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <label className="font-bold uppercase text-[10px] text-[#737686] flex items-center gap-1.5">
-                    <Camera className="w-3.5 h-3.5 text-[#004ac6]" />
+                    <Camera className="w-3.5 h-3.5 text-[#0b5fff]" />
                     Student Photo & Profile Picture
                   </label>
-                  <span className="text-[10px] text-[#004ac6] font-semibold">Camera, Upload or Presets</span>
+                  <span className="text-[10px] text-[#0b5fff] font-semibold">Camera, Upload or Presets</span>
                 </div>
 
                 <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -1883,12 +1935,12 @@ export const MarksView: React.FC = () => {
                     <img
                       src={editStudentData.avatarUrl || STUDENT_AVATAR_PRESETS[0]}
                       alt="Student Preview"
-                      className="w-14 h-14 rounded-2xl object-cover border-2 border-[#004ac6] shadow-xs bg-white"
+                      className="w-14 h-14 rounded-2xl object-cover border-2 border-[#0b5fff] shadow-xs bg-white"
                     />
                     <button
                       type="button"
                       onClick={() => setIsEditStudentCameraOpen(true)}
-                      className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#004ac6] hover:bg-[#003899] text-white flex items-center justify-center shadow active:scale-95 transition-all"
+                      className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#0b5fff] hover:bg-[#003899] text-white flex items-center justify-center shadow active:scale-95 transition-all"
                       title="Take Photo with Camera"
                     >
                       <Camera className="w-3 h-3" />
@@ -1901,13 +1953,13 @@ export const MarksView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setIsEditStudentCameraOpen(true)}
-                        className="flex-1 h-8 px-2.5 bg-gradient-to-r from-[#004ac6] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                        className="flex-1 h-8 px-2.5 bg-gradient-to-r from-[#0b5fff] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
                       >
                         <Camera className="w-3.5 h-3.5" />
                         <span>Camera</span>
                       </button>
 
-                      <label className="flex-1 h-8 px-2.5 bg-white hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
+                      <label className="flex-1 h-8 px-2.5 bg-white hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
                         <Upload className="w-3.5 h-3.5" />
                         <span>Upload</span>
                         <input
@@ -1936,7 +1988,7 @@ export const MarksView: React.FC = () => {
                           const rand = STUDENT_AVATAR_PRESETS[Math.floor(Math.random() * STUDENT_AVATAR_PRESETS.length)];
                           setEditStudentData(prev => ({ ...prev, avatarUrl: rand }));
                         }}
-                        className="h-8 px-2.5 bg-white hover:bg-[#eaedff] text-[#434655] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center gap-1"
+                        className="h-8 px-2.5 bg-white hover:bg-[#dbe8fb] text-[#434655] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center gap-1"
                         title="Random Avatar"
                       >
                         <RefreshCw className="w-3 h-3" />
@@ -1952,7 +2004,7 @@ export const MarksView: React.FC = () => {
                             type="button"
                             onClick={() => setEditStudentData(prev => ({ ...prev, avatarUrl: url }))}
                             className={`relative rounded-lg p-0.5 transition-all shrink-0 ${
-                              isSelected ? 'ring-2 ring-[#004ac6] scale-105' : 'opacity-70 hover:opacity-100'
+                              isSelected ? 'ring-2 ring-[#0b5fff] scale-105' : 'opacity-70 hover:opacity-100'
                             }`}
                           >
                             <img src={url} alt={`Preset ${idx + 1}`} className="w-7 h-7 rounded-md object-cover" />
@@ -1972,7 +2024,7 @@ export const MarksView: React.FC = () => {
                     type="text"
                     value={editStudentData.parentName || ''}
                     onChange={e => setEditStudentData(prev => ({ ...prev, parentName: e.target.value }))}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1985,7 +2037,7 @@ export const MarksView: React.FC = () => {
                       parentPhone: e.target.value,
                       parentWhatsApp: e.target.value,
                     }))}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-mono focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-mono focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1996,7 +2048,7 @@ export const MarksView: React.FC = () => {
                     max={100}
                     value={editStudentData.attendancePct || 96}
                     onChange={e => setEditStudentData(prev => ({ ...prev, attendancePct: parseInt(e.target.value, 10) || 96 }))}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold text-[#007d55] text-center focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold text-[#007d55] text-center focus:bg-white outline-none"
                   />
                 </div>
               </div>
@@ -2010,7 +2062,7 @@ export const MarksView: React.FC = () => {
                   rows={2}
                   value={editStudentRemark}
                   onChange={e => setEditStudentRemark(e.target.value)}
-                  className="w-full p-2.5 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs text-[#131b2e] focus:bg-white outline-none"
+                  className="w-full p-2.5 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs text-[#081226] focus:bg-white outline-none"
                 />
                 <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
                   <span className="text-[9px] font-bold text-[#737686]">Templates:</span>
@@ -2019,7 +2071,7 @@ export const MarksView: React.FC = () => {
                       key={idx}
                       type="button"
                       onClick={() => setEditStudentRemark(rem)}
-                      className="text-[9px] px-2 py-0.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-full border border-[#dae2fd]"
+                      className="text-[9px] px-2 py-0.5 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] rounded-full border border-[#c8dcf8]"
                     >
                       {idx === 0 ? 'Exemplary' : idx === 1 ? 'Analytical' : idx === 2 ? 'Hardworking' : 'Attentive'}
                     </button>
@@ -2032,13 +2084,13 @@ export const MarksView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsEditStudentModalOpen(false)}
-                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-10 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-10 px-5 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5"
+                  className="h-10 px-5 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl font-bold text-xs shadow-md active:scale-95 transition-all flex items-center gap-1.5"
                 >
                   <Save className="w-4 h-4" />
                   <span>Save Student Profile</span>

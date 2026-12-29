@@ -48,6 +48,8 @@ export interface Student {
   parentPhone: string;
   parentWhatsApp: string;
   parentEmail?: string;
+  studentPhone?: string;
+  classId?: string;
   attendancePct: number;
   totalPresent: number;
   totalWorkingDays: number;
@@ -305,9 +307,81 @@ export type ActiveTab =
   | 'sync' 
   | 'students' 
   | 'teachers' 
+  | 'access'
   | 'branding'
   | 'settings'
   | 'login';
+
+export type FirestoreRole = 'admin' | 'teacher' | 'parent' | 'student';
+
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export interface TeacherRbacPermissions {
+  canAddStudents: boolean;
+  canEditAttendance: boolean;
+  canEditMarks: boolean;
+  canPostNotices: boolean;
+  canManageFees: boolean;
+}
+
+export interface StaffAccessPermissions {
+  canAddStudents: boolean;
+  canEditAttendance: boolean;
+  canEditMarks: boolean;
+  canPostNotices: boolean;
+  canManageFees: boolean;
+  canManageSyllabus: boolean;
+  canManageTimetable: boolean;
+  canManageFaculty: boolean;
+  canManageCalendar: boolean;
+}
+
+export interface SharedPhoneProfile {
+  id: string;
+  role: FirestoreRole;
+  displayName: string;
+  studentId?: string;
+  classId?: string;
+  className?: string;
+}
+
+export interface AuthorizedPhoneDoc {
+  phoneNumber: string;
+  email?: string;
+  displayName: string;
+  primaryRole: FirestoreRole;
+  status: 'active' | 'deactivated';
+  profiles: SharedPhoneProfile[];
+  assignedClassIds: string[];
+  linkedStudentIds: string[];
+  linkedClassIds: string[];
+  permissions: TeacherRbacPermissions;
+  updatedAt?: unknown;
+  updatedByPhone: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  actorUid: string;
+  actorPhone: string;
+  actorRole: 'admin' | 'teacher';
+  action: string;
+  targetPath: string;
+  details: string;
+  createdAtLabel?: string;
+  createdAtMs?: number;
+}
+
+export interface HomeworkAssignmentDoc {
+  id: string;
+  classId: string;
+  subject: string;
+  title: string;
+  description: string;
+  dueDate: string;
+  postedByName: string;
+  postedByPhone: string;
+}
 
 export interface CalendarEvent {
   id: string;

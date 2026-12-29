@@ -4,6 +4,7 @@ import { Student } from '../types';
 import { StudentDetailModal } from '../components/StudentDetailModal';
 import { StudentEditModal } from '../components/StudentEditModal';
 import { StudentPhotoModal } from '../components/StudentPhotoModal';
+import { toClassId } from '../utils/permissions';
 import {
   Send,
   UserPlus,
@@ -36,7 +37,20 @@ export const StudentsDirectoryView: React.FC = () => {
     getFeeForStudent,
     deleteStudent,
     updateStudent,
+    permissions,
+    hasAdminAccess,
+    userRole,
+    assignedClassIds,
   } = useApp();
+
+  const visibleClasses = useMemo(() => {
+    if (userRole === 'Teacher / Faculty' && assignedClassIds.length > 0) {
+      return classes.filter(
+        c => assignedClassIds.includes(c.id) || assignedClassIds.includes(toClassId(c.name))
+      );
+    }
+    return classes;
+  }, [classes, userRole, assignedClassIds]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('ALL');
@@ -60,6 +74,11 @@ export const StudentsDirectoryView: React.FC = () => {
 
   const filteredStudents = useMemo(() => {
     return students.filter(s => {
+      if (userRole === 'Teacher / Faculty' && assignedClassIds.length > 0) {
+        const sClassId = s.classId || toClassId(s.classSec);
+        if (!assignedClassIds.includes(sClassId)) return false;
+      }
+
       const q = searchQuery.toLowerCase().trim();
       const matchesSearch =
         !q ||
@@ -77,7 +96,7 @@ export const StudentsDirectoryView: React.FC = () => {
 
       return matchesSearch && matchesClass;
     });
-  }, [students, searchQuery, selectedClassFilter]);
+  }, [students, searchQuery, selectedClassFilter, userRole, assignedClassIds]);
 
   const handleAddNewStudent = () => {
     setEditingStudent(null);
@@ -97,8 +116,8 @@ export const StudentsDirectoryView: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="text-lg sm:text-2xl font-bold text-[#131b2e]">Students Database & Directory</h2>
-            <span className="px-2.5 py-0.5 bg-[#dbe1ff] text-[#004ac6] font-bold text-xs rounded-full">
+            <h2 className="text-lg sm:text-2xl font-bold text-[#081226]">Students Database & Directory</h2>
+            <span className="px-2.5 py-0.5 bg-[#d6e6ff] text-[#0b5fff] font-bold text-xs rounded-full">
               {filteredStudents.length} Records
             </span>
           </div>
@@ -118,26 +137,28 @@ export const StudentsDirectoryView: React.FC = () => {
                 defaultRecipientType: 'principal',
               })
             }
-            className="h-10 px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
+            className="h-10 px-3 bg-white border border-[#c8dcf8] hover:bg-[#dbe8fb] text-[#081226] rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all shadow-xs active:scale-95"
             type="button"
           >
-            <Send className="w-3.5 h-3.5 text-[#004ac6]" />
+            <Send className="w-3.5 h-3.5 text-[#0b5fff]" />
             <span className="truncate">Push Roster</span>
           </button>
 
-          <button
-            onClick={handleAddNewStudent}
-            className="h-10 px-3.5 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
-            type="button"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span className="truncate">+ Add Student</span>
-          </button>
+          {permissions.canManageStudents && (
+            <button
+              onClick={handleAddNewStudent}
+              className="h-10 px-3.5 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl sm:rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              type="button"
+            >
+              <UserPlus className="w-4 h-4" />
+              <span className="truncate">+ Add Student</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Class Option Selector & Search Bar */}
-      <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-3">
+      <div className="bg-white p-3 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] space-y-3">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
           {/* Search Input */}
           <div className="relative md:col-span-2">
@@ -146,7 +167,7 @@ export const StudentsDirectoryView: React.FC = () => {
               placeholder="Search by student name, roll number, parent name, or class..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full h-10 pl-9 pr-4 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#004ac6]/30 border border-[#dae2fd]"
+              className="w-full h-10 pl-9 pr-4 bg-[#edf4ff] rounded-xl text-xs text-[#081226] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b5fff]/30 border border-[#c8dcf8]"
             />
             <Search className="w-4 h-4 text-[#737686] absolute left-3 top-1/2 -translate-y-1/2" />
           </div>
@@ -157,10 +178,14 @@ export const StudentsDirectoryView: React.FC = () => {
               <select
                 value={selectedClassFilter}
                 onChange={e => setSelectedClassFilter(e.target.value)}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd] focus:bg-white cursor-pointer"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8] focus:bg-white cursor-pointer"
               >
-                <option value="ALL">All Classes & Tiers ({classes.length})</option>
-                {classes.map(c => (
+                <option value="ALL">
+                  {userRole === 'Teacher / Faculty'
+                    ? `My Assigned Classes (${visibleClasses.length})`
+                    : `All Classes & Tiers (${visibleClasses.length})`}
+                </option>
+                {visibleClasses.map(c => (
                   <option key={c.id} value={c.name}>
                     {c.name} ({c.category})
                   </option>
@@ -168,15 +193,17 @@ export const StudentsDirectoryView: React.FC = () => {
               </select>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setIsClassModalOpen(true)}
-              className="h-10 px-3 bg-[#eaedff] hover:bg-[#dbe1ff] text-[#004ac6] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 active:scale-95"
-              title="Add or Manage Classes"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Add Class</span>
-            </button>
+            {hasAdminAccess && (
+              <button
+                type="button"
+                onClick={() => setIsClassModalOpen(true)}
+                className="h-10 px-3 bg-[#dbe8fb] hover:bg-[#d6e6ff] text-[#0b5fff] rounded-xl text-xs font-bold flex items-center gap-1 shrink-0 active:scale-95"
+                title="Add or Manage Classes"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Class</span>
+              </button>
+            )}
           </div>
         </div>
 
@@ -186,22 +213,22 @@ export const StudentsDirectoryView: React.FC = () => {
             onClick={() => setSelectedClassFilter('ALL')}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 shrink-0 ${
               selectedClassFilter === 'ALL'
-                ? 'bg-[#004ac6] text-white shadow-xs'
-                : 'bg-[#f2f3ff] text-[#434655] hover:bg-[#eaedff]'
+                ? 'bg-[#0b5fff] text-white shadow-xs'
+                : 'bg-[#edf4ff] text-[#434655] hover:bg-[#dbe8fb]'
             }`}
             type="button"
           >
-            All Classes ({students.length})
+            {userRole === 'Teacher / Faculty' ? 'All Assigned' : 'All Classes'} ({filteredStudents.length})
           </button>
 
-          {classes.slice(0, 10).map(cls => (
+          {visibleClasses.slice(0, 10).map(cls => (
             <button
               key={cls.id}
               onClick={() => setSelectedClassFilter(cls.name)}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 shrink-0 ${
                 selectedClassFilter === cls.name
-                  ? 'bg-[#004ac6] text-white shadow-xs'
-                  : 'bg-[#f2f3ff] text-[#434655] hover:bg-[#eaedff]'
+                  ? 'bg-[#0b5fff] text-white shadow-xs'
+                  : 'bg-[#edf4ff] text-[#434655] hover:bg-[#dbe8fb]'
               }`}
               type="button"
             >
@@ -220,7 +247,7 @@ export const StudentsDirectoryView: React.FC = () => {
           return (
             <div
               key={student.id}
-              className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-[#eaedff] shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-3.5"
+              className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-[#dbe8fb] shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-3.5"
             >
               <div className="space-y-3">
                 {/* Header with Student Photo & Class */}
@@ -230,25 +257,27 @@ export const StudentsDirectoryView: React.FC = () => {
                       <img
                         src={student.avatarUrl}
                         alt={student.name}
-                        className="w-12 h-12 rounded-2xl object-cover border-2 border-[#dae2fd] shadow-xs"
+                        className="w-12 h-12 rounded-2xl object-cover border-2 border-[#c8dcf8] shadow-xs"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setPhotoStudentId(student.id)}
-                        aria-label={`Add or take photo for ${student.name}`}
-                        className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#004ac6] hover:bg-[#1e3a8a] text-white flex items-center justify-center shadow-md border-2 border-white active:scale-95 transition-all"
-                        title="Add or Take Photo"
-                      >
-                        <Camera className="w-3 h-3" />
-                      </button>
+                      {permissions.canManageStudents && (
+                        <button
+                          type="button"
+                          onClick={() => setPhotoStudentId(student.id)}
+                          aria-label={`Add or take photo for ${student.name}`}
+                          className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-[#0b5fff] hover:bg-[#081b44] text-white flex items-center justify-center shadow-md border-2 border-white active:scale-95 transition-all"
+                          title="Add or Take Photo"
+                        >
+                          <Camera className="w-3 h-3" />
+                        </button>
+                      )}
                     </div>
 
                     <div className="min-w-0">
-                      <h3 className="text-sm font-bold text-[#131b2e] truncate">{student.name}</h3>
+                      <h3 className="text-sm font-bold text-[#081226] truncate">{student.name}</h3>
                       <div className="flex items-center gap-1.5 text-xs text-[#737686]">
-                        <span className="font-mono font-bold text-[#004ac6]">Roll #{student.rollNo}</span>
+                        <span className="font-mono font-bold text-[#0b5fff]">Roll #{student.rollNo}</span>
                         <span>•</span>
-                        <span className="font-semibold text-[#131b2e] truncate">{student.classSec}</span>
+                        <span className="font-semibold text-[#081226] truncate">{student.classSec}</span>
                       </div>
                     </div>
                   </div>
@@ -263,16 +292,16 @@ export const StudentsDirectoryView: React.FC = () => {
                 </div>
 
                 {/* Parent & Financial Info */}
-                <div className="bg-[#faf8ff] p-3 rounded-2xl border border-[#dae2fd]/60 space-y-1.5 text-xs">
+                <div className="bg-[#f4f8ff] p-3 rounded-2xl border border-[#c8dcf8]/60 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between text-[#434655]">
-                    <span>Parent: <strong className="text-[#131b2e]">{student.parentName}</strong></span>
+                    <span>Parent: <strong className="text-[#081226]">{student.parentName}</strong></span>
                     <span className="text-[10px] text-[#737686]">{student.parentRelation}</span>
                   </div>
                   <div className="flex items-center justify-between text-[#434655]">
                     <span>WhatsApp:</span>
-                    <span className="font-mono font-bold text-[#131b2e]">{student.parentWhatsApp}</span>
+                    <span className="font-mono font-bold text-[#081226]">{student.parentWhatsApp}</span>
                   </div>
-                  <div className="flex items-center justify-between pt-1 border-t border-[#dae2fd]/40">
+                  <div className="flex items-center justify-between pt-1 border-t border-[#c8dcf8]/40">
                     <span className="flex items-center gap-1 text-[#737686]">
                       <Wallet className="w-3 h-3 text-[#007d55]" />
                       Fee Due:
@@ -285,50 +314,56 @@ export const StudentsDirectoryView: React.FC = () => {
               </div>
 
               {/* Action Buttons Footer */}
-              <div className="pt-2 border-t border-[#eaedff] flex items-center justify-between gap-1.5">
+              <div className="pt-2 border-t border-[#dbe8fb] flex items-center justify-between gap-1.5">
                 <button
                   type="button"
                   onClick={() => setInspectStudentId(student.id)}
-                  className="flex-1 h-8.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all"
+                  className="flex-1 h-8.5 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>Profile</span>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleEditStudent(student)}
-                  className="flex-1 h-8.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Edit</span>
-                </button>
+                {permissions.canManageStudents && (
+                  <button
+                    type="button"
+                    onClick={() => handleEditStudent(student)}
+                    className="flex-1 h-8.5 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] rounded-xl text-xs font-bold flex items-center justify-center gap-1 active:scale-95 transition-all"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                    <span>Edit</span>
+                  </button>
+                )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveStudentForReport(student);
-                    setActiveTab('exams');
-                  }}
-                  className="flex-1 h-8.5 bg-[#004ac6] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
-                >
-                  <Award className="w-3.5 h-3.5" />
-                  <span>Marks</span>
-                </button>
+                {permissions.canManageMarks && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveStudentForReport(student);
+                      setActiveTab('exams');
+                    }}
+                    className="flex-1 h-8.5 bg-[#0b5fff] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
+                  >
+                    <Award className="w-3.5 h-3.5" />
+                    <span>Marks</span>
+                  </button>
+                )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (confirm(`Permanently remove student ${student.name} (Roll #${student.rollNo})?`)) {
-                      deleteStudent(student.id);
-                      showToast(`Removed student ${student.name}`);
-                    }
-                  }}
-                  className="w-8.5 h-8.5 bg-white hover:bg-[#ffdad6] text-[#737686] hover:text-[#ba1a1a] rounded-xl border border-[#dae2fd] flex items-center justify-center transition-colors shrink-0"
-                  title="Delete Student"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                {hasAdminAccess && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (confirm(`Permanently remove student ${student.name} (Roll #${student.rollNo})?`)) {
+                        deleteStudent(student.id);
+                        showToast(`Removed student ${student.name}`);
+                      }
+                    }}
+                    className="w-8.5 h-8.5 bg-white hover:bg-[#ffdad6] text-[#737686] hover:text-[#ba1a1a] rounded-xl border border-[#c8dcf8] flex items-center justify-center transition-colors shrink-0"
+                    title="Delete Student"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           );

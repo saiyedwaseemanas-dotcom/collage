@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Student, FeeStructure, FeePaymentTransaction, ClassLevelCategory } from '../types';
+import { toClassId } from '../utils/permissions';
 import {
   Wallet,
   CreditCard,
@@ -52,7 +53,27 @@ export const FeesManagementView: React.FC = () => {
     updateFeeStructure,
     transferAllDataToGoogleSheets,
     isTransferringAllToSheets,
+    permissions,
+    hasAdminAccess,
+    userRole,
+    assignedClassIds,
   } = useApp();
+
+  const visibleClasses = React.useMemo(() => {
+    if (userRole === 'Teacher / Faculty' && assignedClassIds.length > 0) {
+      return classes.filter(
+        c => assignedClassIds.includes(c.id) || assignedClassIds.includes(toClassId(c.name))
+      );
+    }
+    return classes;
+  }, [classes, userRole, assignedClassIds]);
+
+  const scopedStudents = React.useMemo(() => {
+    if (userRole === 'Teacher / Faculty' && assignedClassIds.length > 0) {
+      return students.filter(s => assignedClassIds.includes(s.classId || toClassId(s.classSec)));
+    }
+    return students;
+  }, [students, userRole, assignedClassIds]);
 
   const [activeTab, setActiveTab] = useState<'ledger' | 'structures' | 'transactions'>('ledger');
   const [selectedClassFilter, setSelectedClassFilter] = useState<string>('ALL');
@@ -121,7 +142,7 @@ export const FeesManagementView: React.FC = () => {
   }).length;
 
   // Filter students for the ledger
-  const filteredStudents = students.filter(s => {
+  const filteredStudents = scopedStudents.filter(s => {
     if (selectedClassFilter !== 'ALL') {
       const matchName = s.classSec === selectedClassFilter || s.gradeLevel === selectedClassFilter.replace('Class ', '');
       if (!matchName) return false;
@@ -311,8 +332,8 @@ export const FeesManagementView: React.FC = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 sm:gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="text-lg sm:text-2xl font-bold text-[#131b2e]">Student Fees & Finance Ledger</h1>
-            <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 bg-[#dbe1ff] text-[#00174b] font-bold text-[10px] sm:text-xs rounded-full">
+            <h1 className="text-lg sm:text-2xl font-bold text-[#081226]">Student Fees & Finance Ledger</h1>
+            <span className="px-2.5 sm:px-3 py-0.5 sm:py-1 bg-[#d6e6ff] text-[#00174b] font-bold text-[10px] sm:text-xs rounded-full">
               {institution.currencySymbol} INR Real-Time
             </span>
           </div>
@@ -355,40 +376,42 @@ export const FeesManagementView: React.FC = () => {
                 defaultRecipientType: 'principal',
               })
             }
-            className="flex-1 sm:flex-initial h-10 px-3.5 bg-white border border-[#dae2fd] text-[#131b2e] hover:bg-[#f2f3ff] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+            className="flex-1 sm:flex-initial h-10 px-3.5 bg-white border border-[#c8dcf8] text-[#081226] hover:bg-[#edf4ff] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
             type="button"
           >
             <FileSpreadsheet className="w-4 h-4 text-[#007d55]" />
             <span>Google Sheets</span>
           </button>
 
-          <button
-            onClick={() => {
-              if (students.length > 0) {
-                handleOpenCollectFee(students[0]);
-              }
-            }}
-            className="flex-1 sm:flex-initial h-10 px-4 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
-            type="button"
-          >
-            <Plus className="w-4 h-4" />
-            <span>+ Collect Fee</span>
-          </button>
+          {permissions.canManageFees && (
+            <button
+              onClick={() => {
+                if (scopedStudents.length > 0) {
+                  handleOpenCollectFee(scopedStudents[0]);
+                }
+              }}
+              className="flex-1 sm:flex-initial h-10 px-4 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+              type="button"
+            >
+              <Plus className="w-4 h-4" />
+              <span>+ Collect Fee</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* KPI Highlight Ribbon */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         {/* Total Billed */}
-        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-[#737686] uppercase tracking-wider">Total Billed Fees</span>
-            <div className="w-8 h-8 rounded-xl bg-[#dbe1ff] text-[#004ac6] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#d6e6ff] text-[#0b5fff] flex items-center justify-center">
               <Building2 className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-lg sm:text-2xl font-extrabold text-[#131b2e]">
+            <div className="text-lg sm:text-2xl font-extrabold text-[#081226]">
               {institution.currencySymbol}{totalBilled.toLocaleString()}
             </div>
             <span className="text-[10px] text-[#737686] mt-0.5 block">{students.length} Enrolled Students</span>
@@ -396,7 +419,7 @@ export const FeesManagementView: React.FC = () => {
         </div>
 
         {/* Total Collected */}
-        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-[#007d55] uppercase tracking-wider">Total Collected</span>
             <div className="w-8 h-8 rounded-xl bg-[#bdffdb] text-[#002113] flex items-center justify-center">
@@ -408,7 +431,7 @@ export const FeesManagementView: React.FC = () => {
               {institution.currencySymbol}{totalCollected.toLocaleString()}
             </div>
             <div className="flex items-center gap-2 mt-1">
-              <div className="flex-1 h-1.5 bg-[#f2f3ff] rounded-full overflow-hidden">
+              <div className="flex-1 h-1.5 bg-[#edf4ff] rounded-full overflow-hidden">
                 <div
                   className="bg-[#007d55] h-full rounded-full transition-all duration-500"
                   style={{ width: `${Math.min(100, collectionPercentage)}%` }}
@@ -420,7 +443,7 @@ export const FeesManagementView: React.FC = () => {
         </div>
 
         {/* Outstanding Dues */}
-        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold text-[#ba1a1a] uppercase tracking-wider">Pending Dues</span>
             <div className="w-8 h-8 rounded-xl bg-[#ffdad6] text-[#ba1a1a] flex items-center justify-center">
@@ -438,15 +461,15 @@ export const FeesManagementView: React.FC = () => {
         </div>
 
         {/* Recent Transactions */}
-        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-3.5 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-[#004ac6] uppercase tracking-wider">Fee Receipts Issued</span>
-            <div className="w-8 h-8 rounded-xl bg-[#dbe1ff] text-[#004ac6] flex items-center justify-center">
+            <span className="text-[11px] font-bold text-[#0b5fff] uppercase tracking-wider">Fee Receipts Issued</span>
+            <div className="w-8 h-8 rounded-xl bg-[#d6e6ff] text-[#0b5fff] flex items-center justify-center">
               <Receipt className="w-4 h-4" />
             </div>
           </div>
           <div className="mt-2">
-            <div className="text-lg sm:text-2xl font-extrabold text-[#131b2e]">
+            <div className="text-lg sm:text-2xl font-extrabold text-[#081226]">
               {feeTransactions.length} Receipts
             </div>
             <span className="text-[10px] text-[#737686] mt-0.5 block">Last payment {feeTransactions[0]?.date || 'Today'}</span>
@@ -455,13 +478,13 @@ export const FeesManagementView: React.FC = () => {
       </div>
 
       {/* Segmented View Switcher */}
-      <div className="p-1 bg-[#eaedff] rounded-xl sm:rounded-2xl flex items-center shadow-inner">
+      <div className="p-1 bg-[#dbe8fb] rounded-xl sm:rounded-2xl flex items-center shadow-inner">
         <button
           onClick={() => setActiveTab('ledger')}
           className={`flex-1 py-2 rounded-lg sm:rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             activeTab === 'ledger'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -473,8 +496,8 @@ export const FeesManagementView: React.FC = () => {
           onClick={() => setActiveTab('structures')}
           className={`flex-1 py-2 rounded-lg sm:rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             activeTab === 'structures'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -486,8 +509,8 @@ export const FeesManagementView: React.FC = () => {
           onClick={() => setActiveTab('transactions')}
           className={`flex-1 py-2 rounded-lg sm:rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95 ${
             activeTab === 'transactions'
-              ? 'bg-white text-[#004ac6] shadow-xs'
-              : 'text-[#434655] hover:text-[#131b2e]'
+              ? 'bg-white text-[#0b5fff] shadow-xs'
+              : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -500,19 +523,23 @@ export const FeesManagementView: React.FC = () => {
       {activeTab === 'ledger' && (
         <div className="space-y-3">
           {/* Controls: Class Selector, Status Filter, Add Student, Search */}
-          <div className="bg-white p-3 rounded-2xl border border-[#eaedff] shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+          <div className="bg-white p-3 rounded-2xl border border-[#dbe8fb] shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
             <div className="flex flex-wrap items-center gap-2">
               {/* Class Dropdown */}
-              <div className="flex items-center gap-1.5 bg-[#f2f3ff] px-2.5 py-1.5 rounded-xl border border-[#dae2fd]">
-                <Layers className="w-3.5 h-3.5 text-[#004ac6] shrink-0" />
+              <div className="flex items-center gap-1.5 bg-[#edf4ff] px-2.5 py-1.5 rounded-xl border border-[#c8dcf8]">
+                <Layers className="w-3.5 h-3.5 text-[#0b5fff] shrink-0" />
                 <span className="text-[11px] font-bold text-[#737686]">Class:</span>
                 <select
                   value={selectedClassFilter}
                   onChange={e => setSelectedClassFilter(e.target.value)}
-                  className="bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-bold text-[#081226] outline-none cursor-pointer"
                 >
-                  <option value="ALL">All Classes (KG to PhD)</option>
-                  {classes.map(c => (
+                  <option value="ALL">
+                    {userRole === 'Teacher / Faculty'
+                      ? `My Assigned Classes (${visibleClasses.length})`
+                      : 'All Classes (KG to PhD)'}
+                  </option>
+                  {visibleClasses.map(c => (
                     <option key={c.id} value={c.name}>
                       {c.name} ({c.category})
                     </option>
@@ -521,17 +548,17 @@ export const FeesManagementView: React.FC = () => {
               </div>
 
               {/* Status Filter Segmented Controls */}
-              <div className="flex items-center gap-1 p-0.5 bg-[#f2f3ff] rounded-xl border border-[#dae2fd]">
+              <div className="flex items-center gap-1 p-0.5 bg-[#edf4ff] rounded-xl border border-[#c8dcf8]">
                 <button
                   type="button"
                   onClick={() => setStatusFilter('all')}
                   className={`h-7 px-2.5 rounded-lg text-[10px] sm:text-xs font-bold transition-all ${
                     statusFilter === 'all'
-                      ? 'bg-white text-[#004ac6] shadow-xs'
-                      : 'text-[#737686] hover:text-[#131b2e]'
+                      ? 'bg-white text-[#0b5fff] shadow-xs'
+                      : 'text-[#737686] hover:text-[#081226]'
                   }`}
                 >
-                  All ({students.length})
+                  All ({scopedStudents.length})
                 </button>
                 <button
                   type="button"
@@ -560,15 +587,17 @@ export const FeesManagementView: React.FC = () => {
               </div>
 
               {/* Add Student to Class Button */}
-              <button
-                type="button"
-                onClick={handleOpenAddStudent}
-                className="h-8 px-3 bg-[#004ac6] hover:bg-[#1a5fd8] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
-                title="Enroll a new student into class and set fees"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>+ Add Student</span>
-              </button>
+              {permissions.canManageStudents && (
+                <button
+                  type="button"
+                  onClick={handleOpenAddStudent}
+                  className="h-8 px-3 bg-[#0b5fff] hover:bg-[#1a5fd8] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                  title="Enroll a new student into class and set fees"
+                >
+                  <UserPlus className="w-3.5 h-3.5" />
+                  <span>+ Add Student</span>
+                </button>
+              )}
             </div>
 
             {/* Search Input */}
@@ -579,18 +608,18 @@ export const FeesManagementView: React.FC = () => {
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search student or roll no..."
-                className="w-full h-9 pl-9 pr-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white outline-none"
+                className="w-full h-9 pl-9 pr-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white outline-none"
               />
             </div>
           </div>
 
           {/* Students Table */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs overflow-hidden">
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs overflow-hidden">
             <div className="overflow-x-auto w-full">
               <table className="w-full text-left border-collapse min-w-[700px]">
                 <thead>
-                  <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[11px] font-bold text-[#737686] uppercase tracking-wider">
-                    <th className="py-3 px-3 sm:px-4 sticky left-0 bg-[#f2f3ff] z-20">Student</th>
+                  <tr className="bg-[#edf4ff] border-b border-[#c8dcf8] text-[11px] font-bold text-[#737686] uppercase tracking-wider">
+                    <th className="py-3 px-3 sm:px-4 sticky left-0 bg-[#edf4ff] z-20">Student</th>
                     <th className="py-3 px-2 sm:px-3">Class & Section</th>
                     <th className="py-3 px-2 sm:px-3 text-right">Total Billed</th>
                     <th className="py-3 px-2 sm:px-3 text-right">Paid Amount</th>
@@ -599,7 +628,7 @@ export const FeesManagementView: React.FC = () => {
                     <th className="py-3 px-3 sm:px-4 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eaedff] text-xs">
+                <tbody className="divide-y divide-[#dbe8fb] text-xs">
                   {filteredStudents.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="text-center py-10 text-[#737686]">
@@ -611,16 +640,16 @@ export const FeesManagementView: React.FC = () => {
                       const fee = getFeeForStudent(student.id, student.classSec);
                       const isDefaulter = fee.balanceDue > 0;
                       return (
-                        <tr key={student.id} className="hover:bg-[#faf8ff] transition-colors">
+                        <tr key={student.id} className="hover:bg-[#f4f8ff] transition-colors">
                           <td className="py-3 px-3 sm:px-4 sticky left-0 bg-white z-10">
                             <div className="flex items-center gap-2.5">
                               <img
                                 src={student.avatarUrl}
                                 alt={student.name}
-                                className="w-8 h-8 rounded-xl object-cover ring-1 ring-[#dae2fd]"
+                                className="w-8 h-8 rounded-xl object-cover ring-1 ring-[#c8dcf8]"
                               />
                               <div className="min-w-0">
-                                <span className="font-bold text-[#131b2e] block truncate max-w-[140px]">
+                                <span className="font-bold text-[#081226] block truncate max-w-[140px]">
                                   {student.name}
                                 </span>
                                 <span className="text-[10px] text-[#737686] font-mono">Roll #{student.rollNo}</span>
@@ -630,7 +659,7 @@ export const FeesManagementView: React.FC = () => {
                           <td className="py-3 px-2 sm:px-3 font-semibold text-[#434655]">
                             {student.classSec}
                           </td>
-                          <td className="py-3 px-2 sm:px-3 text-right font-mono font-bold text-[#131b2e]">
+                          <td className="py-3 px-2 sm:px-3 text-right font-mono font-bold text-[#081226]">
                             {institution.currencySymbol}{fee.totalBilled.toLocaleString()}
                           </td>
                           <td className="py-3 px-2 sm:px-3 text-right font-mono font-bold text-[#007d55]">
@@ -647,7 +676,7 @@ export const FeesManagementView: React.FC = () => {
                                 fee.status === 'Paid'
                                   ? 'bg-[#bdffdb] text-[#002113]'
                                   : fee.status === 'Partial'
-                                  ? 'bg-[#dbe1ff] text-[#00174b]'
+                                  ? 'bg-[#d6e6ff] text-[#00174b]'
                                   : 'bg-[#ffdad6] text-[#93000a]'
                               }`}
                             >
@@ -656,15 +685,17 @@ export const FeesManagementView: React.FC = () => {
                           </td>
                           <td className="py-3 px-3 sm:px-4 text-right">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                onClick={() => handleOpenCollectFee(student)}
-                                className="h-8 px-2.5 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl font-bold text-[11px] flex items-center gap-1 active:scale-95 transition-all"
-                                type="button"
-                                title="Collect Fee & Issue Receipt"
-                              >
-                                <CreditCard className="w-3.5 h-3.5" />
-                                <span>Collect</span>
-                              </button>
+                              {permissions.canManageFees && (
+                                <button
+                                  onClick={() => handleOpenCollectFee(student)}
+                                  className="h-8 px-2.5 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-xl font-bold text-[11px] flex items-center gap-1 active:scale-95 transition-all"
+                                  type="button"
+                                  title="Collect Fee & Issue Receipt"
+                                >
+                                  <CreditCard className="w-3.5 h-3.5" />
+                                  <span>Collect</span>
+                                </button>
+                              )}
 
                               {isDefaulter && (
                                 <button
@@ -688,14 +719,16 @@ export const FeesManagementView: React.FC = () => {
                                 </button>
                               )}
 
-                              <button
-                                onClick={() => handleDeleteStudentPrompt(student)}
-                                className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-600 flex items-center justify-center transition-all"
-                                type="button"
-                                title="Remove student from roster & fee ledger"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              {hasAdminAccess && (
+                                <button
+                                  onClick={() => handleDeleteStudentPrompt(student)}
+                                  className="w-8 h-8 rounded-xl bg-gray-100 hover:bg-red-50 text-gray-500 hover:text-red-600 flex items-center justify-center transition-all"
+                                  type="button"
+                                  title="Remove student from roster & fee ledger"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -712,23 +745,25 @@ export const FeesManagementView: React.FC = () => {
       {/* TAB 2: CLASS FEE STRUCTURES */}
       {activeTab === 'structures' && (
         <div className="space-y-3">
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h3 className="font-bold text-sm sm:text-base text-[#131b2e]">Academic Fee Schedules (Pre-Primary to Ph.D)</h3>
+              <h3 className="font-bold text-sm sm:text-base text-[#081226]">Academic Fee Schedules (Pre-Primary to Ph.D)</h3>
               <p className="text-xs text-[#737686]">Annual tuition, laboratory, exam, and activity fees breakdown per level</p>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="bg-[#f2f3ff] text-[#004ac6] text-xs font-bold px-3 py-1 rounded-xl">
+              <span className="bg-[#edf4ff] text-[#0b5fff] text-xs font-bold px-3 py-1 rounded-xl">
                 {feeStructures.length} Class Structures
               </span>
-              <button
-                type="button"
-                onClick={() => setIsAddClassModalOpen(true)}
-                className="h-9 px-3.5 bg-[#004ac6] hover:bg-[#1a5fd8] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ Add Class & Set Fees</span>
-              </button>
+              {hasAdminAccess && (
+                <button
+                  type="button"
+                  onClick={() => setIsAddClassModalOpen(true)}
+                  className="h-9 px-3.5 bg-[#0b5fff] hover:bg-[#1a5fd8] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>+ Add Class & Set Fees</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -736,63 +771,65 @@ export const FeesManagementView: React.FC = () => {
             {feeStructures.map(structure => (
               <div
                 key={structure.id}
-                className="bg-white rounded-2xl sm:rounded-3xl p-4 border border-[#eaedff] shadow-xs flex flex-col justify-between space-y-3 hover:border-[#004ac6]/40 transition-all"
+                className="bg-white rounded-2xl sm:rounded-3xl p-4 border border-[#dbe8fb] shadow-xs flex flex-col justify-between space-y-3 hover:border-[#0b5fff]/40 transition-all"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h4 className="font-bold text-sm sm:text-base text-[#131b2e]">{structure.className}</h4>
+                      <h4 className="font-bold text-sm sm:text-base text-[#081226]">{structure.className}</h4>
                       <span className="text-[11px] text-[#737686]">{structure.category}</span>
                     </div>
-                    <span className="px-2 py-0.5 rounded-full bg-[#dbe1ff] text-[#00174b] text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-full bg-[#d6e6ff] text-[#00174b] text-[10px] font-bold">
                       {structure.frequency}
                     </span>
                   </div>
 
                   {/* Fee Breakdown List */}
-                  <div className="mt-3 space-y-1.5 text-xs text-[#434655] bg-[#f2f3ff] p-3 rounded-2xl">
+                  <div className="mt-3 space-y-1.5 text-xs text-[#434655] bg-[#edf4ff] p-3 rounded-2xl">
                     <div className="flex justify-between">
                       <span>Tuition Fee</span>
-                      <span className="font-mono font-bold text-[#131b2e]">
+                      <span className="font-mono font-bold text-[#081226]">
                         {institution.currencySymbol}{structure.tuitionFee.toLocaleString()}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span>Lab / Activity Fee</span>
-                      <span className="font-mono font-bold text-[#131b2e]">
+                      <span className="font-mono font-bold text-[#081226]">
                         {institution.currencySymbol}{structure.labActivityFee.toLocaleString()}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span>Examination Fee</span>
-                      <span className="font-mono font-bold text-[#131b2e]">
+                      <span className="font-mono font-bold text-[#081226]">
                         {institution.currencySymbol}{structure.examFee.toLocaleString()}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span>Transport / Facility</span>
-                      <span className="font-mono font-bold text-[#131b2e]">
+                      <span className="font-mono font-bold text-[#081226]">
                         {institution.currencySymbol}{structure.transportFee.toLocaleString()}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="space-y-2 pt-2 border-t border-[#eaedff]">
+                <div className="space-y-2 pt-2 border-t border-[#dbe8fb]">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[#737686]">Total Annual</span>
-                    <span className="text-base sm:text-lg font-extrabold text-[#004ac6] font-mono">
+                    <span className="text-base sm:text-lg font-extrabold text-[#0b5fff] font-mono">
                       {institution.currencySymbol}{structure.totalAnnualFee.toLocaleString()}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handleOpenEditStructure(structure)}
-                    className="w-full py-2 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Edit Fee Structure</span>
-                  </button>
+                  {permissions.canManageFees && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEditStructure(structure)}
+                      className="w-full py-2 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all active:scale-95"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                      <span>Edit Fee Structure</span>
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -802,16 +839,16 @@ export const FeesManagementView: React.FC = () => {
 
       {/* TAB 3: TRANSACTIONS & RECEIPTS HISTORY */}
       {activeTab === 'transactions' && (
-        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs overflow-hidden">
-          <div className="p-3.5 sm:p-4 border-b border-[#eaedff] flex items-center justify-between">
-            <h3 className="font-bold text-sm sm:text-base text-[#131b2e]">Fee Payment Transactions & Receipts Log</h3>
+        <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs overflow-hidden">
+          <div className="p-3.5 sm:p-4 border-b border-[#dbe8fb] flex items-center justify-between">
+            <h3 className="font-bold text-sm sm:text-base text-[#081226]">Fee Payment Transactions & Receipts Log</h3>
             <span className="text-xs text-[#737686]">{feeTransactions.length} Total Receipts Issued</span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#f2f3ff] border-b border-[#dae2fd] text-[11px] font-bold text-[#737686] uppercase tracking-wider">
+                <tr className="bg-[#edf4ff] border-b border-[#c8dcf8] text-[11px] font-bold text-[#737686] uppercase tracking-wider">
                   <th className="py-3 px-4">Receipt #</th>
                   <th className="py-3 px-3">Date</th>
                   <th className="py-3 px-4">Student & Class</th>
@@ -821,21 +858,21 @@ export const FeesManagementView: React.FC = () => {
                   <th className="py-3 px-4 text-right">Receipt</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#eaedff] text-xs">
+              <tbody className="divide-y divide-[#dbe8fb] text-xs">
                 {feeTransactions.map(tx => (
-                  <tr key={tx.id} className="hover:bg-[#faf8ff] transition-colors">
-                    <td className="py-3 px-4 font-mono font-bold text-[#004ac6]">
+                  <tr key={tx.id} className="hover:bg-[#f4f8ff] transition-colors">
+                    <td className="py-3 px-4 font-mono font-bold text-[#0b5fff]">
                       {tx.receiptNo}
                     </td>
                     <td className="py-3 px-3 text-[#737686]">
                       {tx.date}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-bold text-[#131b2e] block">{tx.studentName}</span>
+                      <span className="font-bold text-[#081226] block">{tx.studentName}</span>
                       <span className="text-[10px] text-[#737686]">{tx.classSec} • Roll #{tx.rollNo}</span>
                     </td>
                     <td className="py-3 px-3">
-                      <span className="px-2 py-0.5 rounded-full bg-[#f2f3ff] text-[#131b2e] font-semibold text-[11px]">
+                      <span className="px-2 py-0.5 rounded-full bg-[#edf4ff] text-[#081226] font-semibold text-[11px]">
                         {tx.paymentMode}
                       </span>
                     </td>
@@ -849,7 +886,7 @@ export const FeesManagementView: React.FC = () => {
                       <div className="flex items-center justify-end gap-1.5">
                         <button
                           onClick={() => setViewingReceipt(tx)}
-                          className="h-8 px-2.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95"
+                          className="h-8 px-2.5 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] rounded-xl font-bold text-xs flex items-center gap-1 active:scale-95"
                           type="button"
                           title="View Official Receipt"
                         >
@@ -878,11 +915,11 @@ export const FeesManagementView: React.FC = () => {
       {isCollectModalOpen && targetStudentForFee && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-lg rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-4 sm:p-5 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-4 sm:p-5 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
                   <CreditCard className="w-5 h-5 text-white" />
@@ -904,9 +941,9 @@ export const FeesManagementView: React.FC = () => {
             {/* Form */}
             <form onSubmit={handleProcessPayment} className="p-4 sm:p-5 space-y-3.5">
               {/* Student Summary Card */}
-              <div className="p-3 bg-[#f2f3ff] rounded-2xl flex items-center justify-between border border-[#dae2fd]">
+              <div className="p-3 bg-[#edf4ff] rounded-2xl flex items-center justify-between border border-[#c8dcf8]">
                 <div>
-                  <span className="font-bold text-sm text-[#131b2e] block">{targetStudentForFee.name}</span>
+                  <span className="font-bold text-sm text-[#081226] block">{targetStudentForFee.name}</span>
                   <span className="text-xs text-[#737686]">
                     {targetStudentForFee.classSec} • Roll #{targetStudentForFee.rollNo}
                   </span>
@@ -929,7 +966,7 @@ export const FeesManagementView: React.FC = () => {
                   min={1}
                   value={paymentAmount}
                   onChange={e => setPaymentAmount(parseFloat(e.target.value) || 0)}
-                  className="w-full h-11 px-3 bg-[#f2f3ff] rounded-xl text-base font-mono font-bold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                  className="w-full h-11 px-3 bg-[#edf4ff] rounded-xl text-base font-mono font-bold text-[#081226] border border-[#c8dcf8] focus:bg-white"
                 />
               </div>
 
@@ -944,8 +981,8 @@ export const FeesManagementView: React.FC = () => {
                       onClick={() => setPaymentMode(mode)}
                       className={`h-9 rounded-xl text-xs font-bold transition-all ${
                         paymentMode === mode
-                          ? 'bg-[#004ac6] text-white shadow-xs'
-                          : 'bg-[#f2f3ff] text-[#434655] border border-[#dae2fd]'
+                          ? 'bg-[#0b5fff] text-white shadow-xs'
+                          : 'bg-[#edf4ff] text-[#434655] border border-[#c8dcf8]'
                       }`}
                     >
                       {mode}
@@ -963,7 +1000,7 @@ export const FeesManagementView: React.FC = () => {
                     value={paymentRef}
                     onChange={e => setPaymentRef(e.target.value)}
                     placeholder="e.g. UPI/3910283 or CHQ-991"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
 
@@ -974,7 +1011,7 @@ export const FeesManagementView: React.FC = () => {
                     value={paymentNote}
                     onChange={e => setPaymentNote(e.target.value)}
                     placeholder="e.g. Term fee installment"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
               </div>
@@ -984,7 +1021,7 @@ export const FeesManagementView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsCollectModalOpen(false)}
-                  className="h-10 px-4 rounded-xl text-xs font-bold text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-10 px-4 rounded-xl text-xs font-bold text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>
@@ -1005,11 +1042,11 @@ export const FeesManagementView: React.FC = () => {
       {viewingReceipt && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dae2fd] overflow-hidden text-left flex flex-col max-h-[95vh]"
+            className="bg-white w-full max-w-xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#c8dcf8] overflow-hidden text-left flex flex-col max-h-[95vh]"
             onClick={e => e.stopPropagation()}
           >
             {/* Modal Controls Bar */}
-            <div className="bg-[#131b2e] text-white p-3 px-4 flex items-center justify-between shrink-0">
+            <div className="bg-[#081226] text-white p-3 px-4 flex items-center justify-between shrink-0">
               <span className="font-bold text-xs flex items-center gap-1.5 text-[#6ffbbe]">
                 <ShieldCheck className="w-4 h-4" />
                 <span>Official Fee Receipt Generated</span>
@@ -1042,81 +1079,81 @@ export const FeesManagementView: React.FC = () => {
             </div>
 
             {/* Printable Receipt Paper Sheet */}
-            <div id="printable-receipt" className="p-6 bg-white overflow-y-auto space-y-4 text-xs text-[#131b2e]">
+            <div id="printable-receipt" className="p-6 bg-white overflow-y-auto space-y-4 text-xs text-[#081226]">
               {/* Institution Header */}
-              <div className="border-b-2 border-[#131b2e] pb-4 flex items-center justify-between gap-4">
+              <div className="border-b-2 border-[#081226] pb-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <img
                     src={institution.logoUrl}
                     alt={institution.name}
-                    className="w-14 h-14 rounded-xl object-contain border border-[#dae2fd]"
+                    className="w-14 h-14 rounded-xl object-contain border border-[#c8dcf8]"
                   />
                   <div>
-                    <h2 className="font-extrabold text-base text-[#131b2e] uppercase tracking-tight">{institution.name}</h2>
+                    <h2 className="font-extrabold text-base text-[#081226] uppercase tracking-tight">{institution.name}</h2>
                     <p className="text-[11px] text-[#737686]">{institution.tagline || institution.boardName}</p>
                     <p className="text-[10px] text-[#737686]">{institution.address} • Affiliation: {institution.affiliationCode}</p>
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="font-mono font-bold text-xs bg-[#f2f3ff] text-[#004ac6] px-2.5 py-1 rounded-lg block">
+                  <span className="font-mono font-bold text-xs bg-[#edf4ff] text-[#0b5fff] px-2.5 py-1 rounded-lg block">
                     {viewingReceipt.receiptNo}
                   </span>
                   <span className="text-[10px] text-[#737686] mt-1 block">Date: {viewingReceipt.date}</span>
                 </div>
               </div>
 
-              <div className="text-center font-bold text-xs uppercase tracking-widest text-[#004ac6] bg-[#f2f3ff] py-1 rounded-md">
+              <div className="text-center font-bold text-xs uppercase tracking-widest text-[#0b5fff] bg-[#edf4ff] py-1 rounded-md">
                 Fee Payment Voucher & Receipt Slip
               </div>
 
               {/* Student Details Grid */}
-              <div className="grid grid-cols-2 gap-2 bg-[#faf8ff] p-3 rounded-xl border border-[#eaedff]">
+              <div className="grid grid-cols-2 gap-2 bg-[#f4f8ff] p-3 rounded-xl border border-[#dbe8fb]">
                 <div>
                   <span className="text-[10px] text-[#737686] block">Student Name:</span>
-                  <span className="font-bold text-[#131b2e] text-sm">{viewingReceipt.studentName}</span>
+                  <span className="font-bold text-[#081226] text-sm">{viewingReceipt.studentName}</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-[#737686] block">Roll Number:</span>
-                  <span className="font-bold text-[#131b2e] font-mono">#{viewingReceipt.rollNo}</span>
+                  <span className="font-bold text-[#081226] font-mono">#{viewingReceipt.rollNo}</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-[#737686] block">Class / Academic Level:</span>
-                  <span className="font-semibold text-[#131b2e]">{viewingReceipt.classSec}</span>
+                  <span className="font-semibold text-[#081226]">{viewingReceipt.classSec}</span>
                 </div>
                 <div>
                   <span className="text-[10px] text-[#737686] block">Academic Session:</span>
-                  <span className="font-semibold text-[#131b2e]">{institution.academicSession}</span>
+                  <span className="font-semibold text-[#081226]">{institution.academicSession}</span>
                 </div>
               </div>
 
               {/* Fee Receipt Line Items Table */}
-              <table className="w-full text-left border-collapse border border-[#eaedff]">
+              <table className="w-full text-left border-collapse border border-[#dbe8fb]">
                 <thead>
-                  <tr className="bg-[#f2f3ff] text-[10px] font-bold uppercase text-[#737686]">
-                    <th className="p-2 border border-[#eaedff]">Sl.</th>
-                    <th className="p-2 border border-[#eaedff]">Particulars</th>
-                    <th className="p-2 border border-[#eaedff]">Mode / Ref</th>
-                    <th className="p-2 border border-[#eaedff] text-right">Amount ({institution.currencySymbol})</th>
+                  <tr className="bg-[#edf4ff] text-[10px] font-bold uppercase text-[#737686]">
+                    <th className="p-2 border border-[#dbe8fb]">Sl.</th>
+                    <th className="p-2 border border-[#dbe8fb]">Particulars</th>
+                    <th className="p-2 border border-[#dbe8fb]">Mode / Ref</th>
+                    <th className="p-2 border border-[#dbe8fb] text-right">Amount ({institution.currencySymbol})</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <td className="p-2 border border-[#eaedff] font-mono">01</td>
-                    <td className="p-2 border border-[#eaedff] font-semibold">
+                    <td className="p-2 border border-[#dbe8fb] font-mono">01</td>
+                    <td className="p-2 border border-[#dbe8fb] font-semibold">
                       {viewingReceipt.note || 'Tuition & Academic Fees Installment'}
                     </td>
-                    <td className="p-2 border border-[#eaedff] text-[#737686]">
+                    <td className="p-2 border border-[#dbe8fb] text-[#737686]">
                       {viewingReceipt.paymentMode} ({viewingReceipt.transactionRef})
                     </td>
-                    <td className="p-2 border border-[#eaedff] text-right font-mono font-bold text-[#131b2e]">
+                    <td className="p-2 border border-[#dbe8fb] text-right font-mono font-bold text-[#081226]">
                       {viewingReceipt.amount.toLocaleString()}.00
                     </td>
                   </tr>
                   <tr className="bg-[#f8f9ff] font-bold">
-                    <td colSpan={3} className="p-2 border border-[#eaedff] text-right">
+                    <td colSpan={3} className="p-2 border border-[#dbe8fb] text-right">
                       Net Received Amount:
                     </td>
-                    <td className="p-2 border border-[#eaedff] text-right font-mono text-sm text-[#007d55]">
+                    <td className="p-2 border border-[#dbe8fb] text-right font-mono text-sm text-[#007d55]">
                       {institution.currencySymbol}{viewingReceipt.amount.toLocaleString()}.00
                     </td>
                   </tr>
@@ -1130,8 +1167,8 @@ export const FeesManagementView: React.FC = () => {
                   <p className="text-[9px] text-[#737686]">Computer generated voucher • Valid without physical seal</p>
                 </div>
                 <div className="text-right">
-                  <div className="w-28 border-b border-[#131b2e] mb-1"></div>
-                  <span className="font-bold text-[#131b2e] block">{institution.principalName}</span>
+                  <div className="w-28 border-b border-[#081226] mb-1"></div>
+                  <span className="font-bold text-[#081226] block">{institution.principalName}</span>
                   <span className="text-[10px]">{institution.principalDesignation} / Bursar</span>
                 </div>
               </div>
@@ -1143,10 +1180,10 @@ export const FeesManagementView: React.FC = () => {
       {isAddStudentModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-4 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-4 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <UserPlus className="w-5 h-5" />
                 <h3 className="font-bold text-base">Enroll New Student</h3>
@@ -1169,7 +1206,7 @@ export const FeesManagementView: React.FC = () => {
                   value={newStudentName}
                   onChange={e => setNewStudentName(e.target.value)}
                   placeholder="e.g. Aarav Sharma"
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold focus:bg-white outline-none"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-semibold focus:bg-white outline-none"
                 />
               </div>
 
@@ -1182,7 +1219,7 @@ export const FeesManagementView: React.FC = () => {
                     value={newStudentRoll}
                     onChange={e => setNewStudentRoll(e.target.value)}
                     placeholder="DPS-1029"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1190,7 +1227,7 @@ export const FeesManagementView: React.FC = () => {
                   <select
                     value={newStudentClass}
                     onChange={e => setNewStudentClass(e.target.value)}
-                    className="w-full h-10 px-2 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-2 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold focus:bg-white outline-none"
                   >
                     {classes.map(c => (
                       <option key={c.id} value={c.name}>
@@ -1208,7 +1245,7 @@ export const FeesManagementView: React.FC = () => {
                   value={newParentName}
                   onChange={e => setNewParentName(e.target.value)}
                   placeholder="e.g. Mr. Rajesh Sharma"
-                  className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs focus:bg-white outline-none"
+                  className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs focus:bg-white outline-none"
                 />
               </div>
 
@@ -1220,7 +1257,7 @@ export const FeesManagementView: React.FC = () => {
                     value={newParentPhone}
                     onChange={e => setNewParentPhone(e.target.value)}
                     placeholder="9876543210"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-mono focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-mono focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1230,7 +1267,7 @@ export const FeesManagementView: React.FC = () => {
                     value={newParentWhatsApp}
                     onChange={e => setNewParentWhatsApp(e.target.value)}
                     placeholder="9876543210"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-mono focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-mono focus:bg-white outline-none"
                   />
                 </div>
               </div>
@@ -1239,13 +1276,13 @@ export const FeesManagementView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddStudentModalOpen(false)}
-                  className="h-9 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-9 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-4 bg-[#004ac6] hover:bg-[#1a5fd8] text-white rounded-xl font-bold text-xs shadow-xs active:scale-95"
+                  className="h-9 px-4 bg-[#0b5fff] hover:bg-[#1a5fd8] text-white rounded-xl font-bold text-xs shadow-xs active:scale-95"
                 >
                   Save & Enroll
                 </button>
@@ -1259,10 +1296,10 @@ export const FeesManagementView: React.FC = () => {
       {isEditStructureModalOpen && editingStructure && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-4 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-4 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-base">Edit Fee Structure</h3>
                 <p className="text-xs text-white/80">{editingStructure.className} ({editingStructure.category})</p>
@@ -1287,7 +1324,7 @@ export const FeesManagementView: React.FC = () => {
                     min={0}
                     value={editTuition}
                     onChange={e => setEditTuition(parseFloat(e.target.value) || 0)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1299,7 +1336,7 @@ export const FeesManagementView: React.FC = () => {
                     min={0}
                     value={editLab}
                     onChange={e => setEditLab(parseFloat(e.target.value) || 0)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
               </div>
@@ -1314,7 +1351,7 @@ export const FeesManagementView: React.FC = () => {
                     min={0}
                     value={editExam}
                     onChange={e => setEditExam(parseFloat(e.target.value) || 0)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1326,14 +1363,14 @@ export const FeesManagementView: React.FC = () => {
                     min={0}
                     value={editTransport}
                     onChange={e => setEditTransport(parseFloat(e.target.value) || 0)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-[#f2f3ff] rounded-xl flex items-center justify-between border border-[#dae2fd]">
+              <div className="p-3 bg-[#edf4ff] rounded-xl flex items-center justify-between border border-[#c8dcf8]">
                 <span className="font-bold text-[#737686]">Calculated Total Annual:</span>
-                <span className="text-base font-extrabold text-[#004ac6] font-mono">
+                <span className="text-base font-extrabold text-[#0b5fff] font-mono">
                   {institution.currencySymbol}{(editTuition + editLab + editExam + editTransport).toLocaleString()}
                 </span>
               </div>
@@ -1342,13 +1379,13 @@ export const FeesManagementView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsEditStructureModalOpen(false)}
-                  className="h-9 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-9 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-4 bg-[#004ac6] hover:bg-[#1a5fd8] text-white rounded-xl font-bold text-xs shadow-xs active:scale-95"
+                  className="h-9 px-4 bg-[#0b5fff] hover:bg-[#1a5fd8] text-white rounded-xl font-bold text-xs shadow-xs active:scale-95"
                 >
                   Save Schedule
                 </button>
@@ -1362,10 +1399,10 @@ export const FeesManagementView: React.FC = () => {
       {isAddClassModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
           <div
-            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left"
+            className="bg-white w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left"
             onClick={e => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-4 flex items-center justify-between">
+            <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-4 flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-base">Add New Class & Set Fees</h3>
                 <p className="text-xs text-white/80">Configure academic level & class-wise fees</p>
@@ -1389,7 +1426,7 @@ export const FeesManagementView: React.FC = () => {
                     value={newClassNameField}
                     onChange={e => setNewClassNameField(e.target.value)}
                     placeholder="e.g. Class 11-Science"
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-bold focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1397,7 +1434,7 @@ export const FeesManagementView: React.FC = () => {
                   <select
                     value={newClassCategory}
                     onChange={e => setNewClassCategory(e.target.value as any)}
-                    className="w-full h-10 px-2 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] text-xs font-semibold focus:bg-white outline-none"
+                    className="w-full h-10 px-2 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] text-xs font-semibold focus:bg-white outline-none"
                   >
                     <option value="Pre-Primary / Kindergarten">Pre-Primary / Kindergarten</option>
                     <option value="Primary (1-5)">Primary (1-5)</option>
@@ -1419,7 +1456,7 @@ export const FeesManagementView: React.FC = () => {
                     min={0}
                     value={newClassTuition}
                     onChange={e => setNewClassTuition(parseFloat(e.target.value) || 0)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1429,7 +1466,7 @@ export const FeesManagementView: React.FC = () => {
                     min={0}
                     value={newClassLab}
                     onChange={e => setNewClassLab(parseFloat(e.target.value) || 0)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
               </div>
@@ -1442,7 +1479,7 @@ export const FeesManagementView: React.FC = () => {
                     min={0}
                     value={newClassExam}
                     onChange={e => setNewClassExam(parseFloat(e.target.value) || 0)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
                 <div>
@@ -1452,14 +1489,14 @@ export const FeesManagementView: React.FC = () => {
                     min={0}
                     value={newClassTransport}
                     onChange={e => setNewClassTransport(parseFloat(e.target.value) || 0)}
-                    className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl border border-[#dae2fd] font-mono font-bold focus:bg-white outline-none"
+                    className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl border border-[#c8dcf8] font-mono font-bold focus:bg-white outline-none"
                   />
                 </div>
               </div>
 
-              <div className="p-3 bg-[#f2f3ff] rounded-xl flex items-center justify-between border border-[#dae2fd]">
+              <div className="p-3 bg-[#edf4ff] rounded-xl flex items-center justify-between border border-[#c8dcf8]">
                 <span className="font-bold text-[#737686]">Total Annual Schedule:</span>
-                <span className="text-base font-extrabold text-[#004ac6] font-mono">
+                <span className="text-base font-extrabold text-[#0b5fff] font-mono">
                   {institution.currencySymbol}{(newClassTuition + newClassLab + newClassExam + newClassTransport).toLocaleString()}
                 </span>
               </div>
@@ -1468,13 +1505,13 @@ export const FeesManagementView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsAddClassModalOpen(false)}
-                  className="h-9 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#f2f3ff]"
+                  className="h-9 px-4 rounded-xl font-bold text-xs text-[#737686] hover:bg-[#edf4ff]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="h-9 px-4 bg-[#004ac6] hover:bg-[#1a5fd8] text-white rounded-xl font-bold text-xs shadow-xs active:scale-95"
+                  className="h-9 px-4 bg-[#0b5fff] hover:bg-[#1a5fd8] text-white rounded-xl font-bold text-xs shadow-xs active:scale-95"
                 >
                   Create Class & Set Fees
                 </button>

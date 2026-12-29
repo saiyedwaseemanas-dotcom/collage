@@ -277,7 +277,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
       <section className="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-[#004ac6] shrink-0" />
+            <Filter className="w-4 h-4 text-[#0b5fff] shrink-0" />
             <h3 className="text-sm font-bold text-slate-900">
               Absent Records Filter &amp; Monthly Overview ({ov.monthLabel})
             </h3>
@@ -311,7 +311,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
             <button
               type="button"
               onClick={handleExportPDF}
-              className="min-h-[38px] px-3 rounded-xl bg-[#1e3a8a] hover:bg-[#1e40af] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
+              className="min-h-[38px] px-3 rounded-xl bg-[#081b44] hover:bg-[#1e40af] text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
             >
               <FileText className="w-4 h-4 shrink-0" />
               <span>Export PDF</span>
@@ -323,7 +323,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
           {/* Month Filter */}
           <div className="space-y-1">
             <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-[#1e3a8a]" />
+              <Calendar className="w-3.5 h-3.5 text-[#081b44]" />
               <span>Month</span>
             </label>
             <input
@@ -335,7 +335,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
                 if (dateFilter && !dateFilter.startsWith(next)) setDateFilter('');
               }}
               aria-label="Filter absent list by month"
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
             />
           </div>
 
@@ -349,7 +349,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
               value={dateFilter}
               onChange={e => handleDateFilterChange(e.target.value)}
               aria-label="Filter absent list by exact date"
-              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+              className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
             />
           </div>
 
@@ -357,7 +357,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
           {canViewStudents && !effectiveLockedStudentId && (
             <div className="space-y-1">
               <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 flex items-center gap-1">
-                <Search className="w-3.5 h-3.5 text-[#1e3a8a]" />
+                <Search className="w-3.5 h-3.5 text-[#081b44]" />
                 <span>Student Name</span>
               </label>
               <input
@@ -365,7 +365,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
                 value={studentNameQuery}
                 onChange={e => setStudentNameQuery(e.target.value)}
                 placeholder="Search student or roll..."
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
               />
             </div>
           )}
@@ -379,7 +379,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
               <select
                 value={classFilter}
                 onChange={e => setClassFilter(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
               >
                 <option value="ALL">All Classes</option>
                 {availableClasses.map(cls => (
@@ -400,7 +400,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
               <select
                 value={sectionFilter}
                 onChange={e => setSectionFilter(e.target.value)}
-                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                className="w-full h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#081b44]/25"
               >
                 <option value="ALL">All Sections</option>
                 {availableSections.map(sec => (
@@ -533,11 +533,11 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
             </div>
 
             <div className="bg-white rounded-2xl border border-blue-200/80 p-3.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-[#1e3a8a]">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-[#081b44]">
                 <span>Total Working Days</span>
-                <Briefcase className="w-4 h-4 text-[#1e3a8a] shrink-0" />
+                <Briefcase className="w-4 h-4 text-[#081b44] shrink-0" />
               </div>
-              <div className="mt-1.5 text-xl font-bold font-mono tabular-nums text-[#1e3a8a]">
+              <div className="mt-1.5 text-xl font-bold font-mono tabular-nums text-[#081b44]">
                 {ov.totalWorkingDays}
               </div>
               <span className="text-[10px] text-slate-500">Excluding off days</span>
@@ -588,7 +588,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
                     <td className="py-2.5 px-4 font-semibold text-slate-900 whitespace-nowrap">
                       {rec.studentName}
                     </td>
-                    <td className="py-2.5 px-3 font-mono font-semibold text-[#1e3a8a] tabular-nums whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-mono font-semibold text-[#081b44] tabular-nums whitespace-nowrap">
                       #{rec.rollNo}
                     </td>
                     <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">{rec.className}</td>
@@ -689,7 +689,7 @@ export const MonthlyAbsentDashboardPanel: React.FC<MonthlyAbsentDashboardPanelPr
                     <td className="py-2.5 px-4 font-semibold text-slate-900 whitespace-nowrap">
                       {rec.teacherName}
                     </td>
-                    <td className="py-2.5 px-3 font-mono font-semibold text-[#1e3a8a] whitespace-nowrap">
+                    <td className="py-2.5 px-3 font-mono font-semibold text-[#081b44] whitespace-nowrap">
                       {rec.teacherId}
                     </td>
                     <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">{rec.department}</td>

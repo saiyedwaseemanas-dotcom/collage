@@ -1,4 +1,10 @@
-import { UserRole } from '../types';
+import {
+  ApprovalStatus,
+  AuditLogEntry,
+  StaffAccessPermissions,
+  TeacherRbacPermissions,
+  UserRole,
+} from '../types';
 import { RolePermissions, getRolePermissions } from './permissions';
 
 export const ADMIN_ONLY_TABS = new Set(['settings', 'branding', 'sync']);
@@ -15,13 +21,45 @@ export interface AuthSetupStatus {
   customRoles: Record<UserRole, boolean>;
 }
 
+export interface ServerAccountInfo {
+  id: string;
+  name: string;
+  email: string;
+  mobile: string;
+  role: UserRole;
+  status: 'active' | 'deactivated';
+  approvalStatus?: ApprovalStatus;
+  approvedBy?: string;
+  approvedAt?: string;
+  rejectedReason?: string;
+  linkedEntityId?: string;
+  assignedClassIds?: string[];
+  linkedStudentIds?: string[];
+  teacherPermissions?: TeacherRbacPermissions;
+  staffPermissions?: StaffAccessPermissions;
+  subject?: string;
+  designation?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface ServerLoginResult {
   ok: boolean;
   token?: string;
   role?: UserRole;
   identifier?: string;
+  user?: ServerAccountInfo & { identifier?: string };
   permissions?: RolePermissions;
   setupStatus?: AuthSetupStatus;
+  expectedRole?: UserRole;
+  code?:
+    | 'UNREGISTERED'
+    | 'DEACTIVATED'
+    | 'WRONG_PASSWORD'
+    | 'PORTAL_MISMATCH'
+    | 'PENDING_APPROVAL'
+    | 'APPROVAL_REJECTED'
+    | string;
   error?: string;
 }
 
@@ -118,63 +156,104 @@ export async function updateRolePasswordOnServer(
   }
 }
 
-export interface ServerAccountInfo {
-  id: string;
+export async function requestPortalAccess(params: {
   name: string;
-  email: string;
-  mobile: string;
-  role: UserRole;
-  status: 'active' | 'deactivated';
-  linkedEntityId?: string;
-  createdAt?: string;
-  updatedAt?: string;
+  mobile?: string;
+  email?: string;
+  role: 'Principal' | 'Teacher / Faculty';
+  password: string;
+  subject?: string;
+  designation?: string;
+}): Promise<{ ok: boolean; account?: ServerAccountInfo; message?: string; error?: string }> {
+  try {
+    const res = await fetch('/api/auth/request-access', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: params.name.trim(),
+        mobile: params.mobile?.trim() || undefined,
+        email: params.email?.trim() || undefined,
+        role: params.role,
+        password: params.password,
+        subject: params.subject?.trim() || undefined,
+        designation: params.designation?.trim() || undefined,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.success) {
+      return { ok: true, account: data.account, message: data.message };
+    }
+    return { ok: false, error: data?.error || 'Failed to submit access request.' };
+  } catch {
+    return { ok: false, error: 'Unable to reach server. Please check your connection.' };
+  }
 }
 
 export async function loginWithServer(
-  arg1: string,
-  arg2: string,
-  arg3?: string
+  identifier: string,
+  password: string,
+  portalRole?: UserRole
 ): Promise<ServerLoginResult> {
-  // Supports both direct (identifier, password) and legacy (role, identifier, password)
-  let identifier: string;
-  let password: string;
-  let role: UserRole | undefined;
-
-  if (typeof arg3 === 'string') {
-    role = arg1 as UserRole;
-    identifier = arg2;
-    password = arg3;
-  } else {
-    identifier = arg1;
-    password = arg2;
-  }
-
   try {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier: identifier.trim(), password, role }),
+      body: JSON.stringify({
+        identifier: identifier.trim(),
+        password,
+        ...(portalRole ? { portalRole } : {}),
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data?.success && data?.token) {
-      const resolvedRole: UserRole = data.user?.role || role || 'Super Admin';
+      const resolvedRole: UserRole = data.user?.role || 'Super Admin';
       return {
         ok: true,
         token: data.token,
         role: resolvedRole,
-        identifier: data.user?.identifier || identifier.trim(),
+        identifier: data.user?.identifier || identifier.trim() || resolvedRole,
+        user: data.user,
         permissions: data.permissions || getRolePermissions(resolvedRole),
       };
     }
     return {
       ok: false,
-      error: data?.error || 'Invalid credentials or unauthorized account. Please contact your institution administrator.',
+      code: data?.code,
+      expectedRole: data?.expectedRole,
+      error: data?.error || 'Incorrect Password. Access Denied.',
     };
   } catch {
     return {
       ok: false,
       error: 'Unable to reach the authentication server. Please check your network connection.',
     };
+  }
+}
+
+export async function fetchServerSession(token: string): Promise<ServerLoginResult> {
+  try {
+    const res = await fetch('/api/auth/session', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.success && data?.user) {
+      const resolvedRole: UserRole = data.user.role || 'Student';
+      return {
+        ok: true,
+        token,
+        role: resolvedRole,
+        identifier: data.user.identifier || data.user.email || data.user.mobile || resolvedRole,
+        user: data.user,
+        permissions: data.permissions || getRolePermissions(resolvedRole),
+      };
+    }
+    return {
+      ok: false,
+      code: data?.code,
+      error: data?.error || 'Session expired.',
+    };
+  } catch {
+    return { ok: false, error: 'Network error while verifying session.' };
   }
 }
 
@@ -193,6 +272,21 @@ export async function fetchAdminAccounts(token: string): Promise<ServerAccountIn
   }
 }
 
+export async function fetchAdminAuditLogs(token: string): Promise<AuditLogEntry[]> {
+  try {
+    const res = await fetch('/api/admin/audit-logs', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.success && Array.isArray(data.logs)) {
+      return data.logs;
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
 export async function createAdminAccount(
   token: string,
   payload: {
@@ -202,6 +296,12 @@ export async function createAdminAccount(
     role: UserRole;
     password: string;
     linkedEntityId?: string;
+    assignedClassIds?: string[];
+    linkedStudentIds?: string[];
+    teacherPermissions?: TeacherRbacPermissions;
+    staffPermissions?: StaffAccessPermissions;
+    subject?: string;
+    designation?: string;
   }
 ): Promise<{ ok: boolean; account?: ServerAccountInfo; error?: string }> {
   try {
@@ -232,8 +332,16 @@ export async function updateAdminAccount(
     mobile?: string;
     role?: UserRole;
     status?: 'active' | 'deactivated';
+    approvalStatus?: ApprovalStatus;
+    rejectedReason?: string;
     password?: string;
     linkedEntityId?: string;
+    assignedClassIds?: string[];
+    linkedStudentIds?: string[];
+    teacherPermissions?: TeacherRbacPermissions;
+    staffPermissions?: StaffAccessPermissions;
+    subject?: string;
+    designation?: string;
   }
 ): Promise<{ ok: boolean; account?: ServerAccountInfo; error?: string }> {
   try {

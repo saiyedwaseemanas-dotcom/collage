@@ -102,11 +102,11 @@ export const FeeReminderModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="bg-white w-full max-w-4xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] flex flex-col max-h-[92vh] overflow-hidden text-left"
+        className="bg-white w-full max-w-4xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] flex flex-col max-h-[92vh] overflow-hidden text-left"
         onClick={e => e.stopPropagation()}
       >
         {/* Header Strip */}
-        <div className="bg-gradient-to-r from-[#004ac6] via-[#1e3a8a] to-[#002113] text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
+        <div className="bg-gradient-to-r from-[#0b5fff] via-[#081b44] to-[#002113] text-white p-4 sm:p-5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
               <BellRing className="w-5 h-5 text-white animate-bounce" />
@@ -133,13 +133,13 @@ export const FeeReminderModal: React.FC = () => {
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5 bg-[#faf8ff]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5 bg-[#f4f8ff]">
           {/* Target Class & Audience Selectors */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {/* Class Selector (Class-Wise Focus) */}
-            <div className="bg-white p-3 rounded-2xl border border-[#dae2fd] shadow-xs space-y-1">
+            <div className="bg-white p-3 rounded-2xl border border-[#c8dcf8] shadow-xs space-y-1">
               <label className="text-[10px] font-bold uppercase tracking-wider text-[#737686] flex items-center gap-1">
-                <Layers className="w-3.5 h-3.5 text-[#004ac6]" />
+                <Layers className="w-3.5 h-3.5 text-[#0b5fff]" />
                 1. Select Specific Class
               </label>
               <select
@@ -148,7 +148,7 @@ export const FeeReminderModal: React.FC = () => {
                   setFeeReminderClass(e.target.value);
                   setCurrentQueueIdx(0);
                 }}
-                className="w-full h-9 bg-[#f2f3ff] rounded-xl text-xs font-bold text-[#131b2e] px-2.5 border border-[#dae2fd] focus:bg-white cursor-pointer"
+                className="w-full h-9 bg-[#edf4ff] rounded-xl text-xs font-bold text-[#081226] px-2.5 border border-[#c8dcf8] focus:bg-white cursor-pointer"
               >
                 <option value="ALL">All Classes & Sections ({classes.length})</option>
                 {classes.map(c => (
@@ -160,12 +160,12 @@ export const FeeReminderModal: React.FC = () => {
             </div>
 
             {/* Target Role Selector */}
-            <div className="bg-white p-3 rounded-2xl border border-[#dae2fd] shadow-xs space-y-1">
+            <div className="bg-white p-3 rounded-2xl border border-[#c8dcf8] shadow-xs space-y-1">
               <label className="text-[10px] font-bold uppercase tracking-wider text-[#737686] flex items-center gap-1">
                 <Users className="w-3.5 h-3.5 text-[#007d55]" />
                 2. Reminder Recipient Role
               </label>
-              <div className="grid grid-cols-3 gap-1 bg-[#f2f3ff] p-0.5 rounded-xl border border-[#dae2fd]">
+              <div className="grid grid-cols-3 gap-1 bg-[#edf4ff] p-0.5 rounded-xl border border-[#c8dcf8]">
                 {(['parents', 'students', 'teachers'] as const).map(role => (
                   <button
                     key={role}
@@ -178,8 +178,8 @@ export const FeeReminderModal: React.FC = () => {
                     }}
                     className={`py-1.5 rounded-lg text-[11px] font-bold capitalize transition-all ${
                       feeReminderTargetRole === role
-                        ? 'bg-[#004ac6] text-white shadow-xs'
-                        : 'text-[#434655] hover:text-[#131b2e]'
+                        ? 'bg-[#0b5fff] text-white shadow-xs'
+                        : 'text-[#434655] hover:text-[#081226]'
                     }`}
                   >
                     {role}
@@ -189,12 +189,12 @@ export const FeeReminderModal: React.FC = () => {
             </div>
 
             {/* Fee Status Filter */}
-            <div className="bg-white p-3 rounded-2xl border border-[#dae2fd] shadow-xs space-y-1">
+            <div className="bg-white p-3 rounded-2xl border border-[#c8dcf8] shadow-xs space-y-1">
               <label className="text-[10px] font-bold uppercase tracking-wider text-[#737686] flex items-center gap-1">
                 <AlertTriangle className="w-3.5 h-3.5 text-[#ba1a1a]" />
                 3. Defaulter Status Filter
               </label>
-              <div className="grid grid-cols-3 gap-1 bg-[#f2f3ff] p-0.5 rounded-xl border border-[#dae2fd]">
+              <div className="grid grid-cols-3 gap-1 bg-[#edf4ff] p-0.5 rounded-xl border border-[#c8dcf8]">
                 {[
                   { id: 'all', label: 'All Unpaid' },
                   { id: 'overdue', label: 'Overdue' },
@@ -209,8 +209,8 @@ export const FeeReminderModal: React.FC = () => {
                     }}
                     className={`py-1.5 rounded-lg text-[10px] font-bold transition-all ${
                       statusFilter === item.id
-                        ? 'bg-white text-[#131b2e] shadow-xs border border-[#dae2fd]'
-                        : 'text-[#737686] hover:text-[#131b2e]'
+                        ? 'bg-white text-[#081226] shadow-xs border border-[#c8dcf8]'
+                        : 'text-[#737686] hover:text-[#081226]'
                     }`}
                   >
                     {item.label}
@@ -222,14 +222,14 @@ export const FeeReminderModal: React.FC = () => {
 
           {/* CLASS-WISE ONE-BY-ONE INTERACTIVE DISPATCHER CARD */}
           {classStudents.length > 0 && currentStudent ? (
-            <div className="bg-gradient-to-br from-white via-[#fcfdff] to-[#f2f6ff] rounded-2xl sm:rounded-3xl border-2 border-[#004ac6]/30 shadow-md p-4 sm:p-5 space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#eaedff] pb-3">
+            <div className="bg-gradient-to-br from-white via-[#fcfdff] to-[#f2f6ff] rounded-2xl sm:rounded-3xl border-2 border-[#0b5fff]/30 shadow-md p-4 sm:p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#dbe8fb] pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-1 bg-[#004ac6] text-white text-[11px] font-bold rounded-lg shadow-xs">
+                  <span className="px-2.5 py-1 bg-[#0b5fff] text-white text-[11px] font-bold rounded-lg shadow-xs">
                     One-by-One Queue: {safeIdx + 1} of {classStudents.length}
                   </span>
-                  <span className="text-xs font-bold text-[#131b2e]">
-                    Class: <strong className="text-[#004ac6]">{currentStudent.classSec}</strong>
+                  <span className="text-xs font-bold text-[#081226]">
+                    Class: <strong className="text-[#0b5fff]">{currentStudent.classSec}</strong>
                   </span>
                 </div>
 
@@ -238,7 +238,7 @@ export const FeeReminderModal: React.FC = () => {
                     type="button"
                     onClick={() => setCurrentQueueIdx(prev => Math.max(0, prev - 1))}
                     disabled={safeIdx === 0}
-                    className="p-1.5 rounded-lg bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] disabled:opacity-40 border border-[#dae2fd]"
+                    className="p-1.5 rounded-lg bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] disabled:opacity-40 border border-[#c8dcf8]"
                     title="Previous student in class"
                   >
                     <ChevronLeft className="w-4 h-4" />
@@ -247,7 +247,7 @@ export const FeeReminderModal: React.FC = () => {
                     type="button"
                     onClick={() => setCurrentQueueIdx(prev => Math.min(classStudents.length - 1, prev + 1))}
                     disabled={safeIdx === classStudents.length - 1}
-                    className="p-1.5 rounded-lg bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] disabled:opacity-40 border border-[#dae2fd]"
+                    className="p-1.5 rounded-lg bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] disabled:opacity-40 border border-[#c8dcf8]"
                     title="Next student in class"
                   >
                     <ChevronRight className="w-4 h-4" />
@@ -255,7 +255,7 @@ export const FeeReminderModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={handleResetQueue}
-                    className="p-1.5 rounded-lg bg-[#f2f3ff] hover:bg-[#eaedff] text-[#737686] border border-[#dae2fd] text-xs font-bold flex items-center gap-1 ml-1"
+                    className="p-1.5 rounded-lg bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#737686] border border-[#c8dcf8] text-xs font-bold flex items-center gap-1 ml-1"
                     title="Reset class dispatch queue"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -265,19 +265,19 @@ export const FeeReminderModal: React.FC = () => {
               </div>
 
               {/* Active Student Profile & Fee Breakdown */}
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-[#dae2fd]">
+              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-[#c8dcf8]">
                 <div className="flex items-center gap-3.5 min-w-0">
                   <img
                     src={currentStudent.avatarUrl}
                     alt={currentStudent.name}
-                    className="w-14 h-14 rounded-2xl object-cover border-2 border-[#004ac6]/30 shadow-xs shrink-0"
+                    className="w-14 h-14 rounded-2xl object-cover border-2 border-[#0b5fff]/30 shadow-xs shrink-0"
                   />
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="font-extrabold text-base text-[#131b2e] truncate">
+                      <h4 className="font-extrabold text-base text-[#081226] truncate">
                         {currentStudent.name}
                       </h4>
-                      <span className="text-[10px] font-bold px-2 py-0.5 bg-[#f2f3ff] text-[#004ac6] rounded-md border border-[#dae2fd]">
+                      <span className="text-[10px] font-bold px-2 py-0.5 bg-[#edf4ff] text-[#0b5fff] rounded-md border border-[#c8dcf8]">
                         Roll #{currentStudent.rollNo}
                       </span>
                       {isCurrentSent ? (
@@ -292,7 +292,7 @@ export const FeeReminderModal: React.FC = () => {
                       )}
                     </div>
                     <p className="text-xs text-[#737686] mt-0.5">
-                      Parent: <strong className="text-[#131b2e]">{currentStudent.parentName || 'Parent'}</strong> ({currentStudent.parentRelation || 'Guardian'}) • WhatsApp: <span className="font-mono text-[#007d55] font-bold">{currentStudent.parentWhatsApp || currentStudent.parentPhone}</span>
+                      Parent: <strong className="text-[#081226]">{currentStudent.parentName || 'Parent'}</strong> ({currentStudent.parentRelation || 'Guardian'}) • WhatsApp: <span className="font-mono text-[#007d55] font-bold">{currentStudent.parentWhatsApp || currentStudent.parentPhone}</span>
                     </p>
                   </div>
                 </div>
@@ -318,7 +318,7 @@ export const FeeReminderModal: React.FC = () => {
                         currentStudent.classSec
                       )
                     }
-                    className="h-11 px-4 bg-gradient-to-r from-[#007d55] to-[#004ac6] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-md active:scale-95 transition-all hover:opacity-95"
+                    className="h-11 px-4 bg-gradient-to-r from-[#007d55] to-[#0b5fff] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-md active:scale-95 transition-all hover:opacity-95"
                     title="Send reminder to this specific student (one-by-one)"
                   >
                     <Send className="w-4 h-4" />
@@ -328,21 +328,21 @@ export const FeeReminderModal: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="bg-white p-6 rounded-2xl border border-[#dae2fd] text-center space-y-1">
+            <div className="bg-white p-6 rounded-2xl border border-[#c8dcf8] text-center space-y-1">
               <CheckCircle2 className="w-8 h-8 text-[#007d55] mx-auto" />
-              <h4 className="text-sm font-bold text-[#131b2e]">All Dues Cleared in {feeReminderClass}!</h4>
+              <h4 className="text-sm font-bold text-[#081226]">All Dues Cleared in {feeReminderClass}!</h4>
               <p className="text-xs text-[#737686]">There are no students with pending fee balances matching this filter.</p>
             </div>
           )}
 
           {/* Preview Tabs: WhatsApp / Student In-App Alert / Teacher Roster */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 border border-[#eaedff] shadow-xs space-y-3">
-            <div className="flex items-center justify-between border-b border-[#eaedff] pb-2.5">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-4 border border-[#dbe8fb] shadow-xs space-y-3">
+            <div className="flex items-center justify-between border-b border-[#dbe8fb] pb-2.5">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#131b2e]">Live Template Preview (Individual Student Payload)</span>
+                <span className="text-xs font-bold text-[#081226]">Live Template Preview (Individual Student Payload)</span>
                 <span className="text-[10px] text-[#737686]">Role: {feeReminderTargetRole.toUpperCase()}</span>
               </div>
-              <div className="flex items-center gap-1 bg-[#f2f3ff] p-0.5 rounded-lg border border-[#dae2fd]">
+              <div className="flex items-center gap-1 bg-[#edf4ff] p-0.5 rounded-lg border border-[#c8dcf8]">
                 <button
                   type="button"
                   onClick={() => setActivePreviewType('parent-whatsapp')}
@@ -356,7 +356,7 @@ export const FeeReminderModal: React.FC = () => {
                   type="button"
                   onClick={() => setActivePreviewType('student-popup')}
                   className={`px-2.5 py-1 rounded text-[10px] font-bold transition-all ${
-                    activePreviewType === 'student-popup' ? 'bg-[#004ac6] text-white' : 'text-[#737686]'
+                    activePreviewType === 'student-popup' ? 'bg-[#0b5fff] text-white' : 'text-[#737686]'
                   }`}
                 >
                   Student Modal Alert
@@ -365,7 +365,7 @@ export const FeeReminderModal: React.FC = () => {
                   type="button"
                   onClick={() => setActivePreviewType('teacher-roster')}
                   className={`px-2.5 py-1 rounded text-[10px] font-bold transition-all ${
-                    activePreviewType === 'teacher-roster' ? 'bg-[#131b2e] text-white' : 'text-[#737686]'
+                    activePreviewType === 'teacher-roster' ? 'bg-[#081226] text-white' : 'text-[#737686]'
                   }`}
                 >
                   Class Teacher Brief
@@ -383,7 +383,7 @@ export const FeeReminderModal: React.FC = () => {
                   </span>
                   <span className="text-[10px]">{currentStudent.name}</span>
                 </div>
-                <p className="font-bold text-[#131b2e]">{institution.name.toUpperCase()} - ACADEMIC FEES ADVISORY</p>
+                <p className="font-bold text-[#081226]">{institution.name.toUpperCase()} - ACADEMIC FEES ADVISORY</p>
                 <p>Dear {currentStudent.parentName || 'Parent'} ({currentStudent.parentRelation || 'Guardian'}),</p>
                 <p>
                   This is to notify you that the academic fee installment for *{currentStudent.name}* (Roll #{currentStudent.rollNo}, {currentStudent.classSec}) has a pending balance of *{institution.currencySymbol}{currentStudentFee.balanceDue.toLocaleString()}*.
@@ -412,7 +412,7 @@ export const FeeReminderModal: React.FC = () => {
                     <span className="text-xs font-bold text-[#ba1a1a] uppercase tracking-wider block">
                       Student Dashboard Reminder Notice
                     </span>
-                    <h4 className="text-sm font-bold text-[#131b2e]">Term Fee Clearance Pending</h4>
+                    <h4 className="text-sm font-bold text-[#081226]">Term Fee Clearance Pending</h4>
                     <p className="text-[11px] text-[#737686] mt-0.5">
                       Dear {currentStudent.name}, your fee payment of {institution.currencySymbol}{currentStudentFee.balanceDue.toLocaleString()} is due. Please request your guardian to complete the online clearance.
                     </p>
@@ -423,7 +423,7 @@ export const FeeReminderModal: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => showToast('Redirected to Online Fee Payment Portal')}
-                    className="px-3 py-1 bg-[#004ac6] text-white font-bold rounded-lg"
+                    className="px-3 py-1 bg-[#0b5fff] text-white font-bold rounded-lg"
                   >
                     Pay Now (UPI / QR)
                   </button>
@@ -433,31 +433,31 @@ export const FeeReminderModal: React.FC = () => {
 
             {/* Preview Box 3: Teacher Roster Brief */}
             {activePreviewType === 'teacher-roster' && (
-              <div className="bg-[#f2f3ff] p-3.5 rounded-2xl border border-[#dae2fd] text-xs space-y-2">
-                <div className="flex items-center justify-between font-bold text-[#004ac6]">
+              <div className="bg-[#edf4ff] p-3.5 rounded-2xl border border-[#c8dcf8] text-xs space-y-2">
+                <div className="flex items-center justify-between font-bold text-[#0b5fff]">
                   <span className="flex items-center gap-1.5">
                     <ShieldCheck className="w-4 h-4" />
                     Class Incharge Action Roster ({feeReminderClass})
                   </span>
-                  <span className="text-[10px] bg-[#dbe1ff] px-2 py-0.5 rounded text-[#00174b]">Principal Circular</span>
+                  <span className="text-[10px] bg-[#d6e6ff] px-2 py-0.5 rounded text-[#00174b]">Principal Circular</span>
                 </div>
                 <p className="text-[11px] text-[#434655]">
                   Class mentors are requested to gently counsel the parents during this week's PTM regarding pending tuition dues for {classStudents.length} students.
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                  <div className="bg-white p-2 rounded-xl text-center border border-[#dae2fd]">
+                  <div className="bg-white p-2 rounded-xl text-center border border-[#c8dcf8]">
                     <span className="text-[10px] text-[#737686] block">Unpaid Dues</span>
                     <span className="text-xs font-bold text-[#ba1a1a]">{classStudents.length} Students</span>
                   </div>
-                  <div className="bg-white p-2 rounded-xl text-center border border-[#dae2fd]">
+                  <div className="bg-white p-2 rounded-xl text-center border border-[#c8dcf8]">
                     <span className="text-[10px] text-[#737686] block">Class Due Total</span>
-                    <span className="text-xs font-bold text-[#131b2e]">{institution.currencySymbol}{totalClassDue.toLocaleString()}</span>
+                    <span className="text-xs font-bold text-[#081226]">{institution.currencySymbol}{totalClassDue.toLocaleString()}</span>
                   </div>
-                  <div className="bg-white p-2 rounded-xl text-center border border-[#dae2fd]">
+                  <div className="bg-white p-2 rounded-xl text-center border border-[#c8dcf8]">
                     <span className="text-[10px] text-[#737686] block">Sent (1-by-1)</span>
                     <span className="text-xs font-bold text-[#007d55]">{sentStudentIds.length} Sent</span>
                   </div>
-                  <div className="bg-white p-2 rounded-xl text-center border border-[#dae2fd]">
+                  <div className="bg-white p-2 rounded-xl text-center border border-[#c8dcf8]">
                     <span className="text-[10px] text-[#737686] block">Pending Queue</span>
                     <span className="text-xs font-bold text-[#ba1a1a]">{Math.max(0, classStudents.length - sentStudentIds.length)} Remaining</span>
                   </div>
@@ -467,9 +467,9 @@ export const FeeReminderModal: React.FC = () => {
           </div>
 
           {/* Student Roster Table (One-by-One Trigger per Row) */}
-          <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#eaedff] overflow-hidden shadow-xs">
-            <div className="p-3 sm:p-4 border-b border-[#eaedff] flex items-center justify-between">
-              <span className="text-xs font-bold text-[#131b2e]">
+          <div className="bg-white rounded-2xl sm:rounded-3xl border border-[#dbe8fb] overflow-hidden shadow-xs">
+            <div className="p-3 sm:p-4 border-b border-[#dbe8fb] flex items-center justify-between">
+              <span className="text-xs font-bold text-[#081226]">
                 Class Roster: Individual Student Verification ({sentStudentIds.length} / {classStudents.length} Sent)
               </span>
               <span className="text-[11px] font-bold text-[#737686]">
@@ -480,7 +480,7 @@ export const FeeReminderModal: React.FC = () => {
             <div className="overflow-x-auto max-h-60">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="bg-[#faf8ff] border-b border-[#eaedff] text-[10px] uppercase font-bold text-[#737686]">
+                  <tr className="bg-[#f4f8ff] border-b border-[#dbe8fb] text-[10px] uppercase font-bold text-[#737686]">
                     <th className="py-2.5 px-3">#</th>
                     <th className="py-2.5 px-3">Student</th>
                     <th className="py-2.5 px-3">Class</th>
@@ -490,7 +490,7 @@ export const FeeReminderModal: React.FC = () => {
                     <th className="py-2.5 px-3 text-right">One-by-One Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#eaedff]">
+                <tbody className="divide-y divide-[#dbe8fb]">
                   {classStudents.map((student, idx) => {
                     const fee = getFeeForStudent(student.id, student.classSec);
                     const isSent = sentStudentIds.includes(student.id);
@@ -500,8 +500,8 @@ export const FeeReminderModal: React.FC = () => {
                       <tr
                         key={student.id}
                         onClick={() => setCurrentQueueIdx(idx)}
-                        className={`hover:bg-[#f2f3ff]/50 transition-colors cursor-pointer ${
-                          isSelected ? 'bg-[#dbe1ff]/30 ring-1 ring-[#004ac6]' : ''
+                        className={`hover:bg-[#edf4ff]/50 transition-colors cursor-pointer ${
+                          isSelected ? 'bg-[#d6e6ff]/30 ring-1 ring-[#0b5fff]' : ''
                         }`}
                       >
                         <td className="py-2.5 px-3 font-bold text-[#737686]">
@@ -512,10 +512,10 @@ export const FeeReminderModal: React.FC = () => {
                             <img
                               src={student.avatarUrl}
                               alt={student.name}
-                              className="w-7 h-7 rounded-full object-cover border border-[#dae2fd]"
+                              className="w-7 h-7 rounded-full object-cover border border-[#c8dcf8]"
                             />
                             <div>
-                              <span className="font-bold text-[#131b2e] block">{student.name}</span>
+                              <span className="font-bold text-[#081226] block">{student.name}</span>
                               <span className="text-[10px] text-[#737686]">Roll #{student.rollNo}</span>
                             </div>
                           </div>
@@ -523,7 +523,7 @@ export const FeeReminderModal: React.FC = () => {
                         <td className="py-2.5 px-3 font-semibold text-[#434655]">{student.classSec}</td>
                         <td className="py-2.5 px-3">
                           <div>
-                            <span className="font-medium text-[#131b2e]">{student.parentName}</span>
+                            <span className="font-medium text-[#081226]">{student.parentName}</span>
                             <span className="text-[10px] text-[#737686] block font-mono">{student.parentWhatsApp}</span>
                           </div>
                         </td>
@@ -562,7 +562,7 @@ export const FeeReminderModal: React.FC = () => {
                             }}
                             className={`px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 ml-auto shadow-xs active:scale-95 ${
                               isSent
-                                ? 'bg-[#f2f3ff] text-[#007d55] border border-[#bdffdb]'
+                                ? 'bg-[#edf4ff] text-[#007d55] border border-[#bdffdb]'
                                 : 'bg-[#007d55] text-white hover:bg-[#006041]'
                             }`}
                           >
@@ -580,7 +580,7 @@ export const FeeReminderModal: React.FC = () => {
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-white border-t border-[#eaedff] flex items-center justify-between shrink-0">
+        <div className="p-4 bg-white border-t border-[#dbe8fb] flex items-center justify-between shrink-0">
           <span className="text-xs text-[#737686]">
             Class-wise Progress: <strong>{sentStudentIds.length} of {classStudents.length} sent individually</strong> in {feeReminderClass}
           </span>
@@ -588,7 +588,7 @@ export const FeeReminderModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsFeeReminderModalOpen(false)}
-              className="px-4 py-2 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] rounded-xl text-xs font-bold transition-all"
+              className="px-4 py-2 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#434655] rounded-xl text-xs font-bold transition-all"
             >
               Close
             </button>
@@ -605,7 +605,7 @@ export const FeeReminderModal: React.FC = () => {
                     currentStudent.classSec
                   )
                 }
-                className="px-5 py-2 bg-gradient-to-r from-[#007d55] to-[#004ac6] text-white rounded-xl text-xs font-bold shadow-md active:scale-95 transition-all flex items-center gap-1.5"
+                className="px-5 py-2 bg-gradient-to-r from-[#007d55] to-[#0b5fff] text-white rounded-xl text-xs font-bold shadow-md active:scale-95 transition-all flex items-center gap-1.5"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>Send Next Reminder (1-by-1)</span>
@@ -626,7 +626,7 @@ export const FeeReminderModal: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowSimulatedPopup(false)}
-                className="w-8 h-8 rounded-full bg-[#f2f3ff] flex items-center justify-center text-[#737686]"
+                className="w-8 h-8 rounded-full bg-[#edf4ff] flex items-center justify-center text-[#737686]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -636,7 +636,7 @@ export const FeeReminderModal: React.FC = () => {
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#ba1a1a]">
                 Official Institution Notification
               </span>
-              <h3 className="text-lg font-bold text-[#131b2e] mt-0.5">
+              <h3 className="text-lg font-bold text-[#081226] mt-0.5">
                 Fee Clearance Reminder ({institution.shortName})
               </h3>
               <p className="text-xs text-[#737686] mt-1 leading-relaxed">
@@ -648,18 +648,18 @@ export const FeeReminderModal: React.FC = () => {
               </p>
             </div>
 
-            <div className="bg-[#faf8ff] p-3 rounded-2xl border border-[#dae2fd] space-y-1.5 text-xs">
+            <div className="bg-[#f4f8ff] p-3 rounded-2xl border border-[#c8dcf8] space-y-1.5 text-xs">
               <div className="flex justify-between">
                 <span className="text-[#737686]">Student Roll:</span>
-                <span className="font-bold text-[#131b2e]">#{currentStudent.rollNo}</span>
+                <span className="font-bold text-[#081226]">#{currentStudent.rollNo}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#737686]">Class / Section:</span>
-                <span className="font-bold text-[#131b2e]">{currentStudent.classSec}</span>
+                <span className="font-bold text-[#081226]">{currentStudent.classSec}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-[#737686]">UPI ID:</span>
-                <span className="font-mono font-bold text-[#004ac6]">accounts@{institution.shortName.toLowerCase()}.org</span>
+                <span className="font-mono font-bold text-[#0b5fff]">accounts@{institution.shortName.toLowerCase()}.org</span>
               </div>
             </div>
 
@@ -670,7 +670,7 @@ export const FeeReminderModal: React.FC = () => {
                   setShowSimulatedPopup(false);
                   showToast('Fee reminder acknowledged.');
                 }}
-                className="flex-1 h-10 bg-[#f2f3ff] text-[#434655] font-bold rounded-xl text-xs"
+                className="flex-1 h-10 bg-[#edf4ff] text-[#434655] font-bold rounded-xl text-xs"
               >
                 Acknowledge
               </button>
@@ -680,7 +680,7 @@ export const FeeReminderModal: React.FC = () => {
                   setShowSimulatedPopup(false);
                   showToast('Opened instant fee clearance gateway!');
                 }}
-                className="flex-1 h-10 bg-[#004ac6] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm"
+                className="flex-1 h-10 bg-[#0b5fff] text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm"
               >
                 <QrCode className="w-4 h-4" />
                 <span>Pay Online</span>

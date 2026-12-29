@@ -1,20 +1,54 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --vai-obsidian: #050b18;
+  --vai-obsidian-elevated: #0b162e;
+  --vai-cobalt: #0b5fff;
+  --vai-cobalt-hover: #084cd1;
+  --vai-cyan: #38bdf8;
+  --vai-canvas: #f4f8ff;
+  --vai-surface: #ffffff;
+  --vai-surface-subtle: #edf4ff;
+  --vai-border: #dbe8fb;
+  --vai-ink: #081226;
+  --vai-muted: #526380;
+}
+
+.dark {
+  --vai-canvas: #040914;
+  --vai-surface: #0a1326;
+  --vai-surface-subtle: #101e3b;
+  --vai-border: #192b4f;
+  --vai-ink: #eef4ff;
+  --vai-muted: #93a7c8;
+}
 
 @layer base {
   html, body {
     width: 100%;
     margin: 0;
     padding: 0;
-    background-color: #faf8ff;
-    color: #131b2e;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--vai-canvas);
+    color: var(--vai-ink);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
-  
+
+  .dark body {
+    background-color: #040914;
+    color: #eef4ff;
+  }
+
+  code, pre, .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
-  
+
   .pt-safe {
     padding-top: env(safe-area-inset-top, 0px);
   }
@@ -23,6 +57,19 @@
   * {
     min-width: 0;
   }
+}
+
+/* Versions AI Circuit Accent Utilities */
+.vai-circuit-bg {
+  background-color: #040812;
+  background-image:
+    radial-gradient(circle at 22% 20%, rgba(56, 189, 248, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(11, 95, 255, 0.18) 0%, transparent 50%),
+    linear-gradient(150deg, #030712 0%, #071226 52%, #0a1c3f 100%);
+}
+
+.vai-logo-halo {
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.35), 0 0 0 1px rgba(56, 189, 248, 0.45);
 }
 
 /* Card and Content Auto-Adjustable Rules */
@@ -143,4 +190,3 @@
     transform: none;
   }
 }
-

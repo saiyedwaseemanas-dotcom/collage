@@ -60,13 +60,13 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
           onClick={onClose}
         >
           <div
-            className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#eaedff] p-5 space-y-4 text-left"
+            className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] p-5 space-y-4 text-left"
             onClick={e => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <h3 className="text-base font-bold text-[#131b2e]">{title}</h3>
+                <h3 className="text-base font-bold text-[#081226]">{title}</h3>
                 {subtitle && (
                   <p className="text-xs text-[#737686] truncate">{subtitle}</p>
                 )}
@@ -75,7 +75,7 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Close photo options"
-                className="w-8 h-8 rounded-full bg-[#f2f3ff] hover:bg-[#dae2fd] flex items-center justify-center text-[#737686] shrink-0 active:scale-95 transition-all"
+                className="w-8 h-8 rounded-full bg-[#edf4ff] hover:bg-[#c8dcf8] flex items-center justify-center text-[#737686] shrink-0 active:scale-95 transition-all"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -83,7 +83,7 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
 
             {/* Current Photo Preview */}
             <div className="flex justify-center py-1">
-              <div className="relative w-28 h-28 rounded-3xl overflow-hidden border-2 border-[#007d55] shadow-md bg-[#f2f3ff]">
+              <div className="relative w-28 h-28 rounded-3xl overflow-hidden border-2 border-[#007d55] shadow-md bg-[#edf4ff]">
                 <img
                   src={avatarUrl || buildInitialsAvatar(personName)}
                   alt={personName}
@@ -103,13 +103,13 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
                 type="button"
                 disabled={isProcessing}
                 onClick={() => setIsCameraOpen(true)}
-                className="w-full h-11 bg-gradient-to-r from-[#007d55] to-[#004ac6] hover:opacity-95 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all disabled:opacity-50"
+                className="w-full h-11 bg-gradient-to-r from-[#007d55] to-[#0b5fff] hover:opacity-95 text-white rounded-2xl text-xs font-bold flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 <Camera className="w-4 h-4" />
                 <span>Take Photo (Live Camera)</span>
               </button>
 
-              <label className="w-full h-11 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-2xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all">
+              <label className="w-full h-11 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-2xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] transition-all">
                 <Upload className="w-4 h-4" />
                 <span>Add Photo from Gallery / Files</span>
                 <input
@@ -125,7 +125,7 @@ export const ProfilePhotoModal: React.FC<ProfilePhotoModalProps> = ({
                 type="button"
                 disabled={isProcessing}
                 onClick={handleResetPhoto}
-                className="w-full h-10 bg-white hover:bg-[#ffdad6]/40 text-[#737686] hover:text-[#ba1a1a] border border-[#eaedff] rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-50"
+                className="w-full h-10 bg-white hover:bg-[#ffdad6]/40 text-[#737686] hover:text-[#ba1a1a] border border-[#dbe8fb] rounded-2xl text-xs font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-50"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset to Initials Avatar</span>

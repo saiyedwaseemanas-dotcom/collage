@@ -30,18 +30,20 @@ import { FeesManagementView } from './views/FeesManagementView';
 import { AcademicCalendarView } from './views/AcademicCalendarView';
 import { NoticeBoardView } from './views/NoticeBoardView';
 import { LoginPortalView } from './views/LoginPortalView';
+import { AdminRbacView } from './views/AdminRbacView';
+import { ProfileSelectionScreen } from './components/ProfileSelectionScreen';
 
 const AccessRestrictedPanel: React.FC = () => {
   const { setActiveTab, setIsLoginModalOpen, userRole } = useApp();
   return (
     <div className="min-h-[65vh] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl border border-[#dae2fd] shadow-lg p-6 text-center space-y-4">
-        <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-center">
-          <ShieldAlert className="w-7 h-7 text-amber-600" />
+      <div className="w-full max-w-md bg-white dark:bg-[#0a1326] rounded-3xl border border-[#c8dcf8] dark:border-[#192f59] shadow-lg p-6 text-center space-y-4">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 flex items-center justify-center">
+          <ShieldAlert className="w-7 h-7 text-amber-600 dark:text-amber-400" />
         </div>
         <div className="space-y-1">
-          <h2 className="text-lg font-bold text-[#131b2e]">Access Restricted</h2>
-          <p className="text-xs text-[#737686] leading-relaxed">
+          <h2 className="text-lg font-bold text-[#081226] dark:text-white">Access Restricted</h2>
+          <p className="text-xs text-[#737686] dark:text-slate-400 leading-relaxed">
             Your current role ({userRole}) does not have permission to open this management section. Please return to your dashboard or sign in with an authorized account.
           </p>
         </div>
@@ -49,14 +51,14 @@ const AccessRestrictedPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('dashboard')}
-            className="flex-1 min-h-[40px] bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] rounded-xl text-xs font-bold transition-colors px-3"
+            className="flex-1 min-h-[40px] bg-[#edf4ff] dark:bg-[#101e3b] hover:bg-[#dbe8fb] text-[#434655] dark:text-slate-200 rounded-xl text-xs font-bold transition-colors px-3 cursor-pointer"
           >
             Back to Dashboard
           </button>
           <button
             type="button"
             onClick={() => setIsLoginModalOpen(true)}
-            className="flex-1 min-h-[40px] bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors px-3"
+            className="flex-1 min-h-[40px] bg-[#0b5fff] hover:bg-[#081b44] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors px-3 cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>Switch Account</span>
@@ -72,6 +74,8 @@ const MainContent: React.FC = () => {
     activeTab,
     themeMode,
     isAuthenticated,
+    isCheckingAuthGate,
+    needsProfileSelection,
     userRole,
     isReadOnly,
     isLoginModalOpen,
@@ -82,19 +86,41 @@ const MainContent: React.FC = () => {
   const handleSplashComplete = useCallback(() => setShowSplash(false), []);
 
   const getThemeBackground = () => {
-    if (themeMode === 'dark') return 'bg-[#0f172a] text-slate-100';
+    if (themeMode === 'dark') return 'bg-[#040914] text-[#eef4ff]';
     if (themeMode === 'emerald') return 'bg-[#ecfdf5] text-[#022c22]';
     if (themeMode === 'indigo') return 'bg-[#eef2ff] text-[#1e1b4b]';
     if (themeMode === 'crimson') return 'bg-[#fff1f2] text-[#4c0519]';
-    return 'bg-[#faf8ff] text-[#131b2e]';
+    return 'bg-[#f4f8ff] text-[#081226]';
   };
 
-  // Show the full-screen front login page first before accessing the app
+  if (isCheckingAuthGate) {
+    return (
+      <div className="min-h-screen w-full flex items-center justify-center bg-[#040914] text-white">
+        <div className="text-center space-y-2">
+          <div className="w-10 h-10 mx-auto rounded-full border-2 border-[#38bdf8] border-t-transparent animate-spin" />
+          <p className="text-xs font-semibold text-[#7dd3fc]">Verifying Authorized Session...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show the full-screen front login page before accessing any app data
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen w-full antialiased">
         {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
         <LoginPortalView />
+        <Toast />
+        <OfflineIndicator />
+      </div>
+    );
+  }
+
+  // Show shared-phone Profile Selection screen if multiple sibling/parent profiles exist
+  if (needsProfileSelection) {
+    return (
+      <div className="min-h-screen w-full antialiased">
+        <ProfileSelectionScreen />
         <Toast />
         <OfflineIndicator />
       </div>
@@ -124,6 +150,7 @@ const MainContent: React.FC = () => {
         ) : (
           <>
             {activeTab === 'dashboard' && <DashboardView />}
+            {activeTab === 'access' && <AdminRbacView />}
             {activeTab === 'attendance' && <AttendanceView />}
             {activeTab === 'fees' && <FeesManagementView />}
             {activeTab === 'calendar' && <AcademicCalendarView />}

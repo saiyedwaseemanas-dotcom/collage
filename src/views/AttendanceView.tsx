@@ -9,6 +9,7 @@ import { MonthlyAttendanceReportModal } from '../components/MonthlyAttendanceRep
 import { Attendance30DayReport } from '../components/Attendance30DayReport';
 import { MonthlyAbsentDashboardPanel } from '../components/MonthlyAbsentDashboardPanel';
 import { ClassWiseMonthlyRegister } from '../components/ClassWiseMonthlyRegister';
+import { toClassId } from '../utils/permissions';
 import {
   GraduationCap,
   UserCheck,
@@ -76,7 +77,18 @@ export const AttendanceView: React.FC = () => {
     permissions,
     userRole,
     loggedInUser,
+    assignedClassIds,
+    hasAdminAccess,
   } = useApp();
+
+  const visibleClasses = useMemo(() => {
+    if (userRole === 'Teacher / Faculty' && assignedClassIds.length > 0) {
+      return classes.filter(
+        c => assignedClassIds.includes(c.id) || assignedClassIds.includes(toClassId(c.name))
+      );
+    }
+    return classes;
+  }, [classes, userRole, assignedClassIds]);
 
   const [activeSubTab, setActiveSubTab] = useState<AttendanceSubTab>('student');
   const [selectedSection, setSelectedSection] = useState<string>('ALL');
@@ -147,6 +159,11 @@ export const AttendanceView: React.FC = () => {
   const filteredByClass = useMemo(() => {
     const q = studentSearchQuery.trim().toLowerCase();
     return students.filter(s => {
+      if (userRole === 'Teacher / Faculty' && assignedClassIds.length > 0) {
+        const sClassId = s.classId || toClassId(s.classSec);
+        if (!assignedClassIds.includes(sClassId)) return false;
+      }
+
       if (selectedClass !== 'ALL') {
         const selParsed = parseClassSec(selectedClass);
         const sClassParsed = parseClassSec(s.classSec || '');
@@ -196,7 +213,7 @@ export const AttendanceView: React.FC = () => {
 
       return true;
     });
-  }, [students, selectedClass, selectedSection, studentSearchQuery]);
+  }, [students, selectedClass, selectedSection, studentSearchQuery, userRole, assignedClassIds]);
 
   const displayStudents = filterDefaultersOnly
     ? filteredByClass.filter(s => s.attendancePct < institution.defaulterThreshold)
@@ -307,7 +324,7 @@ export const AttendanceView: React.FC = () => {
 
   const activeTargetClassSec = useMemo(() => {
     if (selectedClass === 'ALL') {
-      const fallback = classes[0]?.name || 'Class 10-A';
+      const fallback = visibleClasses[0]?.name || classes[0]?.name || 'Class 10-A';
       return selectedSection !== 'ALL' ? `Class 10-${selectedSection}` : fallback;
     }
     const selParsed = parseClassSec(selectedClass);
@@ -315,7 +332,7 @@ export const AttendanceView: React.FC = () => {
       return `${selParsed.base}-${selectedSection}`;
     }
     return selParsed.section ? `${selParsed.base}-${selParsed.section}` : `${selParsed.base}-A`;
-  }, [selectedClass, selectedSection, classes]);
+  }, [selectedClass, selectedSection, visibleClasses, classes]);
 
   const openStudent30DayReport = (studentId?: string) => {
     setFocusedStudentId(studentId);
@@ -334,13 +351,13 @@ export const AttendanceView: React.FC = () => {
       {/* Top Controls Banner */}
       <div className="py-2.5 sm:py-3 flex flex-col gap-2.5">
         {/* 6-Tab Attendance Dashboard Switcher */}
-        <div className="p-1 bg-[#eaedff] rounded-2xl grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 shadow-inner">
+        <div className="p-1 bg-[#dbe8fb] rounded-2xl grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 shadow-inner">
           <button
             onClick={() => setActiveSubTab('student')}
             className={`min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${
               activeSubTab === 'student'
-                ? 'bg-white text-[#004ac6] shadow-xs'
-                : 'text-[#434655] hover:text-[#131b2e]'
+                ? 'bg-white text-[#0b5fff] shadow-xs'
+                : 'text-[#434655] hover:text-[#081226]'
             }`}
             type="button"
           >
@@ -352,8 +369,8 @@ export const AttendanceView: React.FC = () => {
             onClick={() => setActiveSubTab('class-register')}
             className={`min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${
               activeSubTab === 'class-register'
-                ? 'bg-white text-[#004ac6] shadow-xs'
-                : 'text-[#434655] hover:text-[#131b2e]'
+                ? 'bg-white text-[#0b5fff] shadow-xs'
+                : 'text-[#434655] hover:text-[#081226]'
             }`}
             type="button"
           >
@@ -365,8 +382,8 @@ export const AttendanceView: React.FC = () => {
             onClick={() => openStudent30DayReport(focusedStudentId)}
             className={`min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${
               activeSubTab === 'student-30day'
-                ? 'bg-white text-[#004ac6] shadow-xs'
-                : 'text-[#434655] hover:text-[#131b2e]'
+                ? 'bg-white text-[#0b5fff] shadow-xs'
+                : 'text-[#434655] hover:text-[#081226]'
             }`}
             type="button"
           >
@@ -378,8 +395,8 @@ export const AttendanceView: React.FC = () => {
             onClick={() => setActiveSubTab('faculty')}
             className={`min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${
               activeSubTab === 'faculty'
-                ? 'bg-white text-[#004ac6] shadow-xs'
-                : 'text-[#434655] hover:text-[#131b2e]'
+                ? 'bg-white text-[#0b5fff] shadow-xs'
+                : 'text-[#434655] hover:text-[#081226]'
             }`}
             type="button"
           >
@@ -391,8 +408,8 @@ export const AttendanceView: React.FC = () => {
             onClick={() => openTeacher30DayReport(focusedTeacherId)}
             className={`min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${
               activeSubTab === 'faculty-30day'
-                ? 'bg-white text-[#004ac6] shadow-xs'
-                : 'text-[#434655] hover:text-[#131b2e]'
+                ? 'bg-white text-[#0b5fff] shadow-xs'
+                : 'text-[#434655] hover:text-[#081226]'
             }`}
             type="button"
           >
@@ -405,7 +422,7 @@ export const AttendanceView: React.FC = () => {
             className={`min-h-[40px] py-2 px-2.5 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 whitespace-nowrap active:scale-95 ${
               activeSubTab === 'absent-lists'
                 ? 'bg-white text-[#ba1a1a] shadow-xs'
-                : 'text-[#434655] hover:text-[#131b2e]'
+                : 'text-[#434655] hover:text-[#081226]'
             }`}
             type="button"
           >
@@ -416,12 +433,12 @@ export const AttendanceView: React.FC = () => {
 
         {/* Date Navigator + Global Actions (Shown on Daily Student & Daily Teacher tabs) */}
         {isDailyView && (
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between bg-white p-3 rounded-2xl shadow-xs border border-[#eaedff] gap-2.5">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between bg-white p-3 rounded-2xl shadow-xs border border-[#dbe8fb] gap-2.5">
             <div className="flex flex-col gap-1.5 flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
                 <button
                   onClick={() => shiftDate(-1)}
-                  className="w-10 h-10 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95"
+                  className="w-10 h-10 rounded-xl bg-[#edf4ff] flex items-center justify-center text-[#737686] hover:text-[#0b5fff] transition-colors shrink-0 active:scale-95"
                   type="button"
                   title="Previous Day"
                 >
@@ -429,11 +446,11 @@ export const AttendanceView: React.FC = () => {
                 </button>
                 <div className="flex flex-wrap items-center justify-center gap-1.5 min-w-0">
                   <label
-                    className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] border border-[#dae2fd] cursor-pointer transition-colors min-w-0"
+                    className="relative flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] border border-[#c8dcf8] cursor-pointer transition-colors min-w-0"
                     title="Pick any date from the calendar"
                   >
-                    <Calendar className="w-4 h-4 text-[#004ac6] shrink-0" />
-                    <span className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{currentDateLabel}</span>
+                    <Calendar className="w-4 h-4 text-[#0b5fff] shrink-0" />
+                    <span className="font-bold text-xs sm:text-sm text-[#081226] truncate">{currentDateLabel}</span>
                     {isViewingToday && (
                       <span className="w-2 h-2 rounded-full bg-[#007d55] animate-pulse shrink-0" title="Live calendar date"></span>
                     )}
@@ -451,7 +468,7 @@ export const AttendanceView: React.FC = () => {
                     <button
                       type="button"
                       onClick={resetAttendanceToToday}
-                      className="h-8 px-2.5 rounded-lg bg-[#004ac6] hover:bg-[#2563eb] text-white text-[11px] font-bold shrink-0 active:scale-95 transition-all"
+                      className="h-8 px-2.5 rounded-lg bg-[#0b5fff] hover:bg-[#2563eb] text-white text-[11px] font-bold shrink-0 active:scale-95 transition-all"
                       title="Jump back to today's calendar date"
                     >
                       Today
@@ -460,7 +477,7 @@ export const AttendanceView: React.FC = () => {
                 </div>
                 <button
                   onClick={() => shiftDate(1)}
-                  className="w-10 h-10 rounded-xl bg-[#f2f3ff] flex items-center justify-center text-[#737686] hover:text-[#004ac6] transition-colors shrink-0 active:scale-95"
+                  className="w-10 h-10 rounded-xl bg-[#edf4ff] flex items-center justify-center text-[#737686] hover:text-[#0b5fff] transition-colors shrink-0 active:scale-95"
                   type="button"
                   title="Next Day"
                 >
@@ -479,7 +496,7 @@ export const AttendanceView: React.FC = () => {
                             ? 'bg-red-50 text-[#ba1a1a] border-red-200'
                             : ev.type === 'exam'
                             ? 'bg-amber-50 text-amber-800 border-amber-200'
-                            : 'bg-[#dbe1ff] text-[#004ac6] border-[#c4d1ff]'
+                            : 'bg-[#d6e6ff] text-[#0b5fff] border-[#c4d1ff]'
                         }`}
                       >
                         {ev.title}
@@ -516,7 +533,7 @@ export const AttendanceView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsMonthlyReportOpen(true)}
-                className="min-h-[40px] px-3.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap shrink-0 active:scale-95 transition-all"
+                className="min-h-[40px] px-3.5 bg-[#0b5fff] hover:bg-[#081b44] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap shrink-0 active:scale-95 transition-all"
               >
                 <FileSpreadsheet className="w-4 h-4 shrink-0" />
                 <span>Monthly Report</span>
@@ -533,7 +550,7 @@ export const AttendanceView: React.FC = () => {
                       targetClass: selectedClass,
                     })
                   }
-                  className="min-h-[40px] px-3 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap shrink-0 active:scale-95 transition-all"
+                  className="min-h-[40px] px-3 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs whitespace-nowrap shrink-0 active:scale-95 transition-all"
                   type="button"
                 >
                   <Send className="w-3.5 h-3.5 shrink-0" />
@@ -562,11 +579,11 @@ export const AttendanceView: React.FC = () => {
 
         {/* Dynamic Class, Section & Search Bar for Daily Student View */}
         {activeSubTab === 'student' && (
-          <div className="bg-white p-3 rounded-2xl border border-[#eaedff] shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+          <div className="bg-white p-3 rounded-2xl border border-[#dbe8fb] shadow-xs flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1">
               {/* Search by Name or Roll No */}
-              <div className="flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]">
-                <Search className="w-4 h-4 text-[#004ac6] shrink-0" />
+              <div className="flex items-center gap-2 bg-[#edf4ff] px-3 py-2 rounded-xl border border-[#c8dcf8]">
+                <Search className="w-4 h-4 text-[#0b5fff] shrink-0" />
                 <div className="flex flex-col min-w-0 flex-1">
                   <label className="text-[9px] font-bold uppercase text-[#737686] leading-none mb-0.5">
                     Search Student / Roll No
@@ -576,14 +593,14 @@ export const AttendanceView: React.FC = () => {
                     value={studentSearchQuery}
                     onChange={e => setStudentSearchQuery(e.target.value)}
                     placeholder="Name or roll number..."
-                    className="bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686]/70 outline-none w-full"
+                    className="bg-transparent text-xs font-semibold text-[#081226] placeholder:text-[#737686]/70 outline-none w-full"
                   />
                 </div>
               </div>
 
               {/* Class Dropdown */}
-              <div className="flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]">
-                <GraduationCap className="w-4 h-4 text-[#004ac6] shrink-0" />
+              <div className="flex items-center gap-2 bg-[#edf4ff] px-3 py-2 rounded-xl border border-[#c8dcf8]">
+                <GraduationCap className="w-4 h-4 text-[#0b5fff] shrink-0" />
                 <div className="flex flex-col min-w-0 flex-1">
                   <label className="text-[9px] font-bold uppercase text-[#737686] leading-none mb-0.5">
                     Class Filter
@@ -595,10 +612,14 @@ export const AttendanceView: React.FC = () => {
                       setSelectedSection('ALL');
                       showToast(`Selected class: ${e.target.value}`);
                     }}
-                    className="bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full"
+                    className="bg-transparent text-xs font-bold text-[#081226] outline-none cursor-pointer w-full"
                   >
-                    <option value="ALL">All Academic Classes (KG to PhD)</option>
-                    {classes.map(cls => (
+                    <option value="ALL">
+                      {userRole === 'Teacher / Faculty'
+                        ? `My Assigned Classes (${visibleClasses.length})`
+                        : 'All Academic Classes (KG to PhD)'}
+                    </option>
+                    {visibleClasses.map(cls => (
                       <option key={cls.id} value={cls.name}>
                         {cls.name} {cls.section ? `• Sec ${cls.section}` : ''} ({cls.category})
                       </option>
@@ -608,8 +629,8 @@ export const AttendanceView: React.FC = () => {
               </div>
 
               {/* Section Selector */}
-              <div className="flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd]">
-                <span className="text-xs font-bold text-[#004ac6] shrink-0">Sec:</span>
+              <div className="flex items-center gap-2 bg-[#edf4ff] px-3 py-2 rounded-xl border border-[#c8dcf8]">
+                <span className="text-xs font-bold text-[#0b5fff] shrink-0">Sec:</span>
                 <div className="flex flex-col min-w-0 flex-1">
                   <label className="text-[9px] font-bold uppercase text-[#737686] leading-none mb-0.5">
                     Section Filter
@@ -617,7 +638,7 @@ export const AttendanceView: React.FC = () => {
                   <select
                     value={selectedSection}
                     onChange={e => setSelectedSection(e.target.value)}
-                    className="bg-transparent text-xs font-bold text-[#131b2e] outline-none cursor-pointer w-full"
+                    className="bg-transparent text-xs font-bold text-[#081226] outline-none cursor-pointer w-full"
                   >
                     <option value="ALL">All Sections</option>
                     {availableSections.map(sec => (
@@ -630,11 +651,11 @@ export const AttendanceView: React.FC = () => {
               </div>
             </div>
 
-            {permissions.canManageStudents && (
+            {hasAdminAccess && (
               <div className="flex items-center gap-2 shrink-0">
                 <button
                   onClick={() => setIsClassModalOpen(true)}
-                  className="min-h-[40px] px-3 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center gap-1 whitespace-nowrap active:scale-95 transition-all"
+                  className="min-h-[40px] px-3 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center gap-1 whitespace-nowrap active:scale-95 transition-all"
                   type="button"
                 >
                   <span>Manage Classes</span>
@@ -659,21 +680,21 @@ export const AttendanceView: React.FC = () => {
 
           {/* Realtime Metric Ticker */}
           <div className="grid grid-cols-4 gap-1.5 sm:gap-2 mb-2.5">
-            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]">
+            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#dbe8fb]">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">Present</span>
               <span className="text-base sm:text-lg font-bold tabular-nums text-[#007d55]">{countP}</span>
             </div>
-            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]">
+            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#dbe8fb]">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">Absent</span>
               <span className="text-base sm:text-lg font-bold tabular-nums text-[#ba1a1a]">{countA}</span>
             </div>
-            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]">
+            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#dbe8fb]">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">Leave</span>
               <span className="text-base sm:text-lg font-bold tabular-nums text-[#4648d4]">{countL}</span>
             </div>
-            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#eaedff]">
+            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center shadow-xs border border-[#dbe8fb]">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">Half-Day</span>
-              <span className="text-base sm:text-lg font-bold tabular-nums text-[#004ac6]">{countHD}</span>
+              <span className="text-base sm:text-lg font-bold tabular-nums text-[#0b5fff]">{countHD}</span>
             </div>
           </div>
 
@@ -715,7 +736,7 @@ export const AttendanceView: React.FC = () => {
             <div className="grid grid-cols-3 sm:flex sm:items-center gap-1.5 w-full sm:w-auto sm:ml-auto">
               <button
                 onClick={() => openStudent30DayReport(displayStudents[0]?.id)}
-                className="min-h-[40px] px-3 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap active:scale-95 transition-all"
+                className="min-h-[40px] px-3 bg-[#0b5fff] hover:bg-[#081b44] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 whitespace-nowrap active:scale-95 transition-all"
                 type="button"
               >
                 <CalendarDays className="w-4 h-4 shrink-0" />
@@ -730,7 +751,7 @@ export const AttendanceView: React.FC = () => {
                     defaultRecipientType: 'principal',
                   })
                 }
-                className="min-h-[40px] px-3 bg-white border border-[#dae2fd] text-[#434655] rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-[#f2f3ff] whitespace-nowrap active:scale-95 transition-all"
+                className="min-h-[40px] px-3 bg-white border border-[#c8dcf8] text-[#434655] rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-[#edf4ff] whitespace-nowrap active:scale-95 transition-all"
                 type="button"
               >
                 <FileSpreadsheet className="w-4 h-4 text-[#007d55] shrink-0" />
@@ -745,7 +766,7 @@ export const AttendanceView: React.FC = () => {
                     defaultRecipientType: 'principal',
                   })
                 }
-                className="min-h-[40px] px-3 bg-white border border-[#dae2fd] text-[#434655] rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-[#f2f3ff] whitespace-nowrap active:scale-95 transition-all"
+                className="min-h-[40px] px-3 bg-white border border-[#c8dcf8] text-[#434655] rounded-xl text-xs font-semibold flex items-center justify-center gap-1 hover:bg-[#edf4ff] whitespace-nowrap active:scale-95 transition-all"
                 type="button"
               >
                 <FileText className="w-4 h-4 text-[#ba1a1a] shrink-0" />
@@ -765,7 +786,7 @@ export const AttendanceView: React.FC = () => {
                 <div
                   key={student.id}
                   className={`bg-white p-3.5 rounded-2xl shadow-xs border transition-all flex flex-col gap-2.5 ${
-                    isDefaulter ? 'border-[#ba1a1a]/40 bg-[#fffbfa]' : 'border-[#eaedff]'
+                    isDefaulter ? 'border-[#ba1a1a]/40 bg-[#fffbfa]' : 'border-[#dbe8fb]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -775,17 +796,17 @@ export const AttendanceView: React.FC = () => {
                     >
                       <div
                         className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs font-mono shrink-0 ${
-                          isDefaulter ? 'bg-[#ffdad6] text-[#ba1a1a]' : 'bg-[#dbe1ff] text-[#004ac6]'
+                          isDefaulter ? 'bg-[#ffdad6] text-[#ba1a1a]' : 'bg-[#d6e6ff] text-[#0b5fff]'
                         }`}
                       >
                         {student.rollNo}
                       </div>
                       <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{student.name}</span>
+                          <span className="font-bold text-xs sm:text-sm text-[#081226] truncate">{student.name}</span>
                           <span
                             className={`px-1.5 py-0.5 rounded-md font-mono tabular-nums text-[10px] font-bold shrink-0 ${
-                              isDefaulter ? 'bg-[#ba1a1a] text-white' : 'bg-[#f2f3ff] text-[#434655]'
+                              isDefaulter ? 'bg-[#ba1a1a] text-white' : 'bg-[#edf4ff] text-[#434655]'
                             }`}
                           >
                             {student.attendancePct}%
@@ -806,7 +827,7 @@ export const AttendanceView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openStudent30DayReport(student.id)}
-                        className="h-9 px-2.5 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] text-[11px] font-bold flex items-center gap-1 whitespace-nowrap active:scale-95 transition-all"
+                        className="h-9 px-2.5 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] text-[11px] font-bold flex items-center gap-1 whitespace-nowrap active:scale-95 transition-all"
                         title={`View 30-day attendance report for ${student.name}`}
                       >
                         <CalendarDays className="w-3.5 h-3.5 shrink-0" />
@@ -843,7 +864,7 @@ export const AttendanceView: React.FC = () => {
                             setIsNewStudent(false);
                             setIsEditModalOpen(true);
                           }}
-                          className="w-9 h-9 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] flex items-center justify-center text-[#004ac6] border border-[#dae2fd] shrink-0 active:scale-95 transition-all"
+                          className="w-9 h-9 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] flex items-center justify-center text-[#0b5fff] border border-[#c8dcf8] shrink-0 active:scale-95 transition-all"
                           title="Edit Student"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -854,13 +875,13 @@ export const AttendanceView: React.FC = () => {
 
                   {/* Segmented Buttons (P / A / L / HD) */}
                   {canMarkStudents && (
-                    <div className="grid grid-cols-4 bg-[#f2f3ff] p-1 rounded-xl gap-1 border border-[#dae2fd]/50">
+                    <div className="grid grid-cols-4 bg-[#edf4ff] p-1 rounded-xl gap-1 border border-[#c8dcf8]/50">
                       {(['P', 'A', 'L', 'HD'] as const).map(code => {
                         const isActive = currentCode === code;
                         let activeClass = 'bg-[#007d55] text-white font-bold shadow-xs';
                         if (code === 'A') activeClass = 'bg-[#ba1a1a] text-white font-bold shadow-xs';
                         if (code === 'L') activeClass = 'bg-[#4648d4] text-white font-bold shadow-xs';
-                        if (code === 'HD') activeClass = 'bg-[#004ac6] text-white font-bold shadow-xs';
+                        if (code === 'HD') activeClass = 'bg-[#0b5fff] text-white font-bold shadow-xs';
 
                         const label =
                           code === 'P' ? 'Present' : code === 'A' ? 'Absent' : code === 'L' ? 'Leave' : 'Half-Day';
@@ -886,14 +907,14 @@ export const AttendanceView: React.FC = () => {
             })}
 
             {displayStudents.length === 0 && (
-              <div className="bg-white rounded-2xl border border-[#eaedff] p-8 text-center text-xs text-[#737686]">
+              <div className="bg-white rounded-2xl border border-[#dbe8fb] p-8 text-center text-xs text-[#737686]">
                 No students match your current search or class/section filter.
               </div>
             )}
           </div>
 
           {/* Sticky Bottom Save & Sync Dock */}
-          <div className="fixed bottom-14 sm:bottom-16 lg:bottom-4 left-0 right-0 lg:left-64 z-30 px-3 sm:px-4 py-2 bg-[#faf8ff]/90 backdrop-blur-md">
+          <div className="fixed bottom-14 sm:bottom-16 lg:bottom-4 left-0 right-0 lg:left-64 z-30 px-3 sm:px-4 py-2 bg-[#f4f8ff]/90 backdrop-blur-md">
             <div className="max-w-xl mx-auto bg-[#1e293b] text-[#eef0ff] p-2.5 sm:p-3 rounded-2xl shadow-xl flex items-center justify-between gap-2 border border-white/10">
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-1.5">
@@ -907,7 +928,7 @@ export const AttendanceView: React.FC = () => {
               <button
                 onClick={handlePushSheet}
                 disabled={isPushing}
-                className="h-9 px-3.5 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
+                className="h-9 px-3.5 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs active:scale-95 transition-all shrink-0"
                 type="button"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isPushing ? 'animate-spin' : ''}`} />
@@ -943,16 +964,16 @@ export const AttendanceView: React.FC = () => {
           )}
 
           {/* Teacher Search + Summary Ribbon */}
-          <div className="bg-white p-3.5 rounded-2xl border border-[#eaedff] shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div className="bg-white p-3.5 rounded-2xl border border-[#dbe8fb] shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             {canMarkTeachers ? (
-              <div className="flex items-center gap-2 bg-[#f2f3ff] px-3 py-2 rounded-xl border border-[#dae2fd] flex-1">
-                <Search className="w-4 h-4 text-[#004ac6] shrink-0" />
+              <div className="flex items-center gap-2 bg-[#edf4ff] px-3 py-2 rounded-xl border border-[#c8dcf8] flex-1">
+                <Search className="w-4 h-4 text-[#0b5fff] shrink-0" />
                 <input
                   type="search"
                   value={teacherSearchQuery}
                   onChange={e => setTeacherSearchQuery(e.target.value)}
                   placeholder="Search teacher by name, ID, or department..."
-                  className="bg-transparent text-xs font-semibold text-[#131b2e] placeholder:text-[#737686] outline-none w-full"
+                  className="bg-transparent text-xs font-semibold text-[#081226] placeholder:text-[#737686] outline-none w-full"
                 />
               </div>
             ) : (
@@ -964,7 +985,7 @@ export const AttendanceView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openTeacher30DayReport(filteredTeachers[0]?.id)}
-                className="min-h-[40px] px-3.5 bg-[#004ac6] hover:bg-[#1e3a8a] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
+                className="min-h-[40px] px-3.5 bg-[#0b5fff] hover:bg-[#081b44] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap active:scale-95 transition-all"
               >
                 <CalendarDays className="w-4 h-4 shrink-0" />
                 <span>30-Day Teacher Report</span>
@@ -973,9 +994,9 @@ export const AttendanceView: React.FC = () => {
                 <button
                   type="button"
                   onClick={saveAllData}
-                  className="min-h-[40px] px-3 bg-white border border-[#dae2fd] hover:bg-[#eaedff] text-[#131b2e] rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
+                  className="min-h-[40px] px-3 bg-white border border-[#c8dcf8] hover:bg-[#dbe8fb] text-[#081226] rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
                 >
-                  <Save className="w-3.5 h-3.5 text-[#004ac6]" />
+                  <Save className="w-3.5 h-3.5 text-[#0b5fff]" />
                   <span>Save All</span>
                 </button>
               )}
@@ -984,19 +1005,19 @@ export const AttendanceView: React.FC = () => {
 
           {/* Daily Teacher Stats Strip */}
           <div className="grid grid-cols-4 gap-1.5 sm:gap-2">
-            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#eaedff]">
+            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#dbe8fb]">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">Present</span>
               <span className="text-base sm:text-lg font-bold tabular-nums text-[#007d55]">{teacherDayStats.p}</span>
             </div>
-            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#eaedff]">
+            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#dbe8fb]">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">Absent</span>
               <span className="text-base sm:text-lg font-bold tabular-nums text-[#ba1a1a]">{teacherDayStats.a}</span>
             </div>
-            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#eaedff]">
+            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#dbe8fb]">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">On Duty</span>
-              <span className="text-base sm:text-lg font-bold tabular-nums text-[#004ac6]">{teacherDayStats.od}</span>
+              <span className="text-base sm:text-lg font-bold tabular-nums text-[#0b5fff]">{teacherDayStats.od}</span>
             </div>
-            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#eaedff]">
+            <div className="bg-white p-2.5 rounded-2xl flex flex-col items-center justify-center border border-[#dbe8fb]">
               <span className="text-[10px] sm:text-[11px] font-semibold text-[#737686]">Leave / HD</span>
               <span className="text-base sm:text-lg font-bold tabular-nums text-[#4648d4]">{teacherDayStats.lhd}</span>
             </div>
@@ -1009,7 +1030,7 @@ export const AttendanceView: React.FC = () => {
             return (
               <div
                 key={tch.id}
-                className="bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-[#eaedff] space-y-3"
+                className="bg-white p-3.5 sm:p-4 rounded-2xl shadow-xs border border-[#dbe8fb] space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -1017,7 +1038,7 @@ export const AttendanceView: React.FC = () => {
                       <img
                         src={tch.avatarUrl}
                         alt={tch.name}
-                        className="w-11 h-11 rounded-2xl object-cover ring-2 ring-[#004ac6]/20"
+                        className="w-11 h-11 rounded-2xl object-cover ring-2 ring-[#0b5fff]/20"
                       />
                       {canMarkTeachers && (
                         <button
@@ -1032,7 +1053,7 @@ export const AttendanceView: React.FC = () => {
                       )}
                     </div>
                     <div className="min-w-0">
-                      <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{tch.name}</h4>
+                      <h4 className="font-bold text-xs sm:text-sm text-[#081226] truncate">{tch.name}</h4>
                       <span className="text-[11px] text-[#737686] truncate block">
                         ID: <span className="font-mono">{tch.id}</span> · {tch.subject} · {tch.designation}
                       </span>
@@ -1043,7 +1064,7 @@ export const AttendanceView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openTeacher30DayReport(tch.id)}
-                      className="h-9 px-2.5 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] text-[11px] font-bold flex items-center gap-1 whitespace-nowrap"
+                      className="h-9 px-2.5 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] text-[11px] font-bold flex items-center gap-1 whitespace-nowrap"
                     >
                       <CalendarDays className="w-3.5 h-3.5 shrink-0" />
                       <span>30-Day</span>
@@ -1080,7 +1101,7 @@ export const AttendanceView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-[#f2f3ff] p-2.5 rounded-xl text-xs text-[#131b2e]">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-[#edf4ff] p-2.5 rounded-xl text-xs text-[#081226]">
                   <div>
                     <span className="text-[10px] text-[#737686] block">Biometric In</span>
                     <span className="font-bold font-mono flex items-center gap-1 text-[#007d55] text-xs">
@@ -1097,8 +1118,8 @@ export const AttendanceView: React.FC = () => {
                   </div>
                   <div className="col-span-2 sm:col-span-1">
                     <span className="text-[10px] text-[#737686] block">Authorization</span>
-                    <span className="text-[11px] font-medium text-[#131b2e] flex items-center gap-1 truncate">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#004ac6] shrink-0" />
+                    <span className="text-[11px] font-medium text-[#081226] flex items-center gap-1 truncate">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#0b5fff] shrink-0" />
                       <span className="truncate">{dateMeta?.authorizedBy || 'Pending mark'}</span>
                     </span>
                   </div>
@@ -1106,7 +1127,7 @@ export const AttendanceView: React.FC = () => {
 
                 {/* Mark / Edit Teacher Attendance Buttons — Strictly Admin & Principal Only */}
                 {canMarkTeachers && (
-                  <div className="grid grid-cols-5 bg-[#f2f3ff] p-1 rounded-xl gap-1 border border-[#dae2fd]/50">
+                  <div className="grid grid-cols-5 bg-[#edf4ff] p-1 rounded-xl gap-1 border border-[#c8dcf8]/50">
                     {(
                       [
                         { code: 'P', label: 'Present' },
@@ -1137,7 +1158,7 @@ export const AttendanceView: React.FC = () => {
                                 ? 'bg-[#007d55] text-white'
                                 : item.code === 'A'
                                 ? 'bg-[#ba1a1a] text-white'
-                                : 'bg-[#004ac6] text-white'
+                                : 'bg-[#0b5fff] text-white'
                               : 'text-[#434655] hover:bg-white/80'
                           }`}
                         >

@@ -54,10 +54,17 @@ import {
 import {
   RolePermissions,
   PortalSectionId,
+  DEFAULT_TEACHER_PERMISSIONS,
+  FULL_ADMIN_PERMISSIONS,
+  READONLY_PERMISSIONS,
   getRolePermissions,
   isViewOnlyRole,
+  toClassId,
 } from '../utils/permissions';
 import {
+  ServerAccountInfo,
+  fetchAdminAccounts,
+  fetchAdminAuditLogs,
   logoutFromServer,
   fetchServerAttendanceRecords,
   saveStudentAttendanceToServer,
@@ -70,6 +77,71 @@ import {
   buildStudentDailyDatabaseRecords,
   parseClassAndSection,
 } from '../utils/attendanceUtils';
+import { AppLanguage } from '../utils/i18n';
+import {
+  AuditLogEntry,
+  AuthorizedPhoneDoc,
+  HomeworkAssignmentDoc,
+  SharedPhoneProfile,
+} from '../types';
+
+export interface AuditActor {
+  uid: string;
+  phoneNumber: string;
+  role: 'admin' | 'teacher';
+}
+
+function appRoleToRbacRole(role: UserRole): 'admin' | 'teacher' | 'parent' | 'student' {
+  if (role === 'Super Admin' || role === 'Principal') return 'admin';
+  if (role === 'Teacher / Faculty') return 'teacher';
+  if (role === 'Parent') return 'parent';
+  return 'student';
+}
+
+function serverAccountToAuthorizedDoc(acc: ServerAccountInfo): AuthorizedPhoneDoc {
+  const rbacRole = appRoleToRbacRole(acc.role);
+  const linkedStudents = acc.linkedStudentIds?.length
+    ? acc.linkedStudentIds
+    : acc.linkedEntityId
+    ? [acc.linkedEntityId]
+    : [];
+  const profiles: SharedPhoneProfile[] =
+    (rbacRole === 'parent' || rbacRole === 'student') && linkedStudents.length > 0
+      ? linkedStudents.map(sid => ({
+          id: `${rbacRole}-${sid}`,
+          role: rbacRole,
+          displayName: `${acc.name}`,
+          studentId: sid,
+        }))
+      : [
+          {
+            id: `prof-${acc.id}`,
+            role: rbacRole,
+            displayName: acc.name,
+            studentId: linkedStudents[0],
+          },
+        ];
+
+  return {
+    phoneNumber: acc.mobile || acc.email || acc.id,
+    email: acc.email || undefined,
+    displayName: acc.name,
+    primaryRole: rbacRole,
+    status: acc.status,
+    profiles,
+    assignedClassIds: acc.assignedClassIds || [],
+    linkedStudentIds: linkedStudents,
+    linkedClassIds: [],
+    permissions:
+      rbacRole === 'admin'
+        ? FULL_ADMIN_PERMISSIONS
+        : rbacRole === 'teacher'
+        ? acc.teacherPermissions || DEFAULT_TEACHER_PERMISSIONS
+        : READONLY_PERMISSIONS,
+    updatedAt: acc.updatedAt,
+    updatedByPhone: 'admin',
+  };
+}
 
 interface ToastInfo {
   id: string;
@@ -78,7 +150,7 @@ interface ToastInfo {
 }
 
 interface AppContextType {
-  // Navigation & Role
+  // Navigation & Role + Firebase RBAC
   activeTab: ActiveTab;
   setActiveTab: (tab: ActiveTab) => void;
   isDrawerOpen: boolean;
@@ -94,8 +166,38 @@ interface AppContextType {
   isSuperAdminSession: boolean;
   portalSection: PortalSectionId;
   setPortalSection: (section: PortalSectionId) => void;
-  login: (role: UserRole, identifier: string, token?: string, serverPermissions?: RolePermissions) => void;
+  login: (
+    role: UserRole,
+    identifier: string,
+    token?: string,
+    serverPermissions?: RolePermissions,
+    serverUser?: ServerAccountInfo
+  ) => void;
   logout: () => void;
+  language: AppLanguage;
+  setLanguage: (lang: AppLanguage) => void;
+  toggleLanguage: () => void;
+  authorizedPhoneDoc: AuthorizedPhoneDoc | null;
+  activeProfile: SharedPhoneProfile | null;
+  needsProfileSelection: boolean;
+  selectSharedProfile: (profile: SharedPhoneProfile) => Promise<void>;
+  reopenProfileSelector: () => void;
+  authorizedPhonesList: AuthorizedPhoneDoc[];
+  serverAccounts: ServerAccountInfo[];
+  refreshAdminRbacData: () => Promise<void>;
+  auditLogs: AuditLogEntry[];
+  homeworkDocs: HomeworkAssignmentDoc[];
+  addHomeworkItem: (hw: Omit<HomeworkAssignmentDoc, 'id' | 'postedByPhone'>) => Promise<void>;
+  removeHomeworkItem: (hwId: string) => Promise<void>;
+  authGateError: 'unregistered' | 'deactivated' | null;
+  setAuthGateErrorCode: (err: 'unregistered' | 'deactivated' | null) => void;
+  clearAuthGateError: () => void;
+  assignedClassIds: string[];
+  linkedStudentIds: string[];
+  activeChildStudentId: string | null;
+  setActiveChildStudentId: (id: string) => void;
+  actorInfo: AuditActor | null;
+  isCheckingAuthGate: boolean;
   academicSession: string;
   setAcademicSession: (session: string) => void;
   themeMode: string;
@@ -356,12 +458,162 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [serverPermissions, setServerPermissions] = useState<RolePermissions | null>(null);
   const [portalSection, setPortalSection] = useState<PortalSectionId>('overview');
 
-  // Effective role permissions: previewing Student/Parent restricts UI & writes immediately;
-  // server token remains tied strictly to sessionRole so users can never escalate above their verified login.
+  const [language, setLanguageState] = useState<AppLanguage>(() => {
+    try {
+      const saved = localStorage.getItem('versions_ai_lang');
+      return saved === 'hi' ? 'hi' : 'en';
+    } catch {
+      return 'en';
+    }
+  });
+  const [authorizedPhoneDoc, setAuthorizedPhoneDoc] = useState<AuthorizedPhoneDoc | null>(null);
+  const [activeProfile, setActiveProfile] = useState<SharedPhoneProfile | null>(null);
+  const [needsProfileSelection, setNeedsProfileSelection] = useState<boolean>(false);
+  const [serverAccounts, setServerAccounts] = useState<ServerAccountInfo[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+  const [homeworkDocs, setHomeworkDocs] = useState<HomeworkAssignmentDoc[]>(() => {
+    try {
+      const saved = localStorage.getItem('edutrack_homework_docs');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [authGateError, setAuthGateError] = useState<'unregistered' | 'deactivated' | null>(null);
+  const [activeChildStudentId, setActiveChildStudentId] = useState<string | null>(null);
+  const [isCheckingAuthGate, setIsCheckingAuthGate] = useState<boolean>(true);
+
+  const authorizedPhonesList = useMemo(
+    () => serverAccounts.map(serverAccountToAuthorizedDoc),
+    [serverAccounts]
+  );
+
+  const setLanguage = (lang: AppLanguage) => {
+    setLanguageState(lang);
+    try {
+      localStorage.setItem('versions_ai_lang', lang);
+    } catch {}
+  };
+
+  const toggleLanguage = () => {
+    setLanguage(language === 'en' ? 'hi' : 'en');
+  };
+
+  const clearAuthGateError = () => setAuthGateError(null);
+  const setAuthGateErrorCode = (err: 'unregistered' | 'deactivated' | null) => setAuthGateError(err);
+
+  const assignedClassIds = useMemo(
+    () => authorizedPhoneDoc?.assignedClassIds || [],
+    [authorizedPhoneDoc]
+  );
+
+  const linkedStudentIds = useMemo(
+    () => authorizedPhoneDoc?.linkedStudentIds || [],
+    [authorizedPhoneDoc]
+  );
+
+  const actorInfo = useMemo<AuditActor | null>(() => {
+    if (!isAuthenticated || !authorizedPhoneDoc) return null;
+    if (authorizedPhoneDoc.primaryRole !== 'admin' && authorizedPhoneDoc.primaryRole !== 'teacher') {
+      return null;
+    }
+    return {
+      uid: loggedInUser || authorizedPhoneDoc.phoneNumber,
+      phoneNumber: authorizedPhoneDoc.phoneNumber,
+      role: authorizedPhoneDoc.primaryRole,
+    };
+  }, [isAuthenticated, authorizedPhoneDoc, loggedInUser]);
+
+  const applyServerAccountState = (
+    role: UserRole,
+    identifier: string,
+    perms?: RolePermissions,
+    serverUser?: ServerAccountInfo,
+    chosenProfile?: SharedPhoneProfile
+  ) => {
+    const authDoc = serverUser
+      ? serverAccountToAuthorizedDoc(serverUser)
+      : {
+          phoneNumber: identifier,
+          displayName: identifier,
+          primaryRole: appRoleToRbacRole(role),
+          status: 'active' as const,
+          profiles: [
+            {
+              id: `prof-${role}`,
+              role: appRoleToRbacRole(role),
+              displayName: identifier,
+            },
+          ],
+          assignedClassIds: [],
+          linkedStudentIds: [],
+          linkedClassIds: [],
+          permissions: role === 'Super Admin' || role === 'Principal' ? FULL_ADMIN_PERMISSIONS : READONLY_PERMISSIONS,
+          updatedByPhone: 'system',
+        };
+
+    const availableProfiles = authDoc.profiles || [];
+    const selectedProfile = chosenProfile || availableProfiles[0] || null;
+
+    setAuthorizedPhoneDoc(authDoc);
+    setActiveProfile(selectedProfile);
+    if (!chosenProfile && availableProfiles.length > 1) {
+      setNeedsProfileSelection(true);
+    } else {
+      setNeedsProfileSelection(false);
+    }
+    if (selectedProfile?.studentId) {
+      setActiveChildStudentId(selectedProfile.studentId);
+    } else if (authDoc.linkedStudentIds?.[0]) {
+      setActiveChildStudentId(authDoc.linkedStudentIds[0]);
+    }
+
+    setUserRoleState(role);
+    setSessionRole(role);
+    setServerPermissions(perms || getRolePermissions(role));
+    setLoggedInUser(serverUser?.name || identifier.trim());
+    setIsAuthenticated(true);
+    setAuthGateError(null);
+  };
+
+  const selectSharedProfile = async (profile: SharedPhoneProfile) => {
+    if (!authorizedPhoneDoc) return;
+    setActiveProfile(profile);
+    if (profile.studentId) {
+      setActiveChildStudentId(profile.studentId);
+    }
+    setNeedsProfileSelection(false);
+    showToast(`Switched profile: ${profile.displayName}`);
+  };
+
+  const reopenProfileSelector = () => {
+    if (authorizedPhoneDoc && (authorizedPhoneDoc.profiles?.length || 0) > 1) {
+      setNeedsProfileSelection(true);
+    }
+  };
+
+  const refreshAdminRbacData = async () => {
+    if (!authToken || sessionRole !== 'Super Admin') return;
+    const [accounts, logs] = await Promise.all([
+      fetchAdminAccounts(authToken),
+      fetchAdminAuditLogs(authToken),
+    ]);
+    setServerAccounts(accounts);
+    setAuditLogs(logs);
+  };
+
+  // Keep session Bearer token strictly in React state memory (never stored in localStorage)
+  useEffect(() => {
+    try {
+      localStorage.removeItem('versions_ai_edutrack_token');
+    } catch {}
+    setIsCheckingAuthGate(false);
+  }, []);
+
+  // Effective role permissions: respects server-enforced per-Principal & per-Teacher permissions strictly
   const permissions = useMemo<RolePermissions>(() => {
     const activePerms = getRolePermissions(userRole);
     if (!isAuthenticated || !serverPermissions) return getRolePermissions('Student');
-    // Intersect active view role permissions with verified server permissions (never escalate!)
     const keys = Object.keys(activePerms) as (keyof RolePermissions)[];
     const effective = { ...activePerms };
     keys.forEach(k => {
@@ -387,9 +639,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const setUserRole = (role: UserRole) => {
-    // Only authenticated Super Admins can preview other role views
     if (!isAuthenticated || sessionRole !== 'Super Admin') {
-      showToast('Permission denied: Only Super Admin can switch role previews.', 'error');
+      showToast('Permission denied: Only Admin can switch role previews.', 'error');
       return;
     }
     setUserRoleState(role);
@@ -401,14 +652,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     role: UserRole,
     identifier: string,
     token?: string,
-    permsFromServer?: RolePermissions
+    permsFromServer?: RolePermissions,
+    serverUser?: ServerAccountInfo
   ) => {
-    setUserRoleState(role);
-    setSessionRole(role);
     setAuthToken(token || null);
-    setServerPermissions(permsFromServer || getRolePermissions(role));
-    setLoggedInUser(identifier.trim());
-    setIsAuthenticated(true);
+    applyServerAccountState(role, identifier, permsFromServer, serverUser);
     setPortalSection('overview');
     setActiveTab('dashboard');
     setIsLoginModalOpen(false);
@@ -420,6 +668,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setAuthToken(null);
     setSessionRole(null);
     setServerPermissions(null);
+    setAuthorizedPhoneDoc(null);
+    setActiveProfile(null);
+    setNeedsProfileSelection(false);
+    setServerAccounts([]);
+    setAuditLogs([]);
     setUserRoleState('Student');
     setLoggedInUser('');
     setPortalSection('overview');
@@ -427,30 +680,42 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setIsLoginModalOpen(false);
     setActiveTab('dashboard');
     try {
+      localStorage.removeItem('versions_ai_edutrack_token');
       localStorage.removeItem('versions_ai_edutrack_auth');
       localStorage.removeItem('versions_ai_edutrack_user');
       localStorage.removeItem('versions_ai_edutrack_role');
     } catch {}
     void logoutFromServer(tokenToRevoke);
-    showToast('Signed out safely. Please log in to continue.');
+    showToast(language === 'hi' ? 'सुरक्षित रूप से लॉग आउट किया गया।' : 'Signed out safely. Please log in to continue.');
   };
   const [academicSession, setAcademicSession] = useState('2026 - 2027 (Annual Session)');
   const [isApkModalOpen, setIsApkModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [themeMode, setThemeModeState] = useState<string>(() => {
     try {
-      return localStorage.getItem('versions_ai_edutrack_theme') || 'light';
+      const saved = localStorage.getItem('versions_ai_edutrack_theme');
+      return saved || 'versions-ai';
     } catch {
-      return 'light';
+      return 'versions-ai';
     }
   });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute('data-theme', themeMode);
+    if (themeMode === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [themeMode]);
 
   const setThemeMode = (mode: string) => {
     setThemeModeState(mode);
     try {
       localStorage.setItem('versions_ai_edutrack_theme', mode);
     } catch {}
-    showToast(`Theme updated to ${mode.toUpperCase()} mode!`);
+    showToast(`Theme updated to ${mode === 'versions-ai' ? 'Versions AI Neural' : mode.toUpperCase()} mode!`);
   };
 
   // Module 1: Academic Sessions State
@@ -900,6 +1165,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [workingDayOverrides]);
 
+  // Load Super Admin RBAC accounts & audit logs from Express backend
+  useEffect(() => {
+    if (!isAuthenticated || !authToken || sessionRole !== 'Super Admin') {
+      return;
+    }
+    let active = true;
+    void Promise.all([fetchAdminAccounts(authToken), fetchAdminAuditLogs(authToken)]).then(
+      ([accounts, logs]) => {
+        if (!active) return;
+        setServerAccounts(accounts);
+        setAuditLogs(logs);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, authToken, sessionRole]);
+
   // Hydrate persisted server-side attendance records on verified sign-in
   useEffect(() => {
     if (!isAuthenticated || !authToken) return;
@@ -1176,7 +1459,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Class Management CRUD Methods (Senior KG to PhD)
   const addClass = (newCls: AcademicClass) => {
     if (!assertCan('canManageStudents', 'add classes')) return;
-    setClasses(prev => [newCls, ...prev]);
+    setClasses(prev => [{ ...newCls, id: newCls.id || toClassId(newCls.name) }, ...prev]);
     setSelectedClass(newCls.name);
     showToast(`Added new class: ${newCls.name} (${newCls.category})`);
   };
@@ -2321,13 +2604,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Calendar event updated');
   };
 
-  // Notice Board & 1-Click Broadcast Methods
+  // Notice Board & Homework Methods
+  const addHomeworkItem = async (hw: Omit<HomeworkAssignmentDoc, 'id' | 'postedByPhone'>) => {
+    if (!assertCan('canManageSyllabus', 'post homework')) return;
+    const nextItem: HomeworkAssignmentDoc = {
+      ...hw,
+      id: `hw-${Date.now()}`,
+      postedByPhone: actorInfo?.phoneNumber || loggedInUser || 'Faculty',
+    };
+    setHomeworkDocs(prev => {
+      const next = [nextItem, ...prev];
+      try {
+        localStorage.setItem('edutrack_homework_docs', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    showToast(`Homework posted for ${hw.subject}`);
+  };
+
+  const removeHomeworkItem = async (hwId: string) => {
+    if (!assertCan('canManageSyllabus', 'delete homework')) return;
+    setHomeworkDocs(prev => {
+      const next = prev.filter(h => h.id !== hwId);
+      try {
+        localStorage.setItem('edutrack_homework_docs', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    showToast('Homework removed');
+  };
+
   const addNotice = (notice: Omit<NoticeItem, 'id' | 'publishedAt'>) => {
     if (!assertCan('canManageNotices', 'publish notices')) return;
+    const noticeId = `ntc-${Date.now()}`;
+    const publishedAt = new Date().toISOString().split('T')[0];
     const newNotice: NoticeItem = {
       ...notice,
-      id: `ntc-${Date.now()}`,
-      publishedAt: new Date().toISOString().split('T')[0],
+      id: noticeId,
+      publishedAt,
       broadcastSent: false,
     };
     setNotices(prev => [newNotice, ...prev]);
@@ -2782,6 +3096,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setPortalSection,
         login,
         logout,
+        language,
+        setLanguage,
+        toggleLanguage,
+        authorizedPhoneDoc,
+        activeProfile,
+        needsProfileSelection,
+        selectSharedProfile,
+        reopenProfileSelector,
+        authorizedPhonesList,
+        serverAccounts,
+        refreshAdminRbacData,
+        auditLogs,
+        homeworkDocs,
+        addHomeworkItem,
+        removeHomeworkItem,
+        authGateError,
+        setAuthGateErrorCode,
+        clearAuthGateError,
+        assignedClassIds,
+        linkedStudentIds,
+        activeChildStudentId,
+        setActiveChildStudentId,
+        actorInfo,
+        isCheckingAuthGate,
         academicSession,
         setAcademicSession,
 

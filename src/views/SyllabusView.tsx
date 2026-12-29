@@ -266,9 +266,9 @@ export const SyllabusView: React.FC = () => {
           <div className="flex items-center gap-1 text-[#737686] text-[10px] sm:text-[11px] font-bold uppercase tracking-wider">
             <span>{institution.shortName} Academic</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="text-[#004ac6]">Syllabus Delivery</span>
+            <span className="text-[#0b5fff]">Syllabus Delivery</span>
           </div>
-          <h1 className="text-lg sm:text-2xl font-bold text-[#131b2e]">Curriculum & Syllabus Delivery Tracker</h1>
+          <h1 className="text-lg sm:text-2xl font-bold text-[#081226]">Curriculum & Syllabus Delivery Tracker</h1>
         </div>
 
         {/* Action Buttons: Push Report */}
@@ -282,7 +282,7 @@ export const SyllabusView: React.FC = () => {
                 defaultRecipientType: 'principal',
               })
             }
-            className="w-full sm:w-auto flex items-center justify-center gap-1.5 h-9 sm:h-10 px-4 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white rounded-xl sm:rounded-2xl text-xs font-bold shadow-xs active:scale-95 transition-all"
+            className="w-full sm:w-auto flex items-center justify-center gap-1.5 h-9 sm:h-10 px-4 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white rounded-xl sm:rounded-2xl text-xs font-bold shadow-xs active:scale-95 transition-all"
             type="button"
           >
             <Send className="w-3.5 h-3.5" />
@@ -292,11 +292,11 @@ export const SyllabusView: React.FC = () => {
       </div>
 
       {/* View Switcher: Curriculum Tracker vs Class-Wise Subject Mapping */}
-      <div className="p-1 bg-[#eaedff] rounded-2xl flex items-center shadow-inner">
+      <div className="p-1 bg-[#dbe8fb] rounded-2xl flex items-center shadow-inner">
         <button
           onClick={() => setViewMode('tracker')}
           className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
-            viewMode === 'tracker' ? 'bg-white text-[#004ac6] shadow-xs' : 'text-[#434655] hover:text-[#131b2e]'
+            viewMode === 'tracker' ? 'bg-white text-[#0b5fff] shadow-xs' : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -306,7 +306,7 @@ export const SyllabusView: React.FC = () => {
         <button
           onClick={() => setViewMode('mapping')}
           className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold text-center transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
-            viewMode === 'mapping' ? 'bg-white text-[#004ac6] shadow-xs' : 'text-[#434655] hover:text-[#131b2e]'
+            viewMode === 'mapping' ? 'bg-white text-[#0b5fff] shadow-xs' : 'text-[#434655] hover:text-[#081226]'
           }`}
           type="button"
         >
@@ -318,9 +318,9 @@ export const SyllabusView: React.FC = () => {
       {viewMode === 'tracker' ? (
         <>
           {/* Class Selector Dropdown & Manage Classes Ribbon */}
-          <div className="bg-white p-3 rounded-2xl border border-[#eaedff] shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          <div className="bg-white p-3 rounded-2xl border border-[#dbe8fb] shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-2 flex-1">
-              <GraduationCap className="w-5 h-5 text-[#004ac6] shrink-0" />
+              <GraduationCap className="w-5 h-5 text-[#0b5fff] shrink-0" />
               <div className="flex flex-col min-w-0 flex-1">
                 <span className="text-[10px] uppercase font-bold text-[#737686]">Select Academic Class (KG to PhD)</span>
                 <select
@@ -329,7 +329,7 @@ export const SyllabusView: React.FC = () => {
                     setSelectedClass(e.target.value);
                     showToast(`Loaded curriculum for ${e.target.value}`);
                   }}
-                  className="bg-[#f2f3ff] text-xs sm:text-sm font-bold text-[#131b2e] px-2.5 py-1.5 rounded-xl border border-[#dae2fd] outline-none cursor-pointer w-full mt-0.5"
+                  className="bg-[#edf4ff] text-xs sm:text-sm font-bold text-[#081226] px-2.5 py-1.5 rounded-xl border border-[#c8dcf8] outline-none cursor-pointer w-full mt-0.5"
                 >
                   {classes.map(cls => (
                     <option key={cls.id} value={cls.name}>
@@ -342,7 +342,7 @@ export const SyllabusView: React.FC = () => {
 
             <button
               onClick={() => setIsClassModalOpen(true)}
-              className="h-9 px-3 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0"
+              className="h-9 px-3 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all shrink-0"
               type="button"
             >
               <Layers className="w-3.5 h-3.5" />
@@ -363,8 +363,8 @@ export const SyllabusView: React.FC = () => {
                   }}
                   className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all active:scale-95 shrink-0 flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-[#004ac6] text-white shadow-xs'
-                      : 'bg-white text-[#131b2e] border border-[#dae2fd] hover:bg-[#eaedff]'
+                      ? 'bg-[#0b5fff] text-white shadow-xs'
+                      : 'bg-white text-[#081226] border border-[#c8dcf8] hover:bg-[#dbe8fb]'
                   }`}
                   type="button"
                 >
@@ -373,7 +373,7 @@ export const SyllabusView: React.FC = () => {
                   {subj.code && (
                     <span
                       className={`text-[9px] px-1.5 py-0.2 rounded font-mono ${
-                        isSelected ? 'bg-white/20 text-white' : 'bg-[#f2f3ff] text-[#737686]'
+                        isSelected ? 'bg-white/20 text-white' : 'bg-[#edf4ff] text-[#737686]'
                       }`}
                     >
                       {subj.code}
@@ -396,14 +396,14 @@ export const SyllabusView: React.FC = () => {
           </div>
 
       {/* Overall Subject Progress Card */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xs border border-[#eaedff] space-y-3">
+      <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xs border border-[#dbe8fb] space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#dbe1ff] flex items-center justify-center text-[#00174b] shrink-0">
-              <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-[#004ac6]" />
+            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#d6e6ff] flex items-center justify-center text-[#00174b] shrink-0">
+              <BookOpen className="w-5 h-5 sm:w-6 sm:h-6 text-[#0b5fff]" />
             </div>
             <div className="min-w-0 flex flex-col">
-              <h2 className="text-xs sm:text-base font-bold text-[#131b2e] truncate">
+              <h2 className="text-xs sm:text-base font-bold text-[#081226] truncate">
                 {activeSubjectName} — {activeClass}
               </h2>
               <div className="flex items-center gap-1 text-[#737686] text-[11px] sm:text-xs truncate">
@@ -429,21 +429,21 @@ export const SyllabusView: React.FC = () => {
         </div>
 
         {/* Progress Breakdown */}
-        <div className="space-y-1.5 bg-[#f2f3ff] p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-[#dae2fd]/50">
+        <div className="space-y-1.5 bg-[#edf4ff] p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-[#c8dcf8]/50">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-[#737686]">Syllabus Delivery Completion</span>
             <div className="flex items-baseline gap-1">
-              <span className="text-xs sm:text-base font-bold text-[#004ac6]">{overallCompletion}%</span>
+              <span className="text-xs sm:text-base font-bold text-[#0b5fff]">{overallCompletion}%</span>
               <span className="text-[10px] sm:text-[11px] text-[#737686]">
                 ({completedChapters} / {totalChapters} Units Completed)
               </span>
             </div>
           </div>
 
-          <div className="w-full bg-[#eaedff] h-2.5 rounded-full overflow-hidden">
+          <div className="w-full bg-[#dbe8fb] h-2.5 rounded-full overflow-hidden">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
-                overallCompletion >= targetMidTerm ? 'bg-[#007d55]' : 'bg-[#004ac6]'
+                overallCompletion >= targetMidTerm ? 'bg-[#007d55]' : 'bg-[#0b5fff]'
               }`}
               style={{ width: `${Math.min(100, overallCompletion)}%` }}
             />
@@ -459,25 +459,25 @@ export const SyllabusView: React.FC = () => {
 
         {/* Metrics Grid */}
         <div className="grid grid-cols-2 gap-2 sm:gap-3 pt-0.5">
-          <div className="bg-[#f2f3ff] p-2.5 sm:p-3 rounded-xl sm:rounded-2xl flex items-center gap-2.5 sm:gap-3 border border-[#dae2fd]/50">
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white flex items-center justify-center text-[#004ac6] shrink-0 shadow-xs">
+          <div className="bg-[#edf4ff] p-2.5 sm:p-3 rounded-xl sm:rounded-2xl flex items-center gap-2.5 sm:gap-3 border border-[#c8dcf8]/50">
+            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white flex items-center justify-center text-[#0b5fff] shrink-0 shadow-xs">
               <Calendar className="w-4 h-4" />
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-[10px] sm:text-[11px] text-[#737686]">Periods Held</span>
-              <span className="text-xs sm:text-sm font-bold text-[#131b2e] font-mono">
+              <span className="text-xs sm:text-sm font-bold text-[#081226] font-mono">
                 {periodsHeld} <span className="text-[10px] text-[#737686] font-normal">/ {totalPeriods}</span>
               </span>
             </div>
           </div>
 
-          <div className="bg-[#f2f3ff] p-2.5 sm:p-3 rounded-xl sm:rounded-2xl flex items-center gap-2.5 sm:gap-3 border border-[#dae2fd]/50">
+          <div className="bg-[#edf4ff] p-2.5 sm:p-3 rounded-xl sm:rounded-2xl flex items-center gap-2.5 sm:gap-3 border border-[#c8dcf8]/50">
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white flex items-center justify-center text-[#007d55] shrink-0 shadow-xs">
               <CheckCircle2 className="w-4 h-4" />
             </div>
             <div className="flex flex-col min-w-0">
               <span className="text-[10px] sm:text-[11px] text-[#737686]">Pending Units</span>
-              <span className="text-xs sm:text-sm font-bold text-[#131b2e] font-mono">
+              <span className="text-xs sm:text-sm font-bold text-[#081226] font-mono">
                 {totalChapters - completedChapters}{' '}
                 <span className="text-[10px] text-[#737686] font-normal">Units</span>
               </span>
@@ -490,14 +490,14 @@ export const SyllabusView: React.FC = () => {
       <div className="space-y-2.5 sm:space-y-3">
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <h3 className="font-bold text-xs sm:text-sm text-[#131b2e]">Curriculum Units & Chapters</h3>
-            <span className="bg-[#eaedff] text-[#434655] px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold">
+            <h3 className="font-bold text-xs sm:text-sm text-[#081226]">Curriculum Units & Chapters</h3>
+            <span className="bg-[#dbe8fb] text-[#434655] px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-bold">
               {totalChapters} Units
             </span>
           </div>
           <button
             onClick={handleAddNewChapter}
-            className="text-[#004ac6] text-xs font-bold flex items-center gap-1 hover:underline active:scale-95"
+            className="text-[#0b5fff] text-xs font-bold flex items-center gap-1 hover:underline active:scale-95"
             type="button"
           >
             <PlusCircle className="w-4 h-4" />
@@ -517,7 +517,7 @@ export const SyllabusView: React.FC = () => {
                 className={`bg-white rounded-2xl sm:rounded-3xl shadow-xs overflow-hidden border transition-all ${
                   isCurrentProgress
                     ? 'border-[#2563eb] shadow-[0_0_0_2px_rgba(37,99,235,0.2)]'
-                    : 'border-[#eaedff]'
+                    : 'border-[#dbe8fb]'
                 }`}
               >
                 {/* Header button */}
@@ -530,18 +530,18 @@ export const SyllabusView: React.FC = () => {
                     <span
                       className={`w-7 h-7 sm:w-8 sm:h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 ${
                         isCurrentProgress
-                          ? 'bg-[#dbe1ff] text-[#00174b]'
+                          ? 'bg-[#d6e6ff] text-[#00174b]'
                           : chapter.status === 'Completed'
                           ? 'bg-[#bdffdb] text-[#002113]'
-                          : 'bg-[#f2f3ff] text-[#737686]'
+                          : 'bg-[#edf4ff] text-[#737686]'
                       }`}
                     >
                       {chapter.unitNumber || idx + 1}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{chapter.name}</h4>
-                        {isCurrentProgress && <span className="w-1.5 h-1.5 rounded-full bg-[#004ac6] animate-ping shrink-0"></span>}
+                        <h4 className="font-bold text-xs sm:text-sm text-[#081226] truncate">{chapter.name}</h4>
+                        {isCurrentProgress && <span className="w-1.5 h-1.5 rounded-full bg-[#0b5fff] animate-ping shrink-0"></span>}
                       </div>
                       <span className="text-[10px] sm:text-[11px] text-[#737686] truncate block">
                         {chapter.allottedPeriods} Periods •{' '}
@@ -561,7 +561,7 @@ export const SyllabusView: React.FC = () => {
                           ? 'bg-[#bdffdb] text-[#002113]'
                           : chapter.status === 'In Progress'
                           ? 'bg-[#2563eb] text-white'
-                          : 'bg-[#eaedff] text-[#434655]'
+                          : 'bg-[#dbe8fb] text-[#434655]'
                       }`}
                     >
                       {chapter.status === 'Completed' && <Check className="w-3 h-3" />}
@@ -579,8 +579,8 @@ export const SyllabusView: React.FC = () => {
 
                 {/* Expanded Details Pane */}
                 {isExpanded && (
-                  <div className="px-3 sm:px-4 pb-3 sm:pb-4 space-y-2.5 bg-[#faf8ff] pt-2 border-t border-[#eaedff]">
-                    <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-white border border-[#eaedff] space-y-2">
+                  <div className="px-3 sm:px-4 pb-3 sm:pb-4 space-y-2.5 bg-[#f4f8ff] pt-2 border-t border-[#dbe8fb]">
+                    <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-white border border-[#dbe8fb] space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-[#737686]">Unit Delivery Status</span>
                         <select
@@ -596,7 +596,7 @@ export const SyllabusView: React.FC = () => {
                                   : 0,
                             })
                           }
-                          className="h-8 px-2 rounded-xl bg-[#f2f3ff] text-xs font-semibold text-[#131b2e] border border-[#dae2fd]"
+                          className="h-8 px-2 rounded-xl bg-[#edf4ff] text-xs font-semibold text-[#081226] border border-[#c8dcf8]"
                         >
                           <option value="Not Started">Not Started</option>
                           <option value="In Progress">In Progress</option>
@@ -611,9 +611,9 @@ export const SyllabusView: React.FC = () => {
                             {chapter.completedPeriods} of {chapter.allottedPeriods} held
                           </span>
                         </div>
-                        <div className="w-full h-2 bg-[#eaedff] rounded-full overflow-hidden">
+                        <div className="w-full h-2 bg-[#dbe8fb] rounded-full overflow-hidden">
                           <div
-                            className="bg-[#004ac6] h-full rounded-full transition-all duration-300"
+                            className="bg-[#0b5fff] h-full rounded-full transition-all duration-300"
                             style={{
                               width: `${(chapter.completedPeriods / (chapter.allottedPeriods || 1)) * 100}%`,
                             }}
@@ -622,25 +622,25 @@ export const SyllabusView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-white border border-[#eaedff] space-y-2 text-xs">
+                    <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-white border border-[#dbe8fb] space-y-2 text-xs">
                       {chapter.lessonNotes && (
                         <div className="flex items-start gap-2">
                           <FileText className="w-4 h-4 text-[#007d55] shrink-0 mt-0.5" />
                           <div>
                             <span className="font-bold text-[#737686] block text-[10px] uppercase">Lesson Notes</span>
-                            <p className="text-[#131b2e] mt-0.5">{chapter.lessonNotes}</p>
+                            <p className="text-[#081226] mt-0.5">{chapter.lessonNotes}</p>
                           </div>
                         </div>
                       )}
 
                       {chapter.assignedHomework && (
-                        <div className="flex items-start gap-2 pt-1 border-t border-[#f2f3ff]">
-                          <ClipboardList className="w-4 h-4 text-[#004ac6] shrink-0 mt-0.5" />
+                        <div className="flex items-start gap-2 pt-1 border-t border-[#edf4ff]">
+                          <ClipboardList className="w-4 h-4 text-[#0b5fff] shrink-0 mt-0.5" />
                           <div>
                             <span className="font-bold text-[#737686] block text-[10px] uppercase">
                               Assigned Homework
                             </span>
-                            <p className="text-[#131b2e] mt-0.5">{chapter.assignedHomework}</p>
+                            <p className="text-[#081226] mt-0.5">{chapter.assignedHomework}</p>
                           </div>
                         </div>
                       )}
@@ -662,7 +662,7 @@ export const SyllabusView: React.FC = () => {
 
                       <button
                         onClick={() => setEditingChapterModalData(chapter)}
-                        className="h-8 px-3 rounded-xl bg-[#eaedff] text-[#004ac6] text-xs font-bold flex items-center gap-1 hover:bg-[#dbe1ff] active:scale-95"
+                        className="h-8 px-3 rounded-xl bg-[#dbe8fb] text-[#0b5fff] text-xs font-bold flex items-center gap-1 hover:bg-[#d6e6ff] active:scale-95"
                         type="button"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
@@ -681,10 +681,10 @@ export const SyllabusView: React.FC = () => {
         /* CLASS-WISE SUBJECT MAPPING MATRIX (KG to PhD) */
         <div className="space-y-4 animate-in fade-in">
           {/* Header Bar */}
-          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+          <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-[#131b2e] flex items-center gap-2">
-                <Layers className="w-5 h-5 text-[#004ac6]" />
+              <h2 className="text-base sm:text-lg font-bold text-[#081226] flex items-center gap-2">
+                <Layers className="w-5 h-5 text-[#0b5fff]" />
                 <span>Class-Wise Curriculum & Subject Mapping</span>
               </h2>
               <p className="text-xs text-[#737686]">
@@ -702,7 +702,7 @@ export const SyllabusView: React.FC = () => {
                     defaultRecipientType: 'principal',
                   })
                 }
-                className="flex-1 sm:flex-initial h-9 px-3 bg-white border border-[#dae2fd] text-[#131b2e] hover:bg-[#f2f3ff] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
+                className="flex-1 sm:flex-initial h-9 px-3 bg-white border border-[#c8dcf8] text-[#081226] hover:bg-[#edf4ff] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all"
                 type="button"
               >
                 <FileSpreadsheet className="w-4 h-4 text-[#007d55]" />
@@ -769,22 +769,22 @@ export const SyllabusView: React.FC = () => {
             return (
               <div
                 key={tier.category}
-                className="bg-white rounded-2xl sm:rounded-3xl border border-[#eaedff] shadow-xs overflow-hidden"
+                className="bg-white rounded-2xl sm:rounded-3xl border border-[#dbe8fb] shadow-xs overflow-hidden"
               >
                 {/* Tier Header */}
-                <div className="p-3.5 sm:p-4 bg-[#f8f9ff] border-b border-[#eaedff] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div className="p-3.5 sm:p-4 bg-[#f8f9ff] border-b border-[#dbe8fb] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#dbe1ff] text-[#004ac6]">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#d6e6ff] text-[#0b5fff]">
                         {tier.badge}
                       </span>
-                      <h3 className="text-sm sm:text-base font-bold text-[#131b2e] truncate">{tier.category}</h3>
+                      <h3 className="text-sm sm:text-base font-bold text-[#081226] truncate">{tier.category}</h3>
                     </div>
                     <p className="text-[11px] text-[#737686] mt-0.5">{tier.description}</p>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] font-bold text-[#004ac6] bg-white px-2.5 py-1 rounded-xl border border-[#dae2fd]">
+                    <span className="text-[11px] font-bold text-[#0b5fff] bg-white px-2.5 py-1 rounded-xl border border-[#c8dcf8]">
                       {tierClasses.length} Classes • {tierSubjects.length} Subjects
                     </span>
                     <button
@@ -805,12 +805,12 @@ export const SyllabusView: React.FC = () => {
 
                 {/* Registered Classes in this Tier */}
                 {tierClasses.length > 0 && (
-                  <div className="px-3.5 sm:px-4 py-2 bg-white border-b border-[#eaedff]/60 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                  <div className="px-3.5 sm:px-4 py-2 bg-white border-b border-[#dbe8fb]/60 flex items-center gap-2 overflow-x-auto no-scrollbar">
                     <span className="text-[10px] font-bold uppercase text-[#737686] shrink-0">Classes:</span>
                     {tierClasses.map(cls => (
                       <span
                         key={cls.id}
-                        className="px-2 py-0.5 bg-[#f2f3ff] text-[#131b2e] border border-[#dae2fd] rounded-lg text-[10px] sm:text-[11px] font-semibold shrink-0"
+                        className="px-2 py-0.5 bg-[#edf4ff] text-[#081226] border border-[#c8dcf8] rounded-lg text-[10px] sm:text-[11px] font-semibold shrink-0"
                       >
                         {cls.name} {cls.section ? `(${cls.section})` : ''}
                       </span>
@@ -821,7 +821,7 @@ export const SyllabusView: React.FC = () => {
                 {/* Mapped Subjects List */}
                 <div className="p-3.5 sm:p-4">
                   {tierSubjects.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-[#737686] italic bg-[#faf8ff] rounded-xl border border-dashed border-[#dae2fd]">
+                    <div className="p-4 text-center text-xs text-[#737686] italic bg-[#f4f8ff] rounded-xl border border-dashed border-[#c8dcf8]">
                       No subjects configured for {tier.category} yet. Click "+ Add Subject" above to register.
                     </div>
                   ) : (
@@ -829,11 +829,11 @@ export const SyllabusView: React.FC = () => {
                       {tierSubjects.map(sub => (
                         <div
                           key={sub.id}
-                          className="p-3 bg-[#faf8ff] hover:bg-white rounded-2xl border border-[#dae2fd] hover:shadow-xs transition-all flex flex-col justify-between space-y-2.5"
+                          className="p-3 bg-[#f4f8ff] hover:bg-white rounded-2xl border border-[#c8dcf8] hover:shadow-xs transition-all flex flex-col justify-between space-y-2.5"
                         >
                           <div className="space-y-1">
                             <div className="flex items-start justify-between gap-2">
-                              <span className="font-bold text-xs sm:text-sm text-[#131b2e] leading-snug">
+                              <span className="font-bold text-xs sm:text-sm text-[#081226] leading-snug">
                                 {sub.name}
                               </span>
                               <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#e1e0ff] text-[#4648d4] shrink-0">
@@ -848,11 +848,11 @@ export const SyllabusView: React.FC = () => {
                             </div>
 
                             <div className="flex items-center gap-2 text-[10px] text-[#737686]">
-                              <span>Faculty: <strong className="text-[#131b2e]">{sub.teacherName || 'Subject Faculty'}</strong></span>
+                              <span>Faculty: <strong className="text-[#081226]">{sub.teacherName || 'Subject Faculty'}</strong></span>
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between pt-2 border-t border-[#dae2fd]/50 text-[10px]">
+                          <div className="flex items-center justify-between pt-2 border-t border-[#c8dcf8]/50 text-[10px]">
                             <span className="font-semibold text-[#737686]">
                               Max: {sub.maxMarks} • Pass: {sub.passMarks}
                             </span>
@@ -867,7 +867,7 @@ export const SyllabusView: React.FC = () => {
                                 setViewMode('tracker');
                                 showToast(`Switched to ${sub.name} curriculum tracker`);
                               }}
-                              className="px-2.5 py-1 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-lg font-bold flex items-center gap-1 shadow-xs active:scale-95 transition-all"
+                              className="px-2.5 py-1 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-lg font-bold flex items-center gap-1 shadow-xs active:scale-95 transition-all"
                               type="button"
                             >
                               <span>View Tracker</span>

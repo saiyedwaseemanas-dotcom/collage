@@ -204,6 +204,60 @@ const ROLE_ENV_OVERRIDE: Record<UserRole, string | undefined> = {
   Student: process.env.STUDENT_ACCESS_CODE,
 };
 
+export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+
+export interface TeacherRbacPermissions {
+  canAddStudents: boolean;
+  canEditAttendance: boolean;
+  canEditMarks: boolean;
+  canPostNotices: boolean;
+  canManageFees: boolean;
+}
+
+export interface StaffAccessPermissions {
+  canAddStudents: boolean;
+  canEditAttendance: boolean;
+  canEditMarks: boolean;
+  canPostNotices: boolean;
+  canManageFees: boolean;
+  canManageSyllabus: boolean;
+  canManageTimetable: boolean;
+  canManageFaculty: boolean;
+  canManageCalendar: boolean;
+}
+
+export const DEFAULT_TEACHER_RBAC: TeacherRbacPermissions = {
+  canAddStudents: false,
+  canEditAttendance: true,
+  canEditMarks: true,
+  canPostNotices: true,
+  canManageFees: false,
+};
+
+export const DEFAULT_TEACHER_STAFF_PERMS: StaffAccessPermissions = {
+  canAddStudents: false,
+  canEditAttendance: true,
+  canEditMarks: true,
+  canPostNotices: true,
+  canManageFees: false,
+  canManageSyllabus: true,
+  canManageTimetable: true,
+  canManageFaculty: false,
+  canManageCalendar: false,
+};
+
+export const DEFAULT_PRINCIPAL_STAFF_PERMS: StaffAccessPermissions = {
+  canAddStudents: true,
+  canEditAttendance: true,
+  canEditMarks: true,
+  canPostNotices: true,
+  canManageFees: true,
+  canManageSyllabus: true,
+  canManageTimetable: true,
+  canManageFaculty: true,
+  canManageCalendar: true,
+};
+
 export interface AuthorizedUserAccount {
   id: string;
   name: string;
@@ -211,12 +265,34 @@ export interface AuthorizedUserAccount {
   mobile?: string;
   role: UserRole;
   status: 'active' | 'deactivated';
+  approvalStatus?: ApprovalStatus;
+  approvedBy?: string;
+  approvedAt?: string;
+  rejectedReason?: string;
   salt: string;
   hash: string;
   createdAt: string;
   updatedAt: string;
   createdBy: string;
   linkedEntityId?: string;
+  assignedClassIds?: string[];
+  linkedStudentIds?: string[];
+  teacherPermissions?: TeacherRbacPermissions;
+  staffPermissions?: StaffAccessPermissions;
+  subject?: string;
+  designation?: string;
+}
+
+export interface ServerAuditLog {
+  id: string;
+  actorUid: string;
+  actorPhone: string;
+  actorRole: 'admin' | 'teacher';
+  action: string;
+  targetPath: string;
+  details: string;
+  createdAtLabel: string;
+  createdAtMs: number;
 }
 
 interface AuthCredentialsState {
@@ -226,17 +302,18 @@ interface AuthCredentialsState {
 const AUTH_DATA_DIR = path.resolve(__dirname, '.data');
 const AUTH_CREDENTIALS_PATH = path.resolve(AUTH_DATA_DIR, 'auth-credentials.json');
 const AUTH_ACCOUNTS_PATH = path.resolve(AUTH_DATA_DIR, 'auth-accounts.json');
+const AUDIT_LOGS_PATH = path.resolve(AUTH_DATA_DIR, 'audit-logs.json');
 
 const INITIAL_AUTHORIZED_ACCOUNTS: AuthorizedUserAccount[] = [
   {
     id: 'usr-admin-primary',
-    name: 'Administrator',
+    name: 'Saiyed Anas (Administrator)',
     email: 'saiyedwaseemanas@gmail.com',
-    mobile: '9876543210',
+    mobile: '9429960782',
     role: 'Super Admin',
     status: 'active',
-    salt: '146c46369b7c4a106fa3d7c74f0b2157',
-    hash: '2b46112002564a37d9a1cfb55e7d09b2a146b3ba521890ead6dd0d249c7d4e0b229d72c75778e08dc2191d42f05ccca612f432d37df9e9092b6fe24363dcbdb3',
+    salt: '299c0dc45cf0fda9445a4094da8eaa91',
+    hash: 'd700919b88f7040cab02ce60fc6feff89c80dda386645d72db6f13d85ec85b29ef4d9094316988f37ec6713e9b6cf0fb1d97dc0abe0d42a7ba0c535410cd8ec3',
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     createdBy: 'system',
@@ -261,6 +338,11 @@ const INITIAL_AUTHORIZED_ACCOUNTS: AuthorizedUserAccount[] = [
     mobile: '9811122330',
     role: 'Principal',
     status: 'active',
+    approvalStatus: 'approved',
+    approvedBy: 'system',
+    approvedAt: '2026-01-01T00:00:00.000Z',
+    staffPermissions: { ...DEFAULT_PRINCIPAL_STAFF_PERMS },
+    designation: 'Principal',
     salt: 'a41809588741da3e94994aedf5290559',
     hash: '8cc5f90a91261cee345f6e0a4a88b0074beba7387f194b277279bd2c429470517303e1febc3d54a801d366da6370472485669139aab97a3e33ce1b6a4bc76620',
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -275,6 +357,10 @@ const INITIAL_AUTHORIZED_ACCOUNTS: AuthorizedUserAccount[] = [
     role: 'Teacher / Faculty',
     status: 'active',
     linkedEntityId: 'tch-01',
+    assignedClassIds: ['class-10-a', 'class-10-b'],
+    teacherPermissions: { ...DEFAULT_TEACHER_RBAC },
+    subject: 'Mathematics',
+    designation: 'Senior Mathematics Faculty',
     salt: '83e8dc191f37cef680fee4f085c612ac',
     hash: '33fcd21451985a76fbb895980ca93ba84084eaf07ad1304f077b2762feedf26586f587f94cb27b4c62b5b0775846498a4e79ab7666e5bbc38d398591de5f84ec',
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -289,6 +375,10 @@ const INITIAL_AUTHORIZED_ACCOUNTS: AuthorizedUserAccount[] = [
     role: 'Teacher / Faculty',
     status: 'active',
     linkedEntityId: 'tch-02',
+    assignedClassIds: ['class-9-a'],
+    teacherPermissions: { ...DEFAULT_TEACHER_RBAC },
+    subject: 'Science',
+    designation: 'Science HOD',
     salt: '83e8dc191f37cef680fee4f085c612ac',
     hash: '33fcd21451985a76fbb895980ca93ba84084eaf07ad1304f077b2762feedf26586f587f94cb27b4c62b5b0775846498a4e79ab7666e5bbc38d398591de5f84ec',
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -299,10 +389,11 @@ const INITIAL_AUTHORIZED_ACCOUNTS: AuthorizedUserAccount[] = [
     id: 'usr-parent-1',
     name: 'Sunil Patel',
     email: 'sunil.patel@gmail.com',
-    mobile: '9876543210',
+    mobile: '9811122390',
     role: 'Parent',
     status: 'active',
     linkedEntityId: 'std-01',
+    linkedStudentIds: ['std-01'],
     salt: '2b6a5d3d4a9fbcaef4b1874f07a28c9c',
     hash: '1baf47e053045d15ea751e69b1bd929169f7aea6ad6c4bd1c93e40db414989bf344cd887dff460a28174d755bb701bb4b1fae84f16a5bd3af519d539257110f1',
     createdAt: '2026-01-01T00:00:00.000Z',
@@ -377,6 +468,158 @@ function persistAuthorizedAccounts(): void {
   const tmpPath = `${AUTH_ACCOUNTS_PATH}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(authorizedAccounts, null, 2), { encoding: 'utf8', mode: 0o600 });
   fs.renameSync(tmpPath, AUTH_ACCOUNTS_PATH);
+}
+
+function loadAuditLogs(): ServerAuditLog[] {
+  try {
+    if (fs.existsSync(AUDIT_LOGS_PATH)) {
+      const raw = fs.readFileSync(AUDIT_LOGS_PATH, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed as ServerAuditLog[];
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+let serverAuditLogs: ServerAuditLog[] = loadAuditLogs();
+
+function appendAuditLog(entry: Omit<ServerAuditLog, 'id' | 'createdAtLabel' | 'createdAtMs'>): void {
+  const now = new Date();
+  const next: ServerAuditLog = {
+    id: `log-${crypto.randomUUID().slice(0, 8)}`,
+    ...entry,
+    createdAtLabel: now.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+    createdAtMs: now.getTime(),
+  };
+  serverAuditLogs.unshift(next);
+  if (serverAuditLogs.length > 250) {
+    serverAuditLogs = serverAuditLogs.slice(0, 250);
+  }
+  try {
+    if (!fs.existsSync(AUTH_DATA_DIR)) {
+      fs.mkdirSync(AUTH_DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(AUDIT_LOGS_PATH, JSON.stringify(serverAuditLogs, null, 2), { encoding: 'utf8', mode: 0o600 });
+  } catch {
+    // ignore non-fatal audit log write errors
+  }
+}
+
+function normalizeStaffPermissions(
+  role: UserRole,
+  staffInput?: Partial<StaffAccessPermissions> | null,
+  teacherInput?: Partial<TeacherRbacPermissions> | null
+): StaffAccessPermissions {
+  const defaults =
+    role === 'Principal' ? DEFAULT_PRINCIPAL_STAFF_PERMS : DEFAULT_TEACHER_STAFF_PERMS;
+  return {
+    canAddStudents: Boolean(
+      staffInput?.canAddStudents ?? teacherInput?.canAddStudents ?? defaults.canAddStudents
+    ),
+    canEditAttendance: Boolean(
+      staffInput?.canEditAttendance ?? teacherInput?.canEditAttendance ?? defaults.canEditAttendance
+    ),
+    canEditMarks: Boolean(
+      staffInput?.canEditMarks ?? teacherInput?.canEditMarks ?? defaults.canEditMarks
+    ),
+    canPostNotices: Boolean(
+      staffInput?.canPostNotices ?? teacherInput?.canPostNotices ?? defaults.canPostNotices
+    ),
+    canManageFees: Boolean(
+      staffInput?.canManageFees ?? teacherInput?.canManageFees ?? defaults.canManageFees
+    ),
+    canManageSyllabus: Boolean(staffInput?.canManageSyllabus ?? defaults.canManageSyllabus),
+    canManageTimetable: Boolean(staffInput?.canManageTimetable ?? defaults.canManageTimetable),
+    canManageFaculty: Boolean(staffInput?.canManageFaculty ?? defaults.canManageFaculty),
+    canManageCalendar: Boolean(staffInput?.canManageCalendar ?? defaults.canManageCalendar),
+  };
+}
+
+function toTeacherRbacPermissions(staff: StaffAccessPermissions): TeacherRbacPermissions {
+  return {
+    canAddStudents: staff.canAddStudents,
+    canEditAttendance: staff.canEditAttendance,
+    canEditMarks: staff.canEditMarks,
+    canPostNotices: staff.canPostNotices,
+    canManageFees: staff.canManageFees,
+  };
+}
+
+function buildEffectivePermissions(account?: AuthorizedUserAccount | null, fallbackRole?: UserRole): RolePermissions {
+  const role = account?.role || fallbackRole || 'Student';
+  const base = ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS.Student;
+  if (role !== 'Teacher / Faculty' && role !== 'Principal') {
+    return base;
+  }
+  if (!account?.staffPermissions && !account?.teacherPermissions) {
+    return base;
+  }
+  const sp = normalizeStaffPermissions(role, account.staffPermissions, account.teacherPermissions);
+  const anyEdit = Boolean(
+    sp.canAddStudents ||
+      sp.canEditAttendance ||
+      sp.canEditMarks ||
+      sp.canPostNotices ||
+      sp.canManageFees ||
+      sp.canManageSyllabus ||
+      sp.canManageTimetable ||
+      sp.canManageFaculty ||
+      sp.canManageCalendar
+  );
+  return {
+    ...base,
+    readOnly: !anyEdit,
+    canEditData: anyEdit,
+    canManageStudents: sp.canAddStudents,
+    canManageAttendance: sp.canEditAttendance,
+    canManageMarks: sp.canEditMarks,
+    canManageNotices: sp.canPostNotices,
+    canSendMessages: sp.canPostNotices,
+    canManageFees: sp.canManageFees,
+    canManageSyllabus: sp.canManageSyllabus,
+    canManageTimetable: sp.canManageTimetable,
+    canManageFaculty: sp.canManageFaculty,
+    canManageCalendar: sp.canManageCalendar,
+    canUploadOrDelete: role === 'Principal' ? anyEdit : false,
+  };
+}
+
+function serializeAccountPublic(acc: AuthorizedUserAccount) {
+  const approvalStatus: ApprovalStatus = acc.approvalStatus || 'approved';
+  const staffPermissions =
+    acc.role === 'Principal' || acc.role === 'Teacher / Faculty'
+      ? normalizeStaffPermissions(acc.role, acc.staffPermissions, acc.teacherPermissions)
+      : undefined;
+  return {
+    id: acc.id,
+    name: acc.name,
+    email: acc.email || '',
+    mobile: acc.mobile || '',
+    role: acc.role,
+    status: acc.status,
+    approvalStatus,
+    approvedBy: acc.approvedBy || '',
+    approvedAt: acc.approvedAt || '',
+    rejectedReason: acc.rejectedReason || '',
+    linkedEntityId: acc.linkedEntityId || '',
+    assignedClassIds: acc.assignedClassIds || [],
+    linkedStudentIds: acc.linkedStudentIds || (acc.linkedEntityId ? [acc.linkedEntityId] : []),
+    teacherPermissions:
+      staffPermissions ? toTeacherRbacPermissions(staffPermissions) : acc.teacherPermissions || DEFAULT_TEACHER_RBAC,
+    staffPermissions,
+    subject: acc.subject || '',
+    designation: acc.designation || '',
+    createdAt: acc.createdAt,
+    updatedAt: acc.updatedAt,
+    createdBy: acc.createdBy,
+  };
 }
 
 function loadAuthCredentials(): AuthCredentialsState {
@@ -552,6 +795,7 @@ function verifyServerRolePassword(role: UserRole, rawPassword: string): boolean 
     for (const cand of candidates) {
       if (timingSafeMatch(cand, envOverride)) return true;
     }
+    return false;
   }
 
   // 2. Claimed / configured salted scrypt hash persisted on server
@@ -560,9 +804,10 @@ function verifyServerRolePassword(role: UserRole, rawPassword: string): boolean 
     for (const cand of candidates) {
       if (verifyScryptHash(cand, stored)) return true;
     }
+    return false;
   }
 
-  // 3. Default salted scrypt credentials per role (configured with 125116)
+  // 3. Default salted scrypt credentials per role
   const defaultCred = DEFAULT_ROLE_CREDENTIALS[role];
   if (defaultCred) {
     for (const cand of candidates) {
@@ -570,7 +815,7 @@ function verifyServerRolePassword(role: UserRole, rawPassword: string): boolean 
     }
   }
 
-  // 4. SHA-256 fallback check for 125116 / -125116
+  // 4. SHA-256 fallback check when no custom credential is set
   for (const cand of candidates) {
     const hash = crypto.createHash('sha256').update(cand).digest('hex');
     if (FALLBACK_ACCEPTED_SHA256.has(hash)) {
@@ -581,7 +826,7 @@ function verifyServerRolePassword(role: UserRole, rawPassword: string): boolean 
   return false;
 }
 
-export function findAuthorizedAccount(query: string, optionalRole?: unknown): AuthorizedUserAccount | null {
+export function findAuthorizedAccount(query: string): AuthorizedUserAccount | null {
   if (typeof query !== 'string') return null;
   const clean = query.trim().toLowerCase();
   if (!clean) return null;
@@ -593,34 +838,23 @@ export function findAuthorizedAccount(query: string, optionalRole?: unknown): Au
   );
   if (acc) return acc;
 
-  // 2. Mobile match (using normalized digits, ending with last 10 digits)
+  // 2. Mobile match (using normalized digits, matching last 10 digits)
   if (digits.length >= 7) {
-    acc = authorizedAccounts.find(
-      a => a.mobile && a.mobile.replace(/\D/g, '').endsWith(digits.slice(-10))
-    );
+    const tail = digits.slice(-10);
+    acc = authorizedAccounts.find(a => {
+      const mDigits = (a.mobile || '').replace(/\D/g, '');
+      return mDigits.length >= 7 && mDigits.slice(-10) === tail;
+    });
     if (acc) return acc;
   }
 
-  // 3. User ID or linked entity ID (e.g. roll "01", "std-01", "tch-01")
+  // 3. Exact user ID or linkedEntityId match
   acc = authorizedAccounts.find(
     a =>
       a.id.toLowerCase() === clean ||
       (a.linkedEntityId && a.linkedEntityId.toLowerCase() === clean)
   );
   if (acc) return acc;
-
-  // 4. Name match (case-insensitive exact)
-  acc = authorizedAccounts.find(
-    a => a.name.toLowerCase() === clean
-  );
-  if (acc) return acc;
-
-  // 5. Fallback role match (if caller provided role alias, e.g. "admin", "principal")
-  const normRole = normalizeUserRole(query) || (optionalRole ? normalizeUserRole(optionalRole) : null);
-  if (normRole) {
-    acc = authorizedAccounts.find(a => a.role === normRole && a.status === 'active');
-    if (acc) return acc;
-  }
 
   return null;
 }
@@ -629,48 +863,21 @@ export function verifyAccountPassword(account: AuthorizedUserAccount, rawPasswor
   const candidates = cleanPasswordCandidates(rawPassword);
   if (candidates.length === 0) return false;
 
-  // 1. Check account's individual salted scrypt hash
-  for (const cand of candidates) {
-    if (
-      verifyScryptHash(cand, {
-        salt: account.salt,
-        hash: account.hash,
-        updatedAt: account.updatedAt,
-        updatedBy: account.createdBy,
-      })
-    ) {
-      return true;
-    }
-  }
-
-  // 2. Check role override if set in env
-  const envOverride = ROLE_ENV_OVERRIDE[account.role]?.trim();
-  if (envOverride) {
+  // Verify strictly against this account's own salted scrypt hash
+  if (account.salt && account.hash) {
     for (const cand of candidates) {
-      if (timingSafeMatch(cand, envOverride)) return true;
+      if (
+        verifyScryptHash(cand, {
+          salt: account.salt,
+          hash: account.hash,
+          updatedAt: account.updatedAt,
+          updatedBy: account.createdBy,
+        })
+      ) {
+        return true;
+      }
     }
-  }
-
-  // 3. Check role credentials in authCredentials
-  const roleCred = authCredentials.roles[account.role];
-  if (roleCred) {
-    for (const cand of candidates) {
-      if (verifyScryptHash(cand, roleCred)) return true;
-    }
-  }
-
-  // 4. Fallback role default scrypt hash
-  const defaultCred = DEFAULT_ROLE_CREDENTIALS[account.role];
-  if (defaultCred) {
-    for (const cand of candidates) {
-      if (verifyScryptHash(cand, defaultCred)) return true;
-    }
-  }
-
-  // 5. Accepted SHA-256 fallback
-  for (const cand of candidates) {
-    const hash = crypto.createHash('sha256').update(cand).digest('hex');
-    if (FALLBACK_ACCEPTED_SHA256.has(hash)) return true;
+    return false;
   }
 
   return false;
@@ -735,6 +942,13 @@ function extractBearerToken(req: Request): string | null {
 
 interface AuthedRequest extends Request {
   sessionUser?: SessionPayload;
+  accountRecord?: AuthorizedUserAccount;
+}
+
+function getEffectiveSessionPermissions(req: AuthedRequest): RolePermissions {
+  const session = req.sessionUser;
+  if (!session) return ROLE_PERMISSIONS.Student;
+  return buildEffectivePermissions(req.accountRecord, session.role);
 }
 
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
@@ -748,7 +962,32 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction) {
     res.status(401).json({ success: false, error: 'Session expired or invalid. Please sign in again.' });
     return;
   }
+  const matchedAccount = authorizedAccounts.find(a => a.id === session.sub);
+  if (matchedAccount && matchedAccount.status !== 'active') {
+    res.status(401).json({
+      success: false,
+      code: 'DEACTIVATED',
+      error: 'आपका नंबर रजिस्टर्ड नहीं है, कृपया स्कूल से संपर्क करें',
+    });
+    return;
+  }
+  if (
+    matchedAccount &&
+    (matchedAccount.role === 'Teacher / Faculty' || matchedAccount.role === 'Principal') &&
+    (matchedAccount.approvalStatus || 'approved') !== 'approved'
+  ) {
+    res.status(403).json({
+      success: false,
+      code: matchedAccount.approvalStatus === 'rejected' ? 'APPROVAL_REJECTED' : 'PENDING_APPROVAL',
+      error:
+        matchedAccount.approvalStatus === 'rejected'
+          ? 'Your portal access request was declined by Super Admin.'
+          : 'Your portal access is awaiting Super Admin approval.',
+    });
+    return;
+  }
   req.sessionUser = session;
+  req.accountRecord = matchedAccount;
   next();
 }
 
@@ -759,7 +998,7 @@ function requirePermission(permKey: keyof RolePermissions) {
       res.status(401).json({ success: false, error: 'Authentication required.' });
       return;
     }
-    const perms = ROLE_PERMISSIONS[session.role];
+    const perms = getEffectiveSessionPermissions(req);
     if (!perms || !perms[permKey]) {
       res.status(403).json({
         success: false,
@@ -975,10 +1214,158 @@ app.post(
   }
 );
 
+app.post('/api/auth/request-access', (req: Request, res: Response) => {
+  const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
+  const rateKey = `${clientIp}::request-access`;
+
+  if (isLoginRateLimited(rateKey)) {
+    res.status(429).json({
+      success: false,
+      error: 'Too many access requests. Please wait a few minutes and try again.',
+    });
+    return;
+  }
+
+  const { name, mobile, email, role, password, subject, designation } = req.body || {};
+  const requestedRole = normalizeUserRole(role);
+
+  if (requestedRole !== 'Principal' && requestedRole !== 'Teacher / Faculty') {
+    res.status(403).json({
+      success: false,
+      error: 'Self-request portal access is restricted exclusively to Principal and Teacher portals.',
+    });
+    return;
+  }
+
+  const cleanName = typeof name === 'string' ? name.trim().slice(0, 120) : '';
+  const cleanEmail = typeof email === 'string' ? email.trim().slice(0, 160) : '';
+  const cleanMobile = typeof mobile === 'string' ? mobile.trim().slice(0, 32) : '';
+  const cleanPass = typeof password === 'string' ? password.trim() : '';
+
+  if (cleanName.length < 2) {
+    res.status(400).json({ success: false, error: 'Please enter your full name.' });
+    return;
+  }
+  if (!cleanEmail && !cleanMobile) {
+    res.status(400).json({
+      success: false,
+      error: 'Please enter your mobile number or email address.',
+    });
+    return;
+  }
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    res.status(400).json({ success: false, error: 'Please enter a valid email address.' });
+    return;
+  }
+  if (cleanMobile) {
+    const mobileDigits = cleanMobile.replace(/\D/g, '');
+    if (mobileDigits.length < 7 || mobileDigits.length > 15) {
+      res.status(400).json({ success: false, error: 'Please enter a valid mobile number.' });
+      return;
+    }
+  }
+  if (cleanPass.length < 6 || cleanPass.length > 128) {
+    res.status(400).json({
+      success: false,
+      error: 'Password must be between 6 and 128 characters.',
+    });
+    return;
+  }
+
+  if (cleanEmail) {
+    const dupEmail = authorizedAccounts.find(
+      a => a.email && a.email.toLowerCase() === cleanEmail.toLowerCase()
+    );
+    if (dupEmail) {
+      recordFailedLoginAttempt(rateKey);
+      res.status(409).json({
+        success: false,
+        error: 'An account or access request with this email already exists.',
+      });
+      return;
+    }
+  }
+
+  if (cleanMobile) {
+    const tail = cleanMobile.replace(/\D/g, '').slice(-10);
+    const dupMobile = authorizedAccounts.find(a => {
+      const mDigits = (a.mobile || '').replace(/\D/g, '');
+      return mDigits.length >= 7 && mDigits.slice(-10) === tail;
+    });
+    if (dupMobile) {
+      recordFailedLoginAttempt(rateKey);
+      res.status(409).json({
+        success: false,
+        error: 'An account or access request with this mobile number already exists.',
+      });
+      return;
+    }
+  }
+
+  const { salt, hash } = hashPasswordScrypt(cleanPass);
+  const nowIso = new Date().toISOString();
+  const initialStaffPerms =
+    requestedRole === 'Principal'
+      ? { ...DEFAULT_PRINCIPAL_STAFF_PERMS }
+      : { ...DEFAULT_TEACHER_STAFF_PERMS };
+
+  const pendingAccount: AuthorizedUserAccount = {
+    id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+    name: cleanName,
+    email: cleanEmail || undefined,
+    mobile: cleanMobile || undefined,
+    role: requestedRole,
+    status: 'active',
+    approvalStatus: 'pending',
+    salt,
+    hash,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+    createdBy: 'self-request',
+    assignedClassIds: [],
+    linkedStudentIds: [],
+    staffPermissions: initialStaffPerms,
+    teacherPermissions: toTeacherRbacPermissions(initialStaffPerms),
+    subject: typeof subject === 'string' && subject.trim() ? subject.trim().slice(0, 80) : undefined,
+    designation:
+      typeof designation === 'string' && designation.trim()
+        ? designation.trim().slice(0, 80)
+        : requestedRole === 'Principal'
+        ? 'Principal'
+        : 'Faculty',
+  };
+
+  authorizedAccounts.unshift(pendingAccount);
+  try {
+    persistAuthorizedAccounts();
+    appendAuditLog({
+      actorUid: pendingAccount.id,
+      actorPhone: cleanMobile || cleanEmail || pendingAccount.id,
+      actorRole: 'teacher',
+      action: 'REQUEST_ACCESS',
+      targetPath: `accounts/${pendingAccount.id}`,
+      details: `${pendingAccount.name} requested ${requestedRole} portal access (pending Super Admin approval).`,
+    });
+  } catch (err) {
+    authorizedAccounts.shift();
+    console.error('[AuthDB] Failed to save access request:', err);
+    res.status(500).json({ success: false, error: 'Unable to submit access request right now.' });
+    return;
+  }
+
+  res.status(201).json({
+    success: true,
+    account: serializeAccountPublic(pendingAccount),
+    message: 'Access request submitted. Super Admin approval is required before signing in.',
+  });
+});
+
 app.post('/api/auth/login', (req: Request, res: Response) => {
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-  const { identifier, password, role } = req.body || {};
-  const rateKey = `${clientIp}::auth`;
+  const { identifier, password, portalRole } = req.body || {};
+  const cleanId = typeof identifier === 'string' ? identifier.trim().slice(0, 160) : '';
+  const requestedPortal = portalRole !== undefined ? normalizeUserRole(portalRole) : null;
+  const rateKey = `${clientIp}::${cleanId.toLowerCase() || 'auth'}`;
 
   if (isLoginRateLimited(rateKey)) {
     res.status(429).json({
@@ -988,10 +1375,18 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     return;
   }
 
-  if (typeof identifier !== 'string' || !identifier.trim()) {
+  if (portalRole !== undefined && !requestedPortal) {
     res.status(400).json({
       success: false,
-      error: 'Please enter your authorized mobile number or email address.',
+      error: 'Invalid login portal selected.',
+    });
+    return;
+  }
+
+  if (!cleanId) {
+    res.status(400).json({
+      success: false,
+      error: 'Please enter your registered mobile number or email address.',
     });
     return;
   }
@@ -1004,14 +1399,24 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     return;
   }
 
-  const cleanId = identifier.trim().slice(0, 160);
-  const account = findAuthorizedAccount(cleanId, role);
-
+  const account = findAuthorizedAccount(cleanId);
   if (!account) {
     recordFailedLoginAttempt(rateKey);
     res.status(401).json({
       success: false,
-      error: 'Invalid credentials or unauthorized account. Please contact your institution administrator.',
+      code: 'UNREGISTERED',
+      error: 'आपका नंबर रजिस्टर्ड नहीं है, कृपया स्कूल से संपर्क करें',
+    });
+    return;
+  }
+
+  if (requestedPortal && account.role !== requestedPortal) {
+    recordFailedLoginAttempt(rateKey);
+    res.status(403).json({
+      success: false,
+      code: 'PORTAL_MISMATCH',
+      expectedRole: account.role,
+      error: `This account belongs to the ${account.role} portal. Please select that portal to sign in.`,
     });
     return;
   }
@@ -1020,7 +1425,8 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     recordFailedLoginAttempt(rateKey);
     res.status(403).json({
       success: false,
-      error: 'This account has been deactivated. Please contact your institution administrator.',
+      code: 'DEACTIVATED',
+      error: 'आपका नंबर रजिस्टर्ड नहीं है, कृपया स्कूल से संपर्क करें',
     });
     return;
   }
@@ -1029,7 +1435,24 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
     recordFailedLoginAttempt(rateKey);
     res.status(401).json({
       success: false,
-      error: 'Invalid credentials or unauthorized account. Please contact your institution administrator.',
+      code: 'WRONG_PASSWORD',
+      error: 'Incorrect Password. Access Denied.',
+    });
+    return;
+  }
+
+  const approvalState = account.approvalStatus || 'approved';
+  if (
+    (account.role === 'Teacher / Faculty' || account.role === 'Principal') &&
+    approvalState !== 'approved'
+  ) {
+    res.status(403).json({
+      success: false,
+      code: approvalState === 'rejected' ? 'APPROVAL_REJECTED' : 'PENDING_APPROVAL',
+      error:
+        approvalState === 'rejected'
+          ? 'Your portal access request was declined by Super Admin.'
+          : 'Your portal access is pending Super Admin approval.',
     });
     return;
   }
@@ -1037,19 +1460,17 @@ app.post('/api/auth/login', (req: Request, res: Response) => {
   clearLoginAttempts(rateKey);
   const sessionIdentifier = account.email || account.mobile || cleanId;
   const { token, payload } = signSessionToken(account.id, account.role);
+  const effectivePerms = buildEffectivePermissions(account, account.role);
 
   res.status(200).json({
     success: true,
     token,
     user: {
-      id: account.id,
+      ...serializeAccountPublic(account),
       identifier: sessionIdentifier,
-      name: account.name,
-      role: account.role,
-      linkedEntityId: account.linkedEntityId,
       expiresAt: payload.exp,
     },
-    permissions: ROLE_PERMISSIONS[account.role],
+    permissions: effectivePerms,
   });
 });
 
@@ -1067,20 +1488,24 @@ app.get(
       return;
     }
 
-    const safeAccounts = authorizedAccounts.map(acc => ({
-      id: acc.id,
-      name: acc.name,
-      email: acc.email || '',
-      mobile: acc.mobile || '',
-      role: acc.role,
-      status: acc.status,
-      linkedEntityId: acc.linkedEntityId || '',
-      createdAt: acc.createdAt,
-      updatedAt: acc.updatedAt,
-      createdBy: acc.createdBy,
-    }));
+    res.status(200).json({
+      success: true,
+      accounts: authorizedAccounts.map(serializeAccountPublic),
+    });
+  }
+);
 
-    res.status(200).json({ success: true, accounts: safeAccounts });
+app.get(
+  '/api/admin/audit-logs',
+  requireAuth,
+  requirePermission('canManageSettings'),
+  (req: AuthedRequest, res: Response) => {
+    const session = req.sessionUser!;
+    if (session.role !== 'Super Admin') {
+      res.status(403).json({ success: false, error: 'Only Super Admin can inspect audit logs.' });
+      return;
+    }
+    res.status(200).json({ success: true, logs: serverAuditLogs });
   }
 );
 
@@ -1095,7 +1520,20 @@ app.post(
       return;
     }
 
-    const { name, email, mobile, role, password, linkedEntityId } = req.body || {};
+    const {
+      name,
+      email,
+      mobile,
+      role,
+      password,
+      linkedEntityId,
+      assignedClassIds,
+      linkedStudentIds,
+      teacherPermissions,
+      staffPermissions,
+      subject,
+      designation,
+    } = req.body || {};
 
     if (typeof name !== 'string' || !name.trim()) {
       res.status(400).json({ success: false, error: 'User full name is required.' });
@@ -1121,7 +1559,6 @@ app.post(
       return;
     }
 
-    // Check for duplicate active email or mobile
     if (cleanEmail) {
       const existing = authorizedAccounts.find(
         a => a.email && a.email.toLowerCase() === cleanEmail.toLowerCase()
@@ -1145,6 +1582,14 @@ app.post(
 
     const { salt, hash } = hashPasswordScrypt(password.trim());
     const nowIso = new Date().toISOString();
+    const cleanLinkedStudents = Array.isArray(linkedStudentIds)
+      ? linkedStudentIds.filter((x): x is string => typeof x === 'string')
+      : [];
+    const normalizedStaffPerms =
+      normalizedRole === 'Teacher / Faculty' || normalizedRole === 'Principal'
+        ? normalizeStaffPermissions(normalizedRole, staffPermissions, teacherPermissions)
+        : undefined;
+
     const newAccount: AuthorizedUserAccount = {
       id: `usr-${crypto.randomUUID().slice(0, 8)}`,
       name: name.trim(),
@@ -1152,17 +1597,41 @@ app.post(
       mobile: cleanMobile || undefined,
       role: normalizedRole,
       status: 'active',
+      approvalStatus: 'approved',
+      approvedBy: session.sub,
+      approvedAt: nowIso,
       salt,
       hash,
       createdAt: nowIso,
       updatedAt: nowIso,
       createdBy: session.sub,
-      linkedEntityId: typeof linkedEntityId === 'string' && linkedEntityId.trim() ? linkedEntityId.trim() : undefined,
+      linkedEntityId:
+        typeof linkedEntityId === 'string' && linkedEntityId.trim()
+          ? linkedEntityId.trim()
+          : cleanLinkedStudents[0],
+      assignedClassIds: Array.isArray(assignedClassIds)
+        ? assignedClassIds.filter((x): x is string => typeof x === 'string')
+        : [],
+      linkedStudentIds: cleanLinkedStudents,
+      staffPermissions: normalizedStaffPerms,
+      teacherPermissions: normalizedStaffPerms
+        ? toTeacherRbacPermissions(normalizedStaffPerms)
+        : undefined,
+      subject: typeof subject === 'string' ? subject.trim() : undefined,
+      designation: typeof designation === 'string' ? designation.trim() : undefined,
     };
 
     authorizedAccounts.unshift(newAccount);
     try {
       persistAuthorizedAccounts();
+      appendAuditLog({
+        actorUid: session.sub,
+        actorPhone: req.accountRecord?.mobile || req.accountRecord?.email || session.sub,
+        actorRole: 'admin',
+        action: 'CREATE_USER',
+        targetPath: `accounts/${newAccount.id}`,
+        details: `Created & approved ${newAccount.role} account for ${newAccount.name} (${newAccount.mobile || newAccount.email})`,
+      });
     } catch (err) {
       authorizedAccounts.shift();
       console.error('[AuthDB] Failed to persist new user account:', err);
@@ -1172,17 +1641,7 @@ app.post(
 
     res.status(201).json({
       success: true,
-      account: {
-        id: newAccount.id,
-        name: newAccount.name,
-        email: newAccount.email || '',
-        mobile: newAccount.mobile || '',
-        role: newAccount.role,
-        status: newAccount.status,
-        linkedEntityId: newAccount.linkedEntityId || '',
-        createdAt: newAccount.createdAt,
-        updatedAt: newAccount.updatedAt,
-      },
+      account: serializeAccountPublic(newAccount),
     });
   }
 );
@@ -1205,7 +1664,25 @@ app.patch(
       return;
     }
 
-    const { name, email, mobile, role, status, password, linkedEntityId } = req.body || {};
+    const {
+      name,
+      email,
+      mobile,
+      role,
+      status,
+      approvalStatus,
+      rejectedReason,
+      password,
+      linkedEntityId,
+      assignedClassIds,
+      linkedStudentIds,
+      teacherPermissions,
+      staffPermissions,
+      subject,
+      designation,
+    } = req.body || {};
+
+    const prevApproval = account.approvalStatus || 'approved';
 
     if (typeof name === 'string' && name.trim()) {
       account.name = name.trim();
@@ -1226,6 +1703,27 @@ app.patch(
       }
       account.status = status;
     }
+
+    const nowIso = new Date().toISOString();
+    if (approvalStatus === 'approved' || approvalStatus === 'rejected' || approvalStatus === 'pending') {
+      if (account.id === session.sub && approvalStatus !== 'approved') {
+        res.status(400).json({ success: false, error: 'You cannot revoke approval of your own administrator account.' });
+        return;
+      }
+      account.approvalStatus = approvalStatus;
+      if (approvalStatus === 'approved') {
+        account.status = 'active';
+        account.approvedBy = session.sub;
+        account.approvedAt = nowIso;
+        account.rejectedReason = undefined;
+      } else if (approvalStatus === 'rejected') {
+        account.rejectedReason =
+          typeof rejectedReason === 'string' && rejectedReason.trim()
+            ? rejectedReason.trim().slice(0, 240)
+            : 'Access request declined by Super Admin';
+      }
+    }
+
     if (typeof password === 'string' && password.trim()) {
       if (password.trim().length < 4) {
         res.status(400).json({ success: false, error: 'Password must be at least 4 characters.' });
@@ -1238,11 +1736,57 @@ app.patch(
     if (typeof linkedEntityId === 'string') {
       account.linkedEntityId = linkedEntityId.trim() || undefined;
     }
+    if (Array.isArray(assignedClassIds)) {
+      account.assignedClassIds = assignedClassIds.filter((x): x is string => typeof x === 'string');
+    }
+    if (Array.isArray(linkedStudentIds)) {
+      account.linkedStudentIds = linkedStudentIds.filter((x): x is string => typeof x === 'string');
+      if (account.linkedStudentIds.length > 0 && !account.linkedEntityId) {
+        account.linkedEntityId = account.linkedStudentIds[0];
+      }
+    }
+    if (
+      (staffPermissions && typeof staffPermissions === 'object') ||
+      (teacherPermissions && typeof teacherPermissions === 'object')
+    ) {
+      const updatedStaff = normalizeStaffPermissions(
+        account.role,
+        staffPermissions || account.staffPermissions,
+        teacherPermissions || account.teacherPermissions
+      );
+      account.staffPermissions = updatedStaff;
+      account.teacherPermissions = toTeacherRbacPermissions(updatedStaff);
+    }
+    if (typeof subject === 'string') {
+      account.subject = subject.trim() || undefined;
+    }
+    if (typeof designation === 'string') {
+      account.designation = designation.trim() || undefined;
+    }
 
-    account.updatedAt = new Date().toISOString();
+    account.updatedAt = nowIso;
+
+    let auditAction = 'UPDATE_USER';
+    if (approvalStatus === 'approved' && prevApproval !== 'approved') {
+      auditAction = 'APPROVE_USER';
+    } else if (approvalStatus === 'rejected') {
+      auditAction = 'REJECT_USER';
+    } else if (status === 'deactivated') {
+      auditAction = 'DEACTIVATE_USER';
+    } else if (staffPermissions || teacherPermissions) {
+      auditAction = 'GRANT_ACCESS';
+    }
 
     try {
       persistAuthorizedAccounts();
+      appendAuditLog({
+        actorUid: session.sub,
+        actorPhone: req.accountRecord?.mobile || req.accountRecord?.email || session.sub,
+        actorRole: 'admin',
+        action: auditAction,
+        targetPath: `accounts/${account.id}`,
+        details: `${auditAction === 'APPROVE_USER' ? 'Approved & granted access to' : auditAction === 'REJECT_USER' ? 'Declined' : 'Updated'} ${account.name} (${account.role}, status: ${account.status}, approval: ${account.approvalStatus || 'approved'})`,
+      });
     } catch (err) {
       console.error('[AuthDB] Failed to update user account:', err);
       res.status(500).json({ success: false, error: 'Failed to update account in database.' });
@@ -1251,16 +1795,7 @@ app.patch(
 
     res.status(200).json({
       success: true,
-      account: {
-        id: account.id,
-        name: account.name,
-        email: account.email || '',
-        mobile: account.mobile || '',
-        role: account.role,
-        status: account.status,
-        linkedEntityId: account.linkedEntityId || '',
-        updatedAt: account.updatedAt,
-      },
+      account: serializeAccountPublic(account),
     });
   }
 );
@@ -1292,6 +1827,14 @@ app.delete(
     authorizedAccounts.splice(idx, 1);
     try {
       persistAuthorizedAccounts();
+      appendAuditLog({
+        actorUid: session.sub,
+        actorPhone: req.accountRecord?.mobile || req.accountRecord?.email || session.sub,
+        actorRole: 'admin',
+        action: 'DELETE_USER',
+        targetPath: `accounts/${target.id}`,
+        details: `Removed ${target.name} (${target.mobile || target.email})`,
+      });
     } catch (err) {
       console.error('[AuthDB] Failed to persist accounts after delete:', err);
       res.status(500).json({ success: false, error: 'Failed to delete account from database.' });
@@ -1304,14 +1847,16 @@ app.delete(
 
 app.get('/api/auth/session', requireAuth, (req: AuthedRequest, res: Response) => {
   const session = req.sessionUser!;
+  const acc = req.accountRecord;
   res.status(200).json({
     success: true,
     user: {
-      identifier: session.sub,
-      role: session.role,
+      ...(acc ? serializeAccountPublic(acc) : {}),
+      identifier: acc?.email || acc?.mobile || session.sub,
+      role: acc?.role || session.role,
       expiresAt: session.exp,
     },
-    permissions: ROLE_PERMISSIONS[session.role],
+    permissions: getEffectiveSessionPermissions(req),
   });
 });
 
@@ -1330,8 +1875,8 @@ app.get('/api/permissions', requireAuth, (req: AuthedRequest, res: Response) => 
   const session = req.sessionUser!;
   res.status(200).json({
     success: true,
-    role: session.role,
-    permissions: ROLE_PERMISSIONS[session.role],
+    role: req.accountRecord?.role || session.role,
+    permissions: getEffectiveSessionPermissions(req),
   });
 });
 
@@ -1365,7 +1910,7 @@ const handleGuardedMutation = (req: AuthedRequest, res: Response) => {
   }
 
   const session = req.sessionUser!;
-  const perms = ROLE_PERMISSIONS[session.role];
+  const perms = getEffectiveSessionPermissions(req);
   if (!perms || perms.readOnly || !perms[requiredPerm]) {
     res.status(403).json({
       success: false,

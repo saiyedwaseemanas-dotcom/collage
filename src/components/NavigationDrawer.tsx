@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { ActiveTab } from '../types';
 import { APP_LOGO_URL } from '../data/brandingPresets';
 import { ALLOWED_TABS_BY_ROLE, PortalSectionId, isViewOnlyRole } from '../utils/permissions';
+import { t } from '../utils/i18n';
 import {
   LayoutDashboard,
   Users,
@@ -64,10 +65,20 @@ export const NavigationDrawer: React.FC = () => {
     setPortalSection,
     loggedInUser,
     logout,
+    language,
+    authorizedPhoneDoc,
+    reopenProfileSelector,
+    serverAccounts,
+    hasAdminAccess,
   } = useApp();
 
   const strictViewOnly = isReadOnly || isViewOnlyRole(userRole);
   const allowedTabs = ALLOWED_TABS_BY_ROLE[userRole] || new Set<ActiveTab>(['dashboard', 'login']);
+  const pendingCount = serverAccounts.filter(
+    u =>
+      (u.role === 'Principal' || u.role === 'Teacher / Faculty') &&
+      (u.approvalStatus || 'approved') === 'pending'
+  ).length;
 
   const allNavItems: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
     {
@@ -80,6 +91,12 @@ export const NavigationDrawer: React.FC = () => {
           : 'Executive Dashboard',
       icon: <LayoutDashboard className="w-[18px] h-[18px]" />,
     },
+    {
+      id: 'access',
+      label: t(language, 'accessControl'),
+      icon: <ShieldCheck className="w-[18px] h-[18px]" />,
+      badge: hasAdminAccess && pendingCount > 0 ? `${pendingCount} Pending` : 'RBAC',
+    },
     { id: 'students', label: 'Students Database', icon: <Users className="w-[18px] h-[18px]" /> },
     { id: 'teachers', label: 'Faculty & Staff Roster', icon: <UserCheck className="w-[18px] h-[18px]" /> },
     { id: 'attendance', label: 'Daily Attendance Ledger', icon: <CalendarCheck className="w-[18px] h-[18px]" /> },
@@ -91,7 +108,7 @@ export const NavigationDrawer: React.FC = () => {
     { id: 'sync', label: 'Google Sheets & Webhook', icon: <RefreshCw className="w-[18px] h-[18px]" /> },
     { id: 'branding', label: 'Schools & Campuses', icon: <Palette className="w-[18px] h-[18px]" /> },
     { id: 'settings', label: 'System Settings', icon: <Settings className="w-[18px] h-[18px]" /> },
-    { id: 'login', label: 'Switch Portal / Login', icon: <Lock className="w-[18px] h-[18px]" /> },
+    { id: 'login', label: 'Switch Account', icon: <Lock className="w-[18px] h-[18px]" /> },
   ];
 
   const navItems = allNavItems.filter(item => allowedTabs.has(item.id));
@@ -117,29 +134,29 @@ export const NavigationDrawer: React.FC = () => {
     <>
       {/* Mobile/Tablet Backdrop */}
       <div
-        className={`fixed inset-0 bg-[#131b2e]/45 backdrop-blur-[2px] z-50 transition-opacity duration-300 lg:hidden ${
+        className={`fixed inset-0 bg-[#030712]/65 backdrop-blur-[2px] z-50 transition-opacity duration-300 lg:hidden ${
           isDrawerOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => setIsDrawerOpen(false)}
       />
 
-      {/* Persistent Desktop Sidebar + Mobile Slide-over Drawer */}
+      {/* Versions AI Obsidian Sidebar + Mobile Slide-over Drawer */}
       <aside
-        className={`fixed inset-y-0 left-0 w-[280px] max-w-[85vw] lg:w-64 bg-white z-50 lg:z-30 shadow-2xl lg:shadow-none border-r border-[#eaedff] transition-transform duration-300 ease-in-out flex flex-col pt-safe ${
+        className={`fixed inset-y-0 left-0 w-[280px] max-w-[85vw] lg:w-64 bg-[#050b18] text-slate-100 z-50 lg:z-30 shadow-2xl lg:shadow-none border-r border-[#142547] transition-transform duration-300 ease-in-out flex flex-col pt-safe ${
           isDrawerOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
         {/* Brand Header */}
-        <div className="h-14 sm:h-16 px-4 flex items-center justify-between border-b border-[#eaedff] shrink-0">
+        <div className="h-14 sm:h-16 px-4 flex items-center justify-between border-b border-[#142547] shrink-0 bg-gradient-to-r from-[#050b18] to-[#08152e]">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={institution.logoUrl || APP_LOGO_URL}
               alt={institution.name}
-              className="w-9 h-9 rounded-full object-contain bg-[#050a14] ring-1 ring-[#dae2fd] shrink-0"
+              className="w-9 h-9 rounded-full object-contain bg-[#030712] ring-1 ring-[#38bdf8]/60 shadow-[0_0_14px_rgba(56,189,248,0.28)] shrink-0"
             />
             <div className="flex flex-col min-w-0">
-              <span className="font-bold text-sm text-[#131b2e] truncate">{institution.shortName}</span>
-              <span className="text-[11px] text-[#737686] truncate">
+              <span className="font-bold text-sm text-white truncate">{institution.shortName}</span>
+              <span className="text-[11px] text-[#7dd3fc] truncate font-medium">
                 {institution.boardName.split(' ')[0]} · Versions AI
               </span>
             </div>
@@ -147,7 +164,7 @@ export const NavigationDrawer: React.FC = () => {
           <button
             aria-label="Close menu"
             onClick={() => setIsDrawerOpen(false)}
-            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl text-[#737686] hover:bg-[#f2f3ff] transition-colors shrink-0"
+            className="lg:hidden w-9 h-9 flex items-center justify-center rounded-xl text-slate-400 hover:bg-[#0d1c3a] hover:text-white transition-colors shrink-0"
             type="button"
           >
             <X className="w-5 h-5" />
@@ -163,41 +180,41 @@ export const NavigationDrawer: React.FC = () => {
                 setIsDrawerOpen(false);
                 setIsAcademicSessionModalOpen(true);
               }}
-              className="w-full text-left bg-[#f4f6ff] hover:bg-[#eaedff] p-2.5 rounded-xl border border-[#e2e7ff] transition-colors"
+              className="w-full text-left bg-[#0a162e] hover:bg-[#0f1f40] p-2.5 rounded-xl border border-[#192f59] transition-colors"
             >
               <div className="flex items-center justify-between mb-0.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#737686]">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   Academic Year
                 </span>
-                <span className="text-[10px] text-[#004ac6] font-semibold">Manage</span>
+                <span className="text-[10px] text-[#38bdf8] font-semibold">Manage</span>
               </div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#131b2e]">
-                <GraduationCap className="w-4 h-4 text-[#004ac6] shrink-0" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                <GraduationCap className="w-4 h-4 text-[#38bdf8] shrink-0" />
                 <span className="truncate">{activeAcademicYear}</span>
               </div>
             </button>
           ) : (
-            <div className="bg-[#f4f6ff] p-2.5 rounded-xl border border-[#e2e7ff]">
+            <div className="bg-[#0a162e] p-2.5 rounded-xl border border-[#192f59]">
               <div className="flex items-center justify-between mb-0.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#737686]">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   Academic Year
                 </span>
                 {strictViewOnly && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#007d55]">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-300">
                     <ShieldCheck className="w-3 h-3" />
                     View Only
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 text-xs font-bold text-[#131b2e]">
-                <GraduationCap className="w-4 h-4 text-[#004ac6] shrink-0" />
+              <div className="flex items-center gap-1.5 text-xs font-bold text-white">
+                <GraduationCap className="w-4 h-4 text-[#38bdf8] shrink-0" />
                 <span className="truncate">{activeAcademicYear}</span>
               </div>
             </div>
           )}
         </div>
 
-        {/* Role-Scoped Staff Quick Management Actions (NEVER shown to Student/Parent) */}
+        {/* Role-Scoped Staff Quick Management Actions */}
         {!strictViewOnly && (canManageClasses || canManageSubjects || canManageFees || canDispatchReports) && (
           <div className="px-3 pb-2 space-y-1.5 shrink-0">
             {(canManageClasses || canManageSubjects) && (
@@ -208,7 +225,7 @@ export const NavigationDrawer: React.FC = () => {
                       setIsDrawerOpen(false);
                       setIsClassModalOpen(true);
                     }}
-                    className="flex items-center justify-center gap-1.5 min-h-[38px] bg-[#f4f6ff] hover:bg-[#eaedff] text-[#004ac6] rounded-xl text-[11px] font-semibold border border-[#e2e7ff] active:scale-[0.98] transition-all px-2"
+                    className="flex items-center justify-center gap-1.5 min-h-[38px] bg-[#0b1833] hover:bg-[#11244a] text-[#7dd3fc] rounded-xl text-[11px] font-semibold border border-[#1b3363] active:scale-[0.98] transition-all px-2"
                     type="button"
                   >
                     <Layers className="w-3.5 h-3.5 shrink-0" />
@@ -221,7 +238,7 @@ export const NavigationDrawer: React.FC = () => {
                       setIsDrawerOpen(false);
                       setIsSubjectModalOpen(true);
                     }}
-                    className="flex items-center justify-center gap-1.5 min-h-[38px] bg-[#f4f6ff] hover:bg-[#eaedff] text-[#007d55] rounded-xl text-[11px] font-semibold border border-[#e2e7ff] active:scale-[0.98] transition-all px-2"
+                    className="flex items-center justify-center gap-1.5 min-h-[38px] bg-[#0b1833] hover:bg-[#11244a] text-emerald-300 rounded-xl text-[11px] font-semibold border border-[#1b3363] active:scale-[0.98] transition-all px-2"
                     type="button"
                   >
                     <BookmarkCheck className="w-3.5 h-3.5 shrink-0" />
@@ -237,7 +254,7 @@ export const NavigationDrawer: React.FC = () => {
                   setIsDrawerOpen(false);
                   openFeeReminderModal(undefined, 'parents');
                 }}
-                className="w-full flex items-center justify-center gap-2 min-h-[38px] rounded-xl bg-rose-50 hover:bg-rose-100 text-[#ba1a1a] text-xs font-semibold border border-rose-200 active:scale-[0.98] transition-all"
+                className="w-full flex items-center justify-center gap-2 min-h-[38px] rounded-xl bg-rose-950/50 hover:bg-rose-900/60 text-rose-200 text-xs font-semibold border border-rose-500/30 active:scale-[0.98] transition-all"
                 type="button"
               >
                 <BellRing className="w-3.5 h-3.5 shrink-0" />
@@ -256,7 +273,7 @@ export const NavigationDrawer: React.FC = () => {
                     defaultRecipientType: 'principal',
                   });
                 }}
-                className="w-full flex items-center justify-center gap-2 min-h-[38px] rounded-xl bg-[#004ac6] hover:bg-[#1e3a8a] text-white text-xs font-semibold shadow-xs active:scale-[0.98] transition-all"
+                className="w-full flex items-center justify-center gap-2 min-h-[38px] rounded-xl bg-gradient-to-r from-[#0b5fff] to-[#0284c7] hover:opacity-95 text-white text-xs font-semibold shadow-[0_4px_16px_rgba(11,95,255,0.35)] active:scale-[0.98] transition-all"
                 type="button"
               >
                 <Send className="w-3.5 h-3.5 shrink-0" />
@@ -270,7 +287,7 @@ export const NavigationDrawer: React.FC = () => {
         <nav className="flex-1 overflow-y-auto px-2.5 py-1 space-y-0.5">
           {strictViewOnly ? (
             <>
-              <div className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#737686]">
+              <div className="px-2.5 pt-1 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 {userRole === 'Parent' ? 'Parent Portal (Read-Only)' : 'Student Portal (Read-Only)'}
               </div>
               {PORTAL_NAV_ITEMS.map(item => {
@@ -282,11 +299,11 @@ export const NavigationDrawer: React.FC = () => {
                     onClick={() => handlePortalNav(item.id)}
                     className={`w-full flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl text-[13px] font-medium transition-colors text-left ${
                       isActive
-                        ? 'bg-[#e8eeff] text-[#004ac6] font-semibold'
-                        : 'text-[#434655] hover:bg-[#f4f6ff] hover:text-[#131b2e]'
+                        ? 'bg-gradient-to-r from-[#0b5fff]/30 to-[#38bdf8]/10 text-white font-semibold border border-[#38bdf8]/40'
+                        : 'text-slate-300 hover:bg-[#0c1933] hover:text-white border border-transparent'
                     }`}
                   >
-                    <span className={isActive ? 'text-[#004ac6]' : 'text-[#737686]'}>{item.icon}</span>
+                    <span className={isActive ? 'text-[#38bdf8]' : 'text-slate-400'}>{item.icon}</span>
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -302,22 +319,16 @@ export const NavigationDrawer: React.FC = () => {
                   onClick={() => handleStaffNav(item.id)}
                   className={`w-full flex items-center gap-2.5 px-3 min-h-[42px] rounded-xl text-[13px] font-medium transition-colors text-left ${
                     isActive
-                      ? 'bg-[#e8eeff] text-[#004ac6] font-semibold'
-                      : 'text-[#434655] hover:bg-[#f4f6ff] hover:text-[#131b2e]'
+                      ? 'bg-gradient-to-r from-[#0b5fff]/30 to-[#38bdf8]/10 text-white font-semibold border border-[#38bdf8]/40'
+                      : 'text-slate-300 hover:bg-[#0c1933] hover:text-white border border-transparent'
                   }`}
                 >
-                  <span className={isActive ? 'text-[#004ac6]' : 'text-[#737686]'}>{item.icon}</span>
+                  <span className={isActive ? 'text-[#38bdf8]' : 'text-slate-400'}>{item.icon}</span>
                   <span className="truncate">{item.label}</span>
                   {item.badge && (
-                    <span className="ml-auto text-[10px] font-semibold text-[#007d55] bg-[#ecfdf5] px-1.5 py-0.5 rounded-md shrink-0">
+                    <span className="ml-auto text-[10px] font-semibold text-[#7dd3fc] shrink-0">
                       {item.badge}
                     </span>
-                  )}
-                  {item.id === 'sync' && (
-                    <span
-                      className="ml-auto w-2 h-2 rounded-full bg-[#007d55] shrink-0"
-                      title="Google Sheets Sync"
-                    />
                   )}
                 </button>
               );
@@ -326,22 +337,35 @@ export const NavigationDrawer: React.FC = () => {
         </nav>
 
         {/* Footer Account Summary & Sign Out */}
-        <div className="p-3 border-t border-[#eaedff] pb-safe bg-[#faf8ff] shrink-0">
-          <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-[#eaedff]">
-            <div className="w-9 h-9 rounded-full bg-[#e8eeff] text-[#004ac6] font-bold text-xs flex items-center justify-center shrink-0">
+        <div className="p-3 border-t border-[#142547] pb-safe bg-[#040914] shrink-0 space-y-2">
+          {authorizedPhoneDoc && (authorizedPhoneDoc.profiles?.length || 0) > 1 && (
+            <button
+              type="button"
+              onClick={() => {
+                setIsDrawerOpen(false);
+                reopenProfileSelector();
+              }}
+              className="w-full h-9 rounded-xl bg-[#0b1833] hover:bg-[#11244a] border border-[#1b3363] text-[#7dd3fc] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>{t(language, 'switchProfile')}</span>
+            </button>
+          )}
+          <div className="flex items-center gap-2.5 p-2 rounded-xl bg-[#0a162e] border border-[#172b54]">
+            <div className="w-9 h-9 rounded-full bg-[#0b5fff]/25 border border-[#38bdf8]/40 text-[#7dd3fc] font-bold text-xs flex items-center justify-center shrink-0">
               {(loggedInUser || userRole).slice(0, 2).toUpperCase()}
             </div>
             <div className="flex flex-col flex-1 min-w-0">
-              <span className="text-xs font-bold text-[#131b2e] truncate">{loggedInUser || userRole}</span>
-              <span className="text-[11px] text-[#737686] truncate">
-                {userRole}{strictViewOnly ? ' · Read-Only' : ''}
+              <span className="text-xs font-bold text-white truncate">{loggedInUser || userRole}</span>
+              <span className="text-[11px] text-slate-400 truncate">
+                {userRole}{strictViewOnly ? ` · ${t(language, 'readOnly')}` : ''}
               </span>
             </div>
             <button
               aria-label="Sign out"
               title="Sign out"
               onClick={logout}
-              className="w-9 h-9 flex items-center justify-center rounded-lg text-[#737686] hover:bg-red-50 hover:text-[#ba1a1a] transition-colors shrink-0"
+              className="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:bg-rose-950/60 hover:text-rose-300 transition-colors shrink-0 cursor-pointer"
               type="button"
             >
               <LogOut className="w-4 h-4" />

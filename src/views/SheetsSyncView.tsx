@@ -335,13 +335,13 @@ function syncSpreadsheetToEduTrack(eventType) {
     <div className="flex flex-col w-full px-2.5 sm:px-4 py-2 sm:py-3 space-y-3 sm:space-y-4 max-w-7xl mx-auto text-left pb-24">
       {/* Category Tagline & Title */}
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#004ac6]">
+        <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-[#0b5fff]">
           <span>Integrations & Analytics</span>
           <span className="w-1 h-1 rounded-full bg-[#c3c6d7]"></span>
           <span className="text-[#737686]">Cloud Data Pipeline</span>
         </div>
         <div className="flex items-center justify-between">
-          <h2 className="text-lg sm:text-2xl font-bold text-[#131b2e]">Sheets Sync & Reports</h2>
+          <h2 className="text-lg sm:text-2xl font-bold text-[#081226]">Sheets Sync & Reports</h2>
           <span className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full bg-[#6ffbbe] text-[#002113] font-bold text-[10px] sm:text-xs shadow-xs">
             <span className="w-2 h-2 rounded-full bg-[#007d55] animate-pulse"></span>
             v2.4 Active
@@ -350,7 +350,7 @@ function syncSpreadsheetToEduTrack(eventType) {
       </div>
 
       {/* MASTER ALL DATA TRANSFER IN GOOGLE SHEET HERO CARD */}
-      <section className="bg-gradient-to-r from-[#004ac6] via-[#1e3a8a] to-[#002113] text-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-md relative overflow-hidden space-y-4">
+      <section className="bg-gradient-to-r from-[#0b5fff] via-[#081b44] to-[#002113] text-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-md relative overflow-hidden space-y-4">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
@@ -420,7 +420,7 @@ function syncSpreadsheetToEduTrack(eventType) {
       </section>
 
       {/* Master Google Sheet Connected Card */}
-      <section className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs border border-[#eaedff] relative overflow-hidden space-y-2.5 sm:space-y-3">
+      <section className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs border border-[#dbe8fb] relative overflow-hidden space-y-2.5 sm:space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-[#bdffdb]/50 flex items-center justify-center text-[#007d55] shadow-xs shrink-0">
@@ -433,7 +433,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                   Master Google Sheet Connected
                 </span>
               </div>
-              <span className="text-xs sm:text-sm font-bold text-[#131b2e] block truncate">
+              <span className="text-xs sm:text-sm font-bold text-[#081226] block truncate">
                 Versions_AI_EduTrack_Master_Database_2024.xlsx
               </span>
             </div>
@@ -454,24 +454,24 @@ function syncSpreadsheetToEduTrack(eventType) {
               }}
               className="sr-only peer"
             />
-            <div className="w-11 h-6 bg-[#eaedff] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#2563eb]"></div>
+            <div className="w-11 h-6 bg-[#dbe8fb] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#2563eb]"></div>
           </label>
         </div>
 
         {/* Auto Sync Pulse Box */}
-        <div className="bg-[#f2f3ff] rounded-xl p-2.5 sm:p-3 flex items-center justify-between gap-2 border border-[#dae2fd]/50">
+        <div className="bg-[#edf4ff] rounded-xl p-2.5 sm:p-3 flex items-center justify-between gap-2 border border-[#c8dcf8]/50">
           <div className="flex items-center gap-2 min-w-0">
             <Clock className="w-4 h-4 text-[#737686] shrink-0" />
             <div className="flex flex-col min-w-0">
               <span className="text-[10px] uppercase font-bold text-[#737686] truncate">Auto-Sync Pulse</span>
-              <span className="font-mono text-[11px] sm:text-xs text-[#131b2e] font-bold truncate">{lastSyncTime}</span>
+              <span className="font-mono text-[11px] sm:text-xs text-[#081226] font-bold truncate">{lastSyncTime}</span>
             </div>
           </div>
 
           <button
             onClick={triggerManualSync}
             disabled={isSyncing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#dae2fd] text-[#004ac6] text-xs font-bold active:scale-95 transition-all shadow-xs hover:bg-[#eaedff] shrink-0"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#c8dcf8] text-[#0b5fff] text-xs font-bold active:scale-95 transition-all shadow-xs hover:bg-[#dbe8fb] shrink-0"
             type="button"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
@@ -485,19 +485,19 @@ function syncSpreadsheetToEduTrack(eventType) {
             <Lock className="w-3.5 h-3.5 text-[#007d55]" />
             <span>Bi-directional Webhook Active</span>
           </div>
-          <span className="text-xs text-[#004ac6] font-bold font-mono">SSL 256-bit</span>
+          <span className="text-xs text-[#0b5fff] font-bold font-mono">SSL 256-bit</span>
         </div>
       </section>
 
       {/* Sync Tabs Switcher */}
       <section className="flex flex-col space-y-2.5 sm:space-y-3">
-        <div className="flex rounded-xl sm:rounded-2xl bg-[#eaedff] p-1 shadow-inner">
+        <div className="flex rounded-xl sm:rounded-2xl bg-[#dbe8fb] p-1 shadow-inner">
           <button
             onClick={() => setActiveSyncTab('import')}
             className={`flex-1 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
               activeSyncTab === 'import'
-                ? 'text-[#004ac6] bg-white font-bold shadow-xs'
-                : 'text-[#434655] hover:text-[#131b2e]'
+                ? 'text-[#0b5fff] bg-white font-bold shadow-xs'
+                : 'text-[#434655] hover:text-[#081226]'
             }`}
             type="button"
           >
@@ -509,8 +509,8 @@ function syncSpreadsheetToEduTrack(eventType) {
             onClick={() => setActiveSyncTab('export')}
             className={`flex-1 py-1.5 sm:py-2 rounded-lg sm:rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
               activeSyncTab === 'export'
-                ? 'text-[#004ac6] bg-white font-bold shadow-xs'
-                : 'text-[#434655] hover:text-[#131b2e]'
+                ? 'text-[#0b5fff] bg-white font-bold shadow-xs'
+                : 'text-[#434655] hover:text-[#081226]'
             }`}
             type="button"
           >
@@ -521,11 +521,11 @@ function syncSpreadsheetToEduTrack(eventType) {
 
         {/* TAB 1: IMPORT */}
         {activeSyncTab === 'import' && (
-          <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs border border-[#eaedff] space-y-3 sm:space-y-3.5">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs border border-[#dbe8fb] space-y-3 sm:space-y-3.5">
             {/* Sheet URL input */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-bold text-[#131b2e] flex items-center gap-1.5">
-                <Link2 className="w-4 h-4 text-[#004ac6]" />
+              <label className="text-xs font-bold text-[#081226] flex items-center gap-1.5">
+                <Link2 className="w-4 h-4 text-[#0b5fff]" />
                 <span>Google Sheet Shareable URL</span>
               </label>
               <div className="flex items-center gap-2">
@@ -534,12 +534,12 @@ function syncSpreadsheetToEduTrack(eventType) {
                     type="text"
                     value={sheetUrl}
                     onChange={e => setSheetUrl(e.target.value)}
-                    className="w-full h-10 sm:h-11 pl-3 pr-8 rounded-xl bg-[#f2f3ff] text-[#131b2e] text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#004ac6]/30 truncate border border-[#dae2fd]"
+                    className="w-full h-10 sm:h-11 pl-3 pr-8 rounded-xl bg-[#edf4ff] text-[#081226] text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b5fff]/30 truncate border border-[#c8dcf8]"
                   />
                   {sheetUrl && (
                     <button
                       onClick={handleClearUrl}
-                      className="absolute right-2 top-2.5 sm:top-3 text-[#737686] hover:text-[#131b2e]"
+                      className="absolute right-2 top-2.5 sm:top-3 text-[#737686] hover:text-[#081226]"
                       type="button"
                     >
                       <XCircle className="w-4 h-4" />
@@ -548,10 +548,10 @@ function syncSpreadsheetToEduTrack(eventType) {
                 </div>
                 <button
                   onClick={handlePasteMockUrl}
-                  className="h-10 sm:h-11 px-3 bg-[#eaedff] rounded-xl text-[#131b2e] text-xs font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-all hover:bg-[#dae2fd]"
+                  className="h-10 sm:h-11 px-3 bg-[#dbe8fb] rounded-xl text-[#081226] text-xs font-bold flex items-center gap-1 shrink-0 active:scale-95 transition-all hover:bg-[#c8dcf8]"
                   type="button"
                 >
-                  <Clipboard className="w-3.5 h-3.5 text-[#004ac6]" />
+                  <Clipboard className="w-3.5 h-3.5 text-[#0b5fff]" />
                   <span>Paste</span>
                 </button>
               </div>
@@ -560,7 +560,7 @@ function syncSpreadsheetToEduTrack(eventType) {
             {/* Detected Sheet Details */}
             <div className="flex items-center justify-between pt-0.5 text-xs">
               <span className="text-[#737686] text-[11px] sm:text-xs truncate">
-                Detected: <strong className="text-[#131b2e]">Sheet1 (Students_Roster)</strong>
+                Detected: <strong className="text-[#081226]">Sheet1 (Students_Roster)</strong>
               </span>
               <span className="px-2 py-0.5 rounded-full bg-[#e1e0ff] text-[#4648d4] font-bold text-[10px] shrink-0">
                 4 Columns Valid
@@ -575,15 +575,15 @@ function syncSpreadsheetToEduTrack(eventType) {
 
               <div className="flex flex-col gap-1.5 sm:gap-2 text-xs">
                 {/* Col A */}
-                <div className="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-[#f2f3ff] border border-[#dae2fd]/50">
+                <div className="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-[#edf4ff] border border-[#c8dcf8]/50">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-[#dbe1ff] flex items-center justify-center font-mono font-bold text-[#004ac6] text-xs">
+                    <span className="w-6 h-6 rounded-lg bg-[#d6e6ff] flex items-center justify-center font-mono font-bold text-[#0b5fff] text-xs">
                       A
                     </span>
-                    <span className="font-semibold text-[#131b2e] text-xs">Roll_Number</span>
+                    <span className="font-semibold text-[#081226] text-xs">Roll_Number</span>
                   </div>
                   <ArrowRight className="w-3.5 h-3.5 text-[#737686]" />
-                  <select className="h-8 px-2 rounded-lg bg-white text-[#131b2e] text-xs font-semibold focus:outline-none shadow-xs border border-[#dae2fd]">
+                  <select className="h-8 px-2 rounded-lg bg-white text-[#081226] text-xs font-semibold focus:outline-none shadow-xs border border-[#c8dcf8]">
                     <option>Roll No</option>
                     <option>Admission ID</option>
                     <option>Do Not Map</option>
@@ -591,15 +591,15 @@ function syncSpreadsheetToEduTrack(eventType) {
                 </div>
 
                 {/* Col B */}
-                <div className="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-[#f2f3ff] border border-[#dae2fd]/50">
+                <div className="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-[#edf4ff] border border-[#c8dcf8]/50">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-[#dbe1ff] flex items-center justify-center font-mono font-bold text-[#004ac6] text-xs">
+                    <span className="w-6 h-6 rounded-lg bg-[#d6e6ff] flex items-center justify-center font-mono font-bold text-[#0b5fff] text-xs">
                       B
                     </span>
-                    <span className="font-semibold text-[#131b2e] text-xs">Full_Name</span>
+                    <span className="font-semibold text-[#081226] text-xs">Full_Name</span>
                   </div>
                   <ArrowRight className="w-3.5 h-3.5 text-[#737686]" />
-                  <select className="h-8 px-2 rounded-lg bg-white text-[#131b2e] text-xs font-semibold focus:outline-none shadow-xs border border-[#dae2fd]">
+                  <select className="h-8 px-2 rounded-lg bg-white text-[#081226] text-xs font-semibold focus:outline-none shadow-xs border border-[#c8dcf8]">
                     <option>Student Name</option>
                     <option>First Name</option>
                     <option>Parent Name</option>
@@ -607,15 +607,15 @@ function syncSpreadsheetToEduTrack(eventType) {
                 </div>
 
                 {/* Col C */}
-                <div className="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-[#f2f3ff] border border-[#dae2fd]/50">
+                <div className="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-[#edf4ff] border border-[#c8dcf8]/50">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-[#dbe1ff] flex items-center justify-center font-mono font-bold text-[#004ac6] text-xs">
+                    <span className="w-6 h-6 rounded-lg bg-[#d6e6ff] flex items-center justify-center font-mono font-bold text-[#0b5fff] text-xs">
                       C
                     </span>
-                    <span className="font-semibold text-[#131b2e] text-xs">WhatsApp_No</span>
+                    <span className="font-semibold text-[#081226] text-xs">WhatsApp_No</span>
                   </div>
                   <ArrowRight className="w-3.5 h-3.5 text-[#737686]" />
-                  <select className="h-8 px-2 rounded-lg bg-white text-[#131b2e] text-xs font-semibold focus:outline-none shadow-xs border border-[#dae2fd]">
+                  <select className="h-8 px-2 rounded-lg bg-white text-[#081226] text-xs font-semibold focus:outline-none shadow-xs border border-[#c8dcf8]">
                     <option>Parent WhatsApp</option>
                     <option>Emergency Contact</option>
                     <option>Alternate Mobile</option>
@@ -623,15 +623,15 @@ function syncSpreadsheetToEduTrack(eventType) {
                 </div>
 
                 {/* Col D */}
-                <div className="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-[#f2f3ff] border border-[#dae2fd]/50">
+                <div className="flex items-center justify-between p-2 sm:p-2.5 rounded-xl bg-[#edf4ff] border border-[#c8dcf8]/50">
                   <div className="flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-[#dbe1ff] flex items-center justify-center font-mono font-bold text-[#004ac6] text-xs">
+                    <span className="w-6 h-6 rounded-lg bg-[#d6e6ff] flex items-center justify-center font-mono font-bold text-[#0b5fff] text-xs">
                       D
                     </span>
-                    <span className="font-semibold text-[#131b2e] text-xs">Class_Sec</span>
+                    <span className="font-semibold text-[#081226] text-xs">Class_Sec</span>
                   </div>
                   <ArrowRight className="w-3.5 h-3.5 text-[#737686]" />
-                  <select className="h-8 px-2 rounded-lg bg-white text-[#131b2e] text-xs font-semibold focus:outline-none shadow-xs border border-[#dae2fd]">
+                  <select className="h-8 px-2 rounded-lg bg-white text-[#081226] text-xs font-semibold focus:outline-none shadow-xs border border-[#c8dcf8]">
                     <option>Class & Section</option>
                     <option>Grade Level</option>
                     <option>Section Only</option>
@@ -642,17 +642,17 @@ function syncSpreadsheetToEduTrack(eventType) {
 
             {/* Animated Progress Box */}
             {isImporting && (
-              <div className="flex flex-col gap-1.5 p-3 rounded-xl bg-[#dbe1ff]/50 mt-1 border border-[#004ac6]/20">
+              <div className="flex flex-col gap-1.5 p-3 rounded-xl bg-[#d6e6ff]/50 mt-1 border border-[#0b5fff]/20">
                 <div className="flex items-center justify-between text-xs">
                   <span className="text-[#00174b] font-bold flex items-center gap-1.5">
-                    <Loader2 className="w-4 h-4 text-[#004ac6] animate-spin" />
+                    <Loader2 className="w-4 h-4 text-[#0b5fff] animate-spin" />
                     Validating schema & formatting...
                   </span>
-                  <span className="font-mono text-[#004ac6] font-bold">{importProgress}%</span>
+                  <span className="font-mono text-[#0b5fff] font-bold">{importProgress}%</span>
                 </div>
                 <div className="w-full bg-white rounded-full h-2 overflow-hidden">
                   <div
-                    className="bg-[#004ac6] h-full transition-all duration-300 rounded-full"
+                    className="bg-[#0b5fff] h-full transition-all duration-300 rounded-full"
                     style={{ width: `${importProgress}%` }}
                   />
                 </div>
@@ -663,7 +663,7 @@ function syncSpreadsheetToEduTrack(eventType) {
             <button
               onClick={importRecords}
               disabled={isImporting}
-              className="w-full h-11 bg-[#004ac6] hover:bg-[#2563eb] text-white font-bold text-xs rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 shadow-xs active:scale-95 transition-all"
+              className="w-full h-11 bg-[#0b5fff] hover:bg-[#2563eb] text-white font-bold text-xs rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 shadow-xs active:scale-95 transition-all"
               type="button"
             >
               <CloudDownload className="w-4 h-4" />
@@ -674,71 +674,71 @@ function syncSpreadsheetToEduTrack(eventType) {
 
         {/* TAB 2: EXPORT */}
         {activeSyncTab === 'export' && (
-          <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs border border-[#eaedff] space-y-3 sm:space-y-4">
+          <div className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs border border-[#dbe8fb] space-y-3 sm:space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-xs sm:text-sm text-[#131b2e]">Destination Drive Sync</h3>
+                <h3 className="font-bold text-xs sm:text-sm text-[#081226]">Destination Drive Sync</h3>
                 <span className="text-[11px] sm:text-xs text-[#737686]">4 Worksheets configured for multi-tab write</span>
               </div>
-              <FolderUp className="w-6 h-6 text-[#004ac6]" />
+              <FolderUp className="w-6 h-6 text-[#0b5fff]" />
             </div>
 
             <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
               {/* Sheet 1 */}
-              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]/50 flex flex-col justify-between">
+              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#edf4ff] border border-[#c8dcf8]/50 flex flex-col justify-between">
                 <div className="flex items-start justify-between">
-                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#dbe1ff] flex items-center justify-center text-[#004ac6] font-bold text-xs">
+                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#d6e6ff] flex items-center justify-center text-[#0b5fff] font-bold text-xs">
                     #1
                   </span>
                   <span className="w-2 h-2 rounded-full bg-[#007d55]"></span>
                 </div>
                 <div className="mt-2">
-                  <span className="font-bold text-xs text-[#131b2e] block truncate">Students</span>
+                  <span className="font-bold text-xs text-[#081226] block truncate">Students</span>
                   <span className="text-[10px] sm:text-[11px] text-[#737686] block">40 rows active</span>
                   <span className="text-[9px] sm:text-[10px] text-[#007d55] font-semibold">Updated 9m ago</span>
                 </div>
               </div>
 
               {/* Sheet 2 */}
-              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]/50 flex flex-col justify-between">
+              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#edf4ff] border border-[#c8dcf8]/50 flex flex-col justify-between">
                 <div className="flex items-start justify-between">
-                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#dbe1ff] flex items-center justify-center text-[#004ac6] font-bold text-xs">
+                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#d6e6ff] flex items-center justify-center text-[#0b5fff] font-bold text-xs">
                     #2
                   </span>
                   <span className="w-2 h-2 rounded-full bg-[#007d55]"></span>
                 </div>
                 <div className="mt-2">
-                  <span className="font-bold text-xs text-[#131b2e] block truncate">Attendance_Oct</span>
+                  <span className="font-bold text-xs text-[#081226] block truncate">Attendance_Oct</span>
                   <span className="text-[10px] sm:text-[11px] text-[#737686] block">P / A / L / HD Logs</span>
                   <span className="text-[9px] sm:text-[10px] text-[#007d55] font-semibold">Daily register synced</span>
                 </div>
               </div>
 
               {/* Sheet 3 */}
-              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]/50 flex flex-col justify-between">
+              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#edf4ff] border border-[#c8dcf8]/50 flex flex-col justify-between">
                 <div className="flex items-start justify-between">
-                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#dbe1ff] flex items-center justify-center text-[#004ac6] font-bold text-xs">
+                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#d6e6ff] flex items-center justify-center text-[#0b5fff] font-bold text-xs">
                     #3
                   </span>
                   <span className="w-2 h-2 rounded-full bg-[#007d55]"></span>
                 </div>
                 <div className="mt-2">
-                  <span className="font-bold text-xs text-[#131b2e] block truncate">Marks_UT2</span>
+                  <span className="font-bold text-xs text-[#081226] block truncate">Marks_UT2</span>
                   <span className="text-[10px] sm:text-[11px] text-[#737686] block">Scores & GPA</span>
                   <span className="text-[9px] sm:text-[10px] text-[#007d55] font-semibold">Term 2 Exam ready</span>
                 </div>
               </div>
 
               {/* Sheet 4 */}
-              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]/50 flex flex-col justify-between">
+              <div className="p-2.5 sm:p-3 rounded-xl sm:rounded-2xl bg-[#edf4ff] border border-[#c8dcf8]/50 flex flex-col justify-between">
                 <div className="flex items-start justify-between">
-                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#dbe1ff] flex items-center justify-center text-[#004ac6] font-bold text-xs">
+                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-[#d6e6ff] flex items-center justify-center text-[#0b5fff] font-bold text-xs">
                     #4
                   </span>
                   <span className="w-2 h-2 rounded-full bg-[#007d55]"></span>
                 </div>
                 <div className="mt-2">
-                  <span className="font-bold text-xs text-[#131b2e] block truncate">Syllabus_Status</span>
+                  <span className="font-bold text-xs text-[#081226] block truncate">Syllabus_Status</span>
                   <span className="text-[10px] sm:text-[11px] text-[#737686] block">Chapter Milestones</span>
                   <span className="text-[9px] sm:text-[10px] text-[#007d55] font-semibold">68.5% verified</span>
                 </div>
@@ -748,7 +748,7 @@ function syncSpreadsheetToEduTrack(eventType) {
             <button
               onClick={exportAllTabs}
               disabled={isExporting}
-              className="w-full h-11 bg-[#004ac6] hover:bg-[#2563eb] text-white font-bold text-xs rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 shadow-xs active:scale-95 transition-all"
+              className="w-full h-11 bg-[#0b5fff] hover:bg-[#2563eb] text-white font-bold text-xs rounded-xl sm:rounded-2xl flex items-center justify-center gap-2 shadow-xs active:scale-95 transition-all"
               type="button"
             >
               <CloudUpload className={`w-4 h-4 ${isExporting ? 'animate-spin' : ''}`} />
@@ -759,12 +759,12 @@ function syncSpreadsheetToEduTrack(eventType) {
       </section>
 
       {/* DIRECT ONE-CLICK EXPORTS (GOOGLE SHEETS, EXCEL & PDF) */}
-      <section className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xs border border-[#eaedff] space-y-3 sm:space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#eaedff] pb-3">
+      <section className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-xs border border-[#dbe8fb] space-y-3 sm:space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#dbe8fb] pb-3">
           <div>
             <div className="flex items-center gap-2">
-              <Download className="w-5 h-5 text-[#004ac6]" />
-              <h3 className="text-sm sm:text-base font-bold text-[#131b2e]">
+              <Download className="w-5 h-5 text-[#0b5fff]" />
+              <h3 className="text-sm sm:text-base font-bold text-[#081226]">
                 Direct One-Click Multi-Format Exports
               </h3>
             </div>
@@ -779,10 +779,10 @@ function syncSpreadsheetToEduTrack(eventType) {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
           {/* Export Card 1: Class & Subject List (KG to PhD) */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#faf8ff] border border-[#dae2fd] flex flex-col justify-between space-y-3 shadow-xs">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#f4f8ff] border border-[#c8dcf8] flex flex-col justify-between space-y-3 shadow-xs">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#dbe1ff] text-[#004ac6] flex items-center gap-1">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#d6e6ff] text-[#0b5fff] flex items-center gap-1">
                   <Layers className="w-3 h-3" />
                   Curriculum Hierarchy
                 </span>
@@ -790,13 +790,13 @@ function syncSpreadsheetToEduTrack(eventType) {
                   {classes.length} Classes • {subjects.length} Subjects
                 </span>
               </div>
-              <h4 className="text-sm font-bold text-[#131b2e]">Class & Subject List (KG to PhD)</h4>
+              <h4 className="text-sm font-bold text-[#081226]">Class & Subject List (KG to PhD)</h4>
               <p className="text-[11px] text-[#737686] leading-relaxed">
                 Full academic tier matrix spanning Pre-Primary / Kindergarten, Primary, Middle, Secondary, Senior Sec, UG, PG & PhD specializations.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#dae2fd]/60">
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#c8dcf8]/60">
               <button
                 onClick={() => {
                   const file = generateExcelDocument({
@@ -831,7 +831,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                   });
                   showToast(`Downloaded CSV: ${file}`);
                 }}
-                className="h-8.5 px-2 bg-white hover:bg-[#004ac6] hover:text-white text-[#004ac6] border border-[#004ac6]/30 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
+                className="h-8.5 px-2 bg-white hover:bg-[#0b5fff] hover:text-white text-[#0b5fff] border border-[#0b5fff]/30 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
                 type="button"
                 title="Export to Google Sheets CSV"
               >
@@ -863,7 +863,7 @@ function syncSpreadsheetToEduTrack(eventType) {
           </div>
 
           {/* Export Card 2: Student Attendance Register */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#faf8ff] border border-[#dae2fd] flex flex-col justify-between space-y-3 shadow-xs">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#f4f8ff] border border-[#c8dcf8] flex flex-col justify-between space-y-3 shadow-xs">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#bdffdb] text-[#002113] flex items-center gap-1">
@@ -874,13 +874,13 @@ function syncSpreadsheetToEduTrack(eventType) {
                   {students.length} Student Roster
                 </span>
               </div>
-              <h4 className="text-sm font-bold text-[#131b2e]">Student Attendance Register</h4>
+              <h4 className="text-sm font-bold text-[#081226]">Student Attendance Register</h4>
               <p className="text-[11px] text-[#737686] leading-relaxed">
                 Daily attendance logs, present/absent counts, working days ratios, parent WhatsApp phone numbers & defaulter flags.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#dae2fd]/60">
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#c8dcf8]/60">
               <button
                 onClick={() => {
                   const file = generateExcelDocument({
@@ -911,7 +911,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                   });
                   showToast(`Downloaded Attendance CSV: ${file}`);
                 }}
-                className="h-8.5 px-2 bg-white hover:bg-[#004ac6] hover:text-white text-[#004ac6] border border-[#004ac6]/30 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
+                className="h-8.5 px-2 bg-white hover:bg-[#0b5fff] hover:text-white text-[#0b5fff] border border-[#0b5fff]/30 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
                 type="button"
               >
                 <CloudDownload className="w-3.5 h-3.5" />
@@ -939,7 +939,7 @@ function syncSpreadsheetToEduTrack(eventType) {
           </div>
 
           {/* Export Card 3: Fees Ledger & Defaulter List */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#faf8ff] border border-[#dae2fd] flex flex-col justify-between space-y-3 shadow-xs">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#f4f8ff] border border-[#c8dcf8] flex flex-col justify-between space-y-3 shadow-xs">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ffdad6] text-[#93000a] flex items-center gap-1">
@@ -950,13 +950,13 @@ function syncSpreadsheetToEduTrack(eventType) {
                   {students.filter(s => s.attendancePct < 75).length} Defaulters
                 </span>
               </div>
-              <h4 className="text-sm font-bold text-[#131b2e]">Fees Ledger & Defaulter List</h4>
+              <h4 className="text-sm font-bold text-[#081226]">Fees Ledger & Defaulter List</h4>
               <p className="text-[11px] text-[#737686] leading-relaxed">
                 Class-wise annual fee structures, total billed vs collected installments, overdue balances & payment breakdown.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#dae2fd]/60">
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#c8dcf8]/60">
               <button
                 onClick={() => {
                   const file = generateExcelDocument({
@@ -988,7 +988,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                   });
                   showToast(`Downloaded Fees CSV: ${file}`);
                 }}
-                className="h-8.5 px-2 bg-white hover:bg-[#004ac6] hover:text-white text-[#004ac6] border border-[#004ac6]/30 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
+                className="h-8.5 px-2 bg-white hover:bg-[#0b5fff] hover:text-white text-[#0b5fff] border border-[#0b5fff]/30 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
                 type="button"
               >
                 <CloudDownload className="w-3.5 h-3.5" />
@@ -1016,24 +1016,24 @@ function syncSpreadsheetToEduTrack(eventType) {
           </div>
 
           {/* Export Card 4: Faculty Attendance & Leave Roster */}
-          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#faf8ff] border border-[#dae2fd] flex flex-col justify-between space-y-3 shadow-xs">
+          <div className="p-3.5 sm:p-4 rounded-2xl bg-[#f4f8ff] border border-[#c8dcf8] flex flex-col justify-between space-y-3 shadow-xs">
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#e1e0ff] text-[#4648d4] flex items-center gap-1">
-                  <UserCheck className="w-3 h-3 text-[#004ac6]" />
+                  <UserCheck className="w-3 h-3 text-[#0b5fff]" />
                   Faculty HR
                 </span>
                 <span className="text-[10px] font-mono text-[#737686]">
                   {teachers.length} Faculty Members
                 </span>
               </div>
-              <h4 className="text-sm font-bold text-[#131b2e]">Faculty Attendance & Leave Roster</h4>
+              <h4 className="text-sm font-bold text-[#081226]">Faculty Attendance & Leave Roster</h4>
               <p className="text-[11px] text-[#737686] leading-relaxed">
                 Biometric check-in/out timestamps, CL/SL/EL leave balances, approved leave logs with Principal authorization notes.
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#dae2fd]/60">
+            <div className="grid grid-cols-3 gap-2 pt-2 border-t border-[#c8dcf8]/60">
               <button
                 onClick={() => {
                   const file = generateExcelDocument({
@@ -1065,7 +1065,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                   });
                   showToast(`Downloaded Faculty CSV: ${file}`);
                 }}
-                className="h-8.5 px-2 bg-white hover:bg-[#004ac6] hover:text-white text-[#004ac6] border border-[#004ac6]/30 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
+                className="h-8.5 px-2 bg-white hover:bg-[#0b5fff] hover:text-white text-[#0b5fff] border border-[#0b5fff]/30 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 shadow-xs active:scale-95 transition-all"
                 type="button"
               >
                 <CloudDownload className="w-3.5 h-3.5" />
@@ -1095,11 +1095,11 @@ function syncSpreadsheetToEduTrack(eventType) {
       </section>
 
       {/* Unified Reports Hub */}
-      <section className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs border border-[#eaedff] space-y-3 sm:space-y-4">
+      <section className="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 shadow-xs border border-[#dbe8fb] space-y-3 sm:space-y-4">
         <div className="flex flex-col gap-1">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm sm:text-base font-bold text-[#131b2e]">Unified Reports Hub</h3>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#eaedff] text-[#004ac6] text-[10px] sm:text-xs font-bold">
+            <h3 className="text-sm sm:text-base font-bold text-[#081226]">Unified Reports Hub</h3>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#dbe8fb] text-[#0b5fff] text-[10px] sm:text-xs font-bold">
               360° View
             </span>
           </div>
@@ -1118,7 +1118,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                 setSelectedReportClass(e.target.value);
                 showToast(`Loaded metrics for ${e.target.value}`);
               }}
-              className="h-10 px-2.5 rounded-xl bg-[#f2f3ff] text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+              className="h-10 px-2.5 rounded-xl bg-[#edf4ff] text-xs font-bold text-[#081226] border border-[#c8dcf8]"
             >
               <option>Class 10-A (General)</option>
               <option>Class 10-B (Advanced)</option>
@@ -1134,7 +1134,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                 setSelectedReportType(e.target.value);
                 showToast(`Switched report view to ${e.target.value}`);
               }}
-              className="h-10 px-2.5 rounded-xl bg-[#f2f3ff] text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+              className="h-10 px-2.5 rounded-xl bg-[#edf4ff] text-xs font-bold text-[#081226] border border-[#c8dcf8]"
             >
               <option>Combined 360° Matrix</option>
               <option>Attendance Defaulter Brief</option>
@@ -1144,14 +1144,14 @@ function syncSpreadsheetToEduTrack(eventType) {
         </div>
 
         {/* Telemetry Snapshot */}
-        <div className="bg-[#f2f3ff] rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5 sm:space-y-3 border border-[#dae2fd]/50">
+        <div className="bg-[#edf4ff] rounded-xl sm:rounded-2xl p-3 sm:p-4 space-y-2.5 sm:space-y-3 border border-[#c8dcf8]/50">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-[#131b2e]">Class Telemetry Snapshot</span>
+            <span className="text-xs font-bold text-[#081226]">Class Telemetry Snapshot</span>
             <span className="text-xs text-[#737686] font-mono font-bold">N=40 Enrolled</span>
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-            <div className="p-2.5 sm:p-3 rounded-xl bg-white shadow-xs flex flex-col justify-between border border-[#eaedff]">
+            <div className="p-2.5 sm:p-3 rounded-xl bg-white shadow-xs flex flex-col justify-between border border-[#dbe8fb]">
               <span className="text-[11px] sm:text-xs text-[#737686]">Class Attendance</span>
               <div className="flex items-baseline gap-1 mt-1">
                 <span className="text-lg sm:text-xl font-bold text-[#007d55]">94.2%</span>
@@ -1160,10 +1160,10 @@ function syncSpreadsheetToEduTrack(eventType) {
               <span className="text-[9px] sm:text-[10px] text-[#737686] mt-0.5">Target: &gt;85.0%</span>
             </div>
 
-            <div className="p-2.5 sm:p-3 rounded-xl bg-white shadow-xs flex flex-col justify-between border border-[#eaedff]">
+            <div className="p-2.5 sm:p-3 rounded-xl bg-white shadow-xs flex flex-col justify-between border border-[#dbe8fb]">
               <span className="text-[11px] sm:text-xs text-[#737686]">UT-2 Pass Rate</span>
               <div className="flex items-baseline gap-1 mt-1">
-                <span className="text-lg sm:text-xl font-bold text-[#004ac6]">100%</span>
+                <span className="text-lg sm:text-xl font-bold text-[#0b5fff]">100%</span>
                 <span className="text-[10px] sm:text-xs text-[#737686] font-medium">Avg: 83.2%</span>
               </div>
               <span className="text-[9px] sm:text-[10px] text-[#737686] mt-0.5">Top: Science (91%)</span>
@@ -1171,13 +1171,13 @@ function syncSpreadsheetToEduTrack(eventType) {
           </div>
 
           {/* Syllabus Pacing Status */}
-          <div className="p-2.5 sm:p-3 rounded-xl bg-white shadow-xs flex flex-col gap-1.5 sm:gap-2 border border-[#eaedff]">
+          <div className="p-2.5 sm:p-3 rounded-xl bg-white shadow-xs flex flex-col gap-1.5 sm:gap-2 border border-[#dbe8fb]">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-[#131b2e]">Syllabus Pacing Status</span>
-              <span className="font-mono font-bold text-[#131b2e]">68.5% Complete</span>
+              <span className="font-semibold text-[#081226]">Syllabus Pacing Status</span>
+              <span className="font-mono font-bold text-[#081226]">68.5% Complete</span>
             </div>
-            <div className="w-full bg-[#eaedff] h-2 rounded-full overflow-hidden">
-              <div className="bg-[#004ac6] h-full rounded-full" style={{ width: '68.5%' }} />
+            <div className="w-full bg-[#dbe8fb] h-2 rounded-full overflow-hidden">
+              <div className="bg-[#0b5fff] h-full rounded-full" style={{ width: '68.5%' }} />
             </div>
             <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-[#737686]">
               <span>Term 2 Milestone: 70%</span>
@@ -1235,7 +1235,7 @@ function syncSpreadsheetToEduTrack(eventType) {
           <div className="grid grid-cols-3 gap-2">
             <button
               onClick={() => handleChannelExport('PDF')}
-              className="h-11 sm:h-12 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] rounded-xl flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all border border-[#dae2fd]"
+              className="h-11 sm:h-12 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] rounded-xl flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all border border-[#c8dcf8]"
               type="button"
             >
               <FileText className="w-4 h-4 text-[#ba1a1a]" />
@@ -1244,7 +1244,7 @@ function syncSpreadsheetToEduTrack(eventType) {
 
             <button
               onClick={() => handleChannelExport('Sheets')}
-              className="h-12 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] rounded-xl flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all border border-[#dae2fd]"
+              className="h-12 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] rounded-xl flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all border border-[#c8dcf8]"
               type="button"
             >
               <FileSpreadsheet className="w-4 h-4 text-[#007d55]" />
@@ -1253,7 +1253,7 @@ function syncSpreadsheetToEduTrack(eventType) {
 
             <button
               onClick={() => handleChannelExport('WhatsApp')}
-              className="h-12 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] rounded-xl flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all border border-[#dae2fd]"
+              className="h-12 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] rounded-xl flex flex-col items-center justify-center gap-0.5 active:scale-95 transition-all border border-[#c8dcf8]"
               type="button"
             >
               <MessageSquare className="w-4 h-4 text-[#007d55]" />
@@ -1264,16 +1264,16 @@ function syncSpreadsheetToEduTrack(eventType) {
       </section>
 
       {/* API Webhook Pipeline & Real-Time Sync Console */}
-      <section className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm border border-[#eaedff] space-y-4 text-left">
+      <section className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-sm border border-[#dbe8fb] space-y-4 text-left">
         {/* Header Strip */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#eaedff]">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-3 border-b border-[#dbe8fb]">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-[#dbe1ff] flex items-center justify-center text-[#004ac6] shrink-0 shadow-xs">
+            <div className="w-11 h-11 rounded-2xl bg-[#d6e6ff] flex items-center justify-center text-[#0b5fff] shrink-0 shadow-xs">
               <Terminal className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="font-bold text-base sm:text-lg text-[#131b2e]">API Webhook Pipeline</h3>
+                <h3 className="font-bold text-base sm:text-lg text-[#081226]">API Webhook Pipeline</h3>
                 <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold font-mono">
                   POST /v1/sync
                 </span>
@@ -1292,7 +1292,7 @@ function syncSpreadsheetToEduTrack(eventType) {
           <button
             type="button"
             onClick={handleCopyEndpoint}
-            className="w-full sm:w-auto h-9 px-3.5 rounded-xl bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] text-xs font-bold font-mono flex items-center justify-center gap-2 active:scale-95 transition-all shrink-0"
+            className="w-full sm:w-auto h-9 px-3.5 rounded-xl bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] text-xs font-bold font-mono flex items-center justify-center gap-2 active:scale-95 transition-all shrink-0"
           >
             {copiedEndpoint ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copiedEndpoint ? 'Copied URL!' : 'Copy POST /v1/sync URL'}</span>
@@ -1300,12 +1300,12 @@ function syncSpreadsheetToEduTrack(eventType) {
         </div>
 
         {/* Webhook Navigation Tabs */}
-        <div className="flex items-center gap-1.5 bg-[#f2f3ff] p-1 rounded-xl border border-[#dae2fd]">
+        <div className="flex items-center gap-1.5 bg-[#edf4ff] p-1 rounded-xl border border-[#c8dcf8]">
           <button
             type="button"
             onClick={() => setWebhookTab('live_test')}
             className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-              webhookTab === 'live_test' ? 'bg-white text-[#004ac6] shadow-xs' : 'text-[#737686] hover:text-[#131b2e]'
+              webhookTab === 'live_test' ? 'bg-white text-[#0b5fff] shadow-xs' : 'text-[#737686] hover:text-[#081226]'
             }`}
           >
             <Zap className="w-3.5 h-3.5 text-amber-500" />
@@ -1316,7 +1316,7 @@ function syncSpreadsheetToEduTrack(eventType) {
             type="button"
             onClick={() => setWebhookTab('apps_script')}
             className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-              webhookTab === 'apps_script' ? 'bg-white text-[#004ac6] shadow-xs' : 'text-[#737686] hover:text-[#131b2e]'
+              webhookTab === 'apps_script' ? 'bg-white text-[#0b5fff] shadow-xs' : 'text-[#737686] hover:text-[#081226]'
             }`}
           >
             <Code2 className="w-3.5 h-3.5 text-blue-600" />
@@ -1327,7 +1327,7 @@ function syncSpreadsheetToEduTrack(eventType) {
             type="button"
             onClick={() => setWebhookTab('logs')}
             className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-              webhookTab === 'logs' ? 'bg-white text-[#004ac6] shadow-xs' : 'text-[#737686] hover:text-[#131b2e]'
+              webhookTab === 'logs' ? 'bg-white text-[#0b5fff] shadow-xs' : 'text-[#737686] hover:text-[#081226]'
             }`}
           >
             <Terminal className="w-3.5 h-3.5 text-purple-600" />
@@ -1340,9 +1340,9 @@ function syncSpreadsheetToEduTrack(eventType) {
           <div className="space-y-4">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {/* Left Column: Preset & Weights Configuration */}
-              <div className="space-y-3.5 bg-[#faf8ff] p-4 rounded-2xl border border-[#eaedff]">
-                <h4 className="font-bold text-xs text-[#131b2e] flex items-center gap-1.5 uppercase tracking-wider">
-                  <Sliders className="w-3.5 h-3.5 text-[#004ac6]" />
+              <div className="space-y-3.5 bg-[#f4f8ff] p-4 rounded-2xl border border-[#dbe8fb]">
+                <h4 className="font-bold text-xs text-[#081226] flex items-center gap-1.5 uppercase tracking-wider">
+                  <Sliders className="w-3.5 h-3.5 text-[#0b5fff]" />
                   <span>Webhook Ingestion Config</span>
                 </h4>
 
@@ -1352,7 +1352,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                   <select
                     value={webhookPayloadPreset}
                     onChange={e => setWebhookPayloadPreset(e.target.value as any)}
-                    className="w-full h-9 px-2.5 bg-white rounded-xl text-xs font-bold text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-9 px-2.5 bg-white rounded-xl text-xs font-bold text-[#081226] border border-[#c8dcf8]"
                   >
                     <option value="marks_weighted">📊 Marks Table (Computes Weighted Avg)</option>
                     <option value="attendance">📅 Daily Attendance Roster Scan</option>
@@ -1362,17 +1362,17 @@ function syncSpreadsheetToEduTrack(eventType) {
 
                 {/* Weighted Average Sliders Configuration */}
                 {webhookPayloadPreset === 'marks_weighted' && (
-                  <div className="space-y-2 pt-2 border-t border-[#dae2fd]">
+                  <div className="space-y-2 pt-2 border-t border-[#c8dcf8]">
                     <div className="flex items-center justify-between">
                       <span className="text-[10px] font-bold uppercase text-[#737686]">Weight Coefficients</span>
-                      <span className="text-[10px] font-bold text-[#004ac6]">Total 100%</span>
+                      <span className="text-[10px] font-bold text-[#0b5fff]">Total 100%</span>
                     </div>
 
                     <div className="space-y-2 text-xs">
                       <div>
                         <div className="flex justify-between text-[10px] text-[#434655]">
                           <span>Unit Test 1 (UT-1)</span>
-                          <span className="font-mono font-bold text-[#004ac6]">{weightsConfig.ut1}%</span>
+                          <span className="font-mono font-bold text-[#0b5fff]">{weightsConfig.ut1}%</span>
                         </div>
                         <input
                           type="range"
@@ -1380,14 +1380,14 @@ function syncSpreadsheetToEduTrack(eventType) {
                           max="50"
                           value={weightsConfig.ut1}
                           onChange={e => setWeightsConfig({ ...weightsConfig, ut1: Number(e.target.value) })}
-                          className="w-full accent-[#004ac6]"
+                          className="w-full accent-[#0b5fff]"
                         />
                       </div>
 
                       <div>
                         <div className="flex justify-between text-[10px] text-[#434655]">
                           <span>Unit Test 2 (UT-2)</span>
-                          <span className="font-mono font-bold text-[#004ac6]">{weightsConfig.ut2}%</span>
+                          <span className="font-mono font-bold text-[#0b5fff]">{weightsConfig.ut2}%</span>
                         </div>
                         <input
                           type="range"
@@ -1395,14 +1395,14 @@ function syncSpreadsheetToEduTrack(eventType) {
                           max="50"
                           value={weightsConfig.ut2}
                           onChange={e => setWeightsConfig({ ...weightsConfig, ut2: Number(e.target.value) })}
-                          className="w-full accent-[#004ac6]"
+                          className="w-full accent-[#0b5fff]"
                         />
                       </div>
 
                       <div>
                         <div className="flex justify-between text-[10px] text-[#434655]">
                           <span>Mid-Term Exam</span>
-                          <span className="font-mono font-bold text-[#004ac6]">{weightsConfig.midTerm}%</span>
+                          <span className="font-mono font-bold text-[#0b5fff]">{weightsConfig.midTerm}%</span>
                         </div>
                         <input
                           type="range"
@@ -1410,14 +1410,14 @@ function syncSpreadsheetToEduTrack(eventType) {
                           max="60"
                           value={weightsConfig.midTerm}
                           onChange={e => setWeightsConfig({ ...weightsConfig, midTerm: Number(e.target.value) })}
-                          className="w-full accent-[#004ac6]"
+                          className="w-full accent-[#0b5fff]"
                         />
                       </div>
 
                       <div>
                         <div className="flex justify-between text-[10px] text-[#434655]">
                           <span>Annual Final Exam</span>
-                          <span className="font-mono font-bold text-[#004ac6]">{weightsConfig.final}%</span>
+                          <span className="font-mono font-bold text-[#0b5fff]">{weightsConfig.final}%</span>
                         </div>
                         <input
                           type="range"
@@ -1425,7 +1425,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                           max="60"
                           value={weightsConfig.final}
                           onChange={e => setWeightsConfig({ ...weightsConfig, final: Number(e.target.value) })}
-                          className="w-full accent-[#004ac6]"
+                          className="w-full accent-[#0b5fff]"
                         />
                       </div>
                     </div>
@@ -1437,7 +1437,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                   type="button"
                   disabled={isTriggeringWebhook}
                   onClick={handleTriggerLiveWebhook}
-                  className="w-full h-10 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] hover:opacity-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all disabled:opacity-50"
+                  className="w-full h-10 bg-gradient-to-r from-[#0b5fff] to-[#081b44] hover:opacity-95 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 shadow-md active:scale-95 transition-all disabled:opacity-50"
                 >
                   <Send className={`w-4 h-4 ${isTriggeringWebhook ? 'animate-bounce' : ''}`} />
                   <span>{isTriggeringWebhook ? 'Dispatching...' : 'Send Live HTTP (POST /v1/sync)'}</span>
@@ -1468,40 +1468,40 @@ function syncSpreadsheetToEduTrack(eventType) {
 
                     {/* Computed Weighted Averages Table */}
                     {liveWebhookResult.data?.results && (
-                      <div className="bg-[#f8f9ff] p-3.5 rounded-2xl border border-[#dae2fd] space-y-2">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#004ac6] block">
+                      <div className="bg-[#f8f9ff] p-3.5 rounded-2xl border border-[#c8dcf8] space-y-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#0b5fff] block">
                           Real-Time Computed Weighted Averages:
                         </span>
 
                         <div className="overflow-x-auto">
                           <table className="w-full text-xs text-left">
                             <thead>
-                              <tr className="border-b border-[#dae2fd] text-[10px] font-bold uppercase text-[#737686]">
+                              <tr className="border-b border-[#c8dcf8] text-[10px] font-bold uppercase text-[#737686]">
                                 <th className="pb-1.5">Student</th>
                                 <th className="pb-1.5 text-center">UT1 (20%)</th>
                                 <th className="pb-1.5 text-center">UT2 (20%)</th>
                                 <th className="pb-1.5 text-center">Mid-Term (30%)</th>
                                 <th className="pb-1.5 text-center">Final (30%)</th>
-                                <th className="pb-1.5 text-center text-[#004ac6]">Weighted Aggregate</th>
+                                <th className="pb-1.5 text-center text-[#0b5fff]">Weighted Aggregate</th>
                                 <th className="pb-1.5 text-center">Grade</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#eaedff]">
+                            <tbody className="divide-y divide-[#dbe8fb]">
                               {liveWebhookResult.data.results.map((r: any, idx: number) => (
                                 <tr key={idx} className="hover:bg-white/80 transition-colors">
                                   <td className="py-2">
-                                    <div className="font-bold text-[#131b2e]">{r.student.name}</div>
+                                    <div className="font-bold text-[#081226]">{r.student.name}</div>
                                     <div className="text-[10px] text-[#737686]">{r.student.classSec} • Roll #{r.student.rollNo}</div>
                                   </td>
                                   <td className="py-2 text-center font-mono">{r.weightedMetrics.ut1Percentage}%</td>
                                   <td className="py-2 text-center font-mono">{r.weightedMetrics.ut2Percentage}%</td>
                                   <td className="py-2 text-center font-mono">{r.weightedMetrics.midTermPercentage}%</td>
                                   <td className="py-2 text-center font-mono">{r.weightedMetrics.finalExamPercentage}%</td>
-                                  <td className="py-2 text-center font-mono font-bold text-sm text-[#004ac6]">
+                                  <td className="py-2 text-center font-mono font-bold text-sm text-[#0b5fff]">
                                     {r.weightedMetrics.weightedAggregateScore}%
                                   </td>
                                   <td className="py-2 text-center">
-                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#dbe1ff] text-[#00174b]">
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#d6e6ff] text-[#00174b]">
                                       {r.weightedMetrics.grade}
                                     </span>
                                   </td>
@@ -1515,7 +1515,7 @@ function syncSpreadsheetToEduTrack(eventType) {
 
                     {/* Instant Parent Push Receipts Visualizer */}
                     {liveWebhookResult.data?.results?.[0]?.pushReceipt && (
-                      <div className="bg-gradient-to-r from-[#00174b] to-[#004ac6] text-white p-4 rounded-2xl space-y-3">
+                      <div className="bg-gradient-to-r from-[#00174b] to-[#0b5fff] text-white p-4 rounded-2xl space-y-3">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-bold uppercase tracking-wider text-[#bdffdb] flex items-center gap-1">
                             <Radio className="w-3.5 h-3.5 animate-pulse text-[#bdffdb]" />
@@ -1553,12 +1553,12 @@ function syncSpreadsheetToEduTrack(eventType) {
                     )}
                   </div>
                 ) : (
-                  <div className="p-8 text-center bg-[#f8f9ff] rounded-2xl border border-[#dae2fd] space-y-3">
-                    <div className="w-12 h-12 rounded-full bg-[#dbe1ff] text-[#004ac6] flex items-center justify-center mx-auto">
+                  <div className="p-8 text-center bg-[#f8f9ff] rounded-2xl border border-[#c8dcf8] space-y-3">
+                    <div className="w-12 h-12 rounded-full bg-[#d6e6ff] text-[#0b5fff] flex items-center justify-center mx-auto">
                       <Zap className="w-6 h-6" />
                     </div>
                     <div>
-                      <h5 className="font-bold text-sm text-[#131b2e]">Webhook Pipeline Ready</h5>
+                      <h5 className="font-bold text-sm text-[#081226]">Webhook Pipeline Ready</h5>
                       <p className="text-xs text-[#737686] max-w-md mx-auto mt-1">
                         Click "Send Live HTTP (POST /v1/sync)" to execute a real webhook payload, map spreadsheet data in real time, compute weighted scores, and generate parent push receipts.
                       </p>
@@ -1566,7 +1566,7 @@ function syncSpreadsheetToEduTrack(eventType) {
                     <button
                       type="button"
                       onClick={handleTriggerLiveWebhook}
-                      className="px-4 py-2 bg-[#004ac6] text-white text-xs font-bold rounded-xl shadow-xs active:scale-95"
+                      className="px-4 py-2 bg-[#0b5fff] text-white text-xs font-bold rounded-xl shadow-xs active:scale-95"
                     >
                       Run Pipeline Simulation
                     </button>
@@ -1612,11 +1612,11 @@ function syncSpreadsheetToEduTrack(eventType) {
         {webhookTab === 'logs' && (
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-bold text-xs text-[#131b2e]">Real-Time Webhook Activity Stream</span>
+              <span className="font-bold text-xs text-[#081226]">Real-Time Webhook Activity Stream</span>
               <button
                 type="button"
                 onClick={fireMockWebhook}
-                className="px-2.5 py-1 bg-[#f2f3ff] text-[#004ac6] rounded-lg font-bold text-[11px] hover:bg-[#eaedff]"
+                className="px-2.5 py-1 bg-[#edf4ff] text-[#0b5fff] rounded-lg font-bold text-[11px] hover:bg-[#dbe8fb]"
               >
                 + Inject Test Ping
               </button>
@@ -1643,7 +1643,7 @@ function syncSpreadsheetToEduTrack(eventType) {
       </section>
 
       {/* Developer Accreditation & Support Portal */}
-      <section className="bg-gradient-to-r from-[#00174b] via-[#004ac6] to-[#1e3a8a] rounded-2xl sm:rounded-3xl p-4 sm:p-5 text-white shadow-md border border-[#dae2fd]/30 text-left">
+      <section className="bg-gradient-to-r from-[#00174b] via-[#0b5fff] to-[#081b44] rounded-2xl sm:rounded-3xl p-4 sm:p-5 text-white shadow-md border border-[#c8dcf8]/30 text-left">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-wider text-[#6ffbbe] font-bold">
@@ -1660,7 +1660,7 @@ function syncSpreadsheetToEduTrack(eventType) {
           <div className="flex items-center gap-2 flex-wrap">
             <a
               href="tel:9429960782"
-              className="h-9 px-3.5 bg-white text-[#004ac6] text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs hover:bg-[#f2f3ff] active:scale-95 transition-all"
+              className="h-9 px-3.5 bg-white text-[#0b5fff] text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-xs hover:bg-[#edf4ff] active:scale-95 transition-all"
             >
               <span>Call Dev (9429960782)</span>
             </a>

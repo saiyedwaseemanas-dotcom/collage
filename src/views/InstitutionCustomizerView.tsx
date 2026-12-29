@@ -77,7 +77,7 @@ export const InstitutionCustomizerView: React.FC = () => {
       address: 'Campus Address, City, State',
       website: 'www.school.edu',
       academicSession: '2024 - 2025 (Term 2)',
-      primaryColor: '#004ac6',
+      primaryColor: '#0b5fff',
       accentColor: '#007d55',
       defaulterThreshold: 75.0,
       currencySymbol: '₹',
@@ -184,11 +184,11 @@ export const InstitutionCustomizerView: React.FC = () => {
       <div className="flex flex-col gap-1">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-[#004ac6] text-white flex items-center justify-center shadow-xs shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#0b5fff] text-white flex items-center justify-center shadow-xs shrink-0">
               <Building2 className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg sm:text-2xl font-bold text-[#131b2e]">School & Institution Manager</h2>
+              <h2 className="text-lg sm:text-2xl font-bold text-[#081226]">School & Institution Manager</h2>
               <p className="text-[11px] sm:text-xs text-[#737686]">
                 Add, remove, customize, and switch between multi-campus schools and universities.
               </p>
@@ -207,14 +207,14 @@ export const InstitutionCustomizerView: React.FC = () => {
             </button>
             <button
               onClick={handleExportClientConfig}
-              className="h-9 sm:h-10 px-3 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] text-xs font-bold rounded-xl sm:rounded-2xl flex items-center gap-1.5 border border-[#dae2fd] active:scale-95 transition-all"
+              className="h-9 sm:h-10 px-3 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] text-xs font-bold rounded-xl sm:rounded-2xl flex items-center gap-1.5 border border-[#c8dcf8] active:scale-95 transition-all"
               type="button"
               title="Export config JSON"
             >
-              <Download className="w-3.5 h-3.5 text-[#004ac6]" />
+              <Download className="w-3.5 h-3.5 text-[#0b5fff]" />
               <span className="hidden sm:inline">Export</span>
             </button>
-            <label className="h-9 sm:h-10 px-3 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#131b2e] text-xs font-bold rounded-xl sm:rounded-2xl flex items-center gap-1.5 border border-[#dae2fd] cursor-pointer active:scale-95 transition-all">
+            <label className="h-9 sm:h-10 px-3 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#081226] text-xs font-bold rounded-xl sm:rounded-2xl flex items-center gap-1.5 border border-[#c8dcf8] cursor-pointer active:scale-95 transition-all">
               <Upload className="w-3.5 h-3.5 text-[#007d55]" />
               <span className="hidden sm:inline">Import</span>
               <input
@@ -229,10 +229,10 @@ export const InstitutionCustomizerView: React.FC = () => {
       </div>
 
       {/* Managed Schools Switcher & Overview Cards */}
-      <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-3">
+      <div className="bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs sm:text-sm font-bold text-[#131b2e] flex items-center gap-1.5">
-            <School className="w-4 h-4 text-[#004ac6]" />
+          <span className="text-xs sm:text-sm font-bold text-[#081226] flex items-center gap-1.5">
+            <School className="w-4 h-4 text-[#0b5fff]" />
             <span>Configured Schools & Campuses ({institutions.length})</span>
           </span>
           <span className="text-[10px] text-[#737686]">Click card to switch active workspace</span>
@@ -247,19 +247,19 @@ export const InstitutionCustomizerView: React.FC = () => {
                 onClick={() => handleSelectSchool(inst)}
                 className={`p-3 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between space-y-2 text-left relative ${
                   isCurrentActive
-                    ? 'border-[#004ac6] bg-[#004ac6]/5 ring-2 ring-[#004ac6]/20'
-                    : 'border-[#eaedff] bg-[#faf8ff] hover:border-[#dae2fd]'
+                    ? 'border-[#0b5fff] bg-[#0b5fff]/5 ring-2 ring-[#0b5fff]/20'
+                    : 'border-[#dbe8fb] bg-[#f4f8ff] hover:border-[#c8dcf8]'
                 }`}
               >
                 <div className="flex items-start gap-2.5">
                   <img
                     src={inst.logoUrl || APP_LOGO_URL}
                     alt={inst.shortName}
-                    className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 border border-[#dae2fd] shrink-0"
+                    className="w-10 h-10 rounded-xl object-contain bg-white p-0.5 border border-[#c8dcf8] shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
-                      <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{inst.shortName}</h4>
+                      <h4 className="font-bold text-xs sm:text-sm text-[#081226] truncate">{inst.shortName}</h4>
                       {isCurrentActive && (
                         <span className="px-1.5 py-0.2 bg-[#bdffdb] text-[#002113] text-[9px] font-bold rounded-full flex items-center gap-0.5 shrink-0">
                           <CheckCircle2 className="w-2.5 h-2.5 text-[#007d55]" />
@@ -267,12 +267,12 @@ export const InstitutionCustomizerView: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-[#004ac6] font-semibold block truncate">{inst.category} • {inst.boardName.split(' ')[0]}</span>
+                    <span className="text-[10px] text-[#0b5fff] font-semibold block truncate">{inst.category} • {inst.boardName.split(' ')[0]}</span>
                     <span className="text-[10px] text-[#737686] block truncate">{inst.principalDesignation}: {inst.principalName}</span>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between pt-1 border-t border-[#f2f3ff] text-[10px]">
+                <div className="flex items-center justify-between pt-1 border-t border-[#edf4ff] text-[10px]">
                   <span className="text-[#737686] truncate">Affiliation: {inst.affiliationCode}</span>
                   {institutions.length > 1 && (
                     <button
@@ -297,8 +297,8 @@ export const InstitutionCustomizerView: React.FC = () => {
       {/* Main Edit / Add Form */}
       <form onSubmit={handleSave} className="space-y-4">
         {/* Form Title bar */}
-        <div className="flex items-center justify-between bg-[#f2f3ff] p-3 rounded-2xl border border-[#dae2fd]">
-          <span className="text-xs sm:text-sm font-bold text-[#004ac6] flex items-center gap-2">
+        <div className="flex items-center justify-between bg-[#edf4ff] p-3 rounded-2xl border border-[#c8dcf8]">
+          <span className="text-xs sm:text-sm font-bold text-[#0b5fff] flex items-center gap-2">
             {isAddingNewSchool ? <Plus className="w-4 h-4" /> : <Edit2 className="w-4 h-4" />}
             <span>{isAddingNewSchool ? 'Add New Institution Profile' : `Editing: ${formData.name || formData.shortName}`}</span>
           </span>
@@ -311,7 +311,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                 setFormData(institution);
                 setLogoPreview(institution.logoUrl);
               }}
-              className="text-xs font-bold text-[#737686] hover:text-[#131b2e]"
+              className="text-xs font-bold text-[#737686] hover:text-[#081226]"
             >
               Cancel Add
             </button>
@@ -319,10 +319,10 @@ export const InstitutionCustomizerView: React.FC = () => {
         </div>
 
         {/* Section 1: Core Institution Details */}
-        <div className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-3.5">
-          <div className="flex items-center gap-2 pb-2 border-b border-[#f2f3ff]">
-            <School className="w-4 h-4 text-[#004ac6]" />
-            <h3 className="text-xs sm:text-sm font-bold text-[#131b2e]">Campus & Affiliation Identity</h3>
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] space-y-3.5">
+          <div className="flex items-center gap-2 pb-2 border-b border-[#edf4ff]">
+            <School className="w-4 h-4 text-[#0b5fff]" />
+            <h3 className="text-xs sm:text-sm font-bold text-[#081226]">Campus & Affiliation Identity</h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -334,7 +334,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                 value={formData.name ?? ''}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
                 placeholder="e.g. Delhi Public School Sector 4"
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:outline-none focus:ring-2 focus:ring-[#004ac6] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#081226] border border-[#c8dcf8] focus:outline-none focus:ring-2 focus:ring-[#0b5fff] focus:bg-white"
               />
             </div>
 
@@ -346,7 +346,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                 value={formData.shortName ?? ''}
                 onChange={e => setFormData({ ...formData, shortName: e.target.value })}
                 placeholder="e.g. DPS Sec-4"
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:outline-none focus:ring-2 focus:ring-[#004ac6] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#081226] border border-[#c8dcf8] focus:outline-none focus:ring-2 focus:ring-[#0b5fff] focus:bg-white"
               />
             </div>
           </div>
@@ -357,7 +357,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <select
                 value={formData.category ?? 'School'}
                 onChange={e => setFormData({ ...formData, category: e.target.value as any })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#081226] border border-[#c8dcf8] focus:bg-white"
               >
                 <option value="School">School (K-12)</option>
                 <option value="College">College / Degree Institute</option>
@@ -373,7 +373,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                 value={formData.boardName ?? ''}
                 onChange={e => setFormData({ ...formData, boardName: e.target.value })}
                 placeholder="CBSE, ICSE, NAAC A++"
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
 
@@ -384,23 +384,23 @@ export const InstitutionCustomizerView: React.FC = () => {
                 value={formData.affiliationCode ?? ''}
                 onChange={e => setFormData({ ...formData, affiliationCode: e.target.value })}
                 placeholder="CBSE-2130092"
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm font-mono text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl sm:rounded-2xl text-xs sm:text-sm font-mono text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
           </div>
         </div>
 
         {/* Section 2: Logo, Branding & Color Palette */}
-        <div className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-3.5">
-          <div className="flex items-center gap-2 pb-2 border-b border-[#f2f3ff]">
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] space-y-3.5">
+          <div className="flex items-center gap-2 pb-2 border-b border-[#edf4ff]">
             <ImageIcon className="w-4 h-4 text-[#007d55]" />
-            <h3 className="text-xs sm:text-sm font-bold text-[#131b2e]">Logo & Visual Theme</h3>
+            <h3 className="text-xs sm:text-sm font-bold text-[#081226]">Logo & Visual Theme</h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
             {/* Logo Preview and Upload / Change / Reset */}
             <div className="flex items-center gap-3">
-              <div className="w-16 h-16 rounded-2xl bg-[#f2f3ff] p-1 border-2 border-[#004ac6] shadow-xs shrink-0 flex items-center justify-center overflow-hidden">
+              <div className="w-16 h-16 rounded-2xl bg-[#edf4ff] p-1 border-2 border-[#0b5fff] shadow-xs shrink-0 flex items-center justify-center overflow-hidden">
                 <img
                   src={logoPreview || APP_LOGO_URL}
                   alt="Logo preview"
@@ -413,7 +413,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                     type="button"
                     disabled={isUploadingLogo}
                     onClick={() => fileInputRef.current?.click()}
-                    className="h-8 px-3 bg-[#004ac6] hover:bg-[#2563eb] disabled:opacity-60 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95 transition-all"
+                    className="h-8 px-3 bg-[#0b5fff] hover:bg-[#2563eb] disabled:opacity-60 text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95 transition-all"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>
@@ -428,7 +428,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleResetLogo}
-                      className="h-8 px-2.5 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] border border-[#dae2fd] text-[11px] font-bold rounded-xl flex items-center gap-1 active:scale-95 transition-all"
+                      className="h-8 px-2.5 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#434655] border border-[#c8dcf8] text-[11px] font-bold rounded-xl flex items-center gap-1 active:scale-95 transition-all"
                       title="Reset to default logo"
                     >
                       <RotateCcw className="w-3 h-3" />
@@ -458,7 +458,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                   setLogoPreview(e.target.value || APP_LOGO_URL);
                 }}
                 placeholder="https://example.com/school-logo.png"
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
           </div>
@@ -469,15 +469,15 @@ export const InstitutionCustomizerView: React.FC = () => {
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={formData.primaryColor ?? '#004ac6'}
+                  value={formData.primaryColor ?? '#0b5fff'}
                   onChange={e => setFormData({ ...formData, primaryColor: e.target.value })}
                   className="w-9 h-9 rounded-lg border-0 cursor-pointer"
                 />
                 <input
                   type="text"
-                  value={formData.primaryColor ?? '#004ac6'}
+                  value={formData.primaryColor ?? '#0b5fff'}
                   onChange={e => setFormData({ ...formData, primaryColor: e.target.value })}
-                  className="w-full h-9 px-2 bg-[#f2f3ff] rounded-lg text-xs font-mono text-[#131b2e]"
+                  className="w-full h-9 px-2 bg-[#edf4ff] rounded-lg text-xs font-mono text-[#081226]"
                 />
               </div>
             </div>
@@ -495,7 +495,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                   type="text"
                   value={formData.accentColor ?? '#007d55'}
                   onChange={e => setFormData({ ...formData, accentColor: e.target.value })}
-                  className="w-full h-9 px-2 bg-[#f2f3ff] rounded-lg text-xs font-mono text-[#131b2e]"
+                  className="w-full h-9 px-2 bg-[#edf4ff] rounded-lg text-xs font-mono text-[#081226]"
                 />
               </div>
             </div>
@@ -507,7 +507,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                 value={formData.academicSession ?? ''}
                 onChange={e => setFormData({ ...formData, academicSession: e.target.value })}
                 placeholder="2024-2025"
-                className="w-full h-9 px-2.5 bg-[#f2f3ff] rounded-lg text-xs text-[#131b2e] border border-[#dae2fd]"
+                className="w-full h-9 px-2.5 bg-[#edf4ff] rounded-lg text-xs text-[#081226] border border-[#c8dcf8]"
               />
             </div>
 
@@ -518,17 +518,17 @@ export const InstitutionCustomizerView: React.FC = () => {
                 value={formData.currencySymbol ?? '₹'}
                 onChange={e => setFormData({ ...formData, currencySymbol: e.target.value })}
                 placeholder="₹, $, €"
-                className="w-full h-9 px-2.5 bg-[#f2f3ff] rounded-lg text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
+                className="w-full h-9 px-2.5 bg-[#edf4ff] rounded-lg text-xs font-mono text-[#081226] border border-[#c8dcf8]"
               />
             </div>
           </div>
         </div>
 
         {/* Section 3: Principal & Administration Info */}
-        <div className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff] space-y-3.5">
-          <div className="flex items-center gap-2 pb-2 border-b border-[#f2f3ff]">
-            <UserCheck className="w-4 h-4 text-[#004ac6]" />
-            <h3 className="text-xs sm:text-sm font-bold text-[#131b2e]">Principal & Signatory Office</h3>
+        <div className="bg-white p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb] space-y-3.5">
+          <div className="flex items-center gap-2 pb-2 border-b border-[#edf4ff]">
+            <UserCheck className="w-4 h-4 text-[#0b5fff]" />
+            <h3 className="text-xs sm:text-sm font-bold text-[#081226]">Principal & Signatory Office</h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -540,7 +540,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                 value={formData.principalName ?? ''}
                 onChange={e => setFormData({ ...formData, principalName: e.target.value })}
                 placeholder="Dr. Anita Roy"
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs sm:text-sm text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs sm:text-sm text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
 
@@ -549,7 +549,7 @@ export const InstitutionCustomizerView: React.FC = () => {
               <select
                 value={formData.principalDesignation ?? 'Principal'}
                 onChange={e => setFormData({ ...formData, principalDesignation: e.target.value as any })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               >
                 <option value="Principal">Principal</option>
                 <option value="Dean">Dean</option>
@@ -566,7 +566,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                 value={formData.principalWhatsApp ?? ''}
                 onChange={e => setFormData({ ...formData, principalWhatsApp: e.target.value })}
                 placeholder="919876543210"
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
           </div>
@@ -578,7 +578,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                 type="text"
                 value={formData.phone ?? ''}
                 onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
             <div className="space-y-1">
@@ -587,7 +587,7 @@ export const InstitutionCustomizerView: React.FC = () => {
                 type="email"
                 value={formData.email ?? ''}
                 onChange={e => setFormData({ ...formData, email: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
             <div className="space-y-1">
@@ -596,21 +596,21 @@ export const InstitutionCustomizerView: React.FC = () => {
                 type="text"
                 value={formData.address ?? ''}
                 onChange={e => setFormData({ ...formData, address: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
           </div>
         </div>
 
         {/* Save Bar */}
-        <div className="flex items-center justify-between bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#eaedff]">
+        <div className="flex items-center justify-between bg-white p-3.5 sm:p-4 rounded-2xl sm:rounded-3xl shadow-xs border border-[#dbe8fb]">
           <span className="text-[11px] sm:text-xs text-[#737686]">
             All updates instantly reflect across reports, WhatsApp messages, attendance registers, and export headers.
           </span>
 
           <button
             type="submit"
-            className="h-10 sm:h-11 px-6 bg-[#004ac6] hover:bg-[#2563eb] text-white rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs active:scale-95 transition-all shrink-0"
+            className="h-10 sm:h-11 px-6 bg-[#0b5fff] hover:bg-[#2563eb] text-white rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 shadow-xs active:scale-95 transition-all shrink-0"
           >
             <Save className="w-4 h-4" />
             <span>{isAddingNewSchool ? 'Save & Add School' : 'Update School Profile'}</span>

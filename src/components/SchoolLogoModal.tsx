@@ -97,11 +97,11 @@ export const SchoolLogoModal: React.FC<SchoolLogoModalProps> = ({ isOpen, onClos
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#eaedff] overflow-hidden text-left max-h-[92vh] flex flex-col"
+        className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] overflow-hidden text-left max-h-[92vh] flex flex-col"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-5 py-4 bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white flex items-center justify-between shrink-0">
+        <div className="px-5 py-4 bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
               <ImageIcon className="w-4 h-4 text-white" />
@@ -124,9 +124,9 @@ export const SchoolLogoModal: React.FC<SchoolLogoModalProps> = ({ isOpen, onClos
         {/* Body */}
         <div className="p-5 space-y-4 overflow-y-auto">
           {/* Dual Light/Header Live Preview */}
-          <div className="flex items-center justify-center gap-4 p-4 rounded-2xl bg-[#f2f3ff] border border-[#dae2fd]">
+          <div className="flex items-center justify-center gap-4 p-4 rounded-2xl bg-[#edf4ff] border border-[#c8dcf8]">
             <div className="flex flex-col items-center gap-1.5">
-              <div className="w-24 h-24 rounded-2xl bg-white border-2 border-[#004ac6]/30 shadow-xs flex items-center justify-center overflow-hidden p-1.5">
+              <div className="w-24 h-24 rounded-2xl bg-white border-2 border-[#0b5fff]/30 shadow-xs flex items-center justify-center overflow-hidden p-1.5">
                 {imageLoadFailed ? (
                   <AlertCircle className="w-8 h-8 text-[#ba1a1a]" />
                 ) : (
@@ -142,7 +142,7 @@ export const SchoolLogoModal: React.FC<SchoolLogoModalProps> = ({ isOpen, onClos
             </div>
 
             <div className="flex flex-col items-center gap-1.5">
-              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-[#dae2fd] shadow-xs">
+              <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white border border-[#c8dcf8] shadow-xs">
                 <div className="w-9 h-9 rounded-full bg-[#050a14] p-0.5 ring-2 ring-sky-500/40 flex items-center justify-center overflow-hidden shrink-0">
                   {!imageLoadFailed && (
                     <img
@@ -153,7 +153,7 @@ export const SchoolLogoModal: React.FC<SchoolLogoModalProps> = ({ isOpen, onClos
                   )}
                 </div>
                 <div className="flex flex-col min-w-0 max-w-[110px]">
-                  <span className="text-[11px] font-bold text-[#131b2e] truncate">
+                  <span className="text-[11px] font-bold text-[#081226] truncate">
                     {institution.shortName}
                   </span>
                   <span className="text-[9px] text-[#737686] truncate">Header Preview</span>
@@ -176,7 +176,7 @@ export const SchoolLogoModal: React.FC<SchoolLogoModalProps> = ({ isOpen, onClos
               type="button"
               disabled={isProcessing}
               onClick={() => fileInputRef.current?.click()}
-              className="flex-1 h-11 px-4 bg-[#004ac6] hover:bg-[#2563eb] disabled:opacity-60 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs active:scale-95 transition-all"
+              className="flex-1 h-11 px-4 bg-[#0b5fff] hover:bg-[#2563eb] disabled:opacity-60 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 shadow-xs active:scale-95 transition-all"
             >
               <Upload className="w-4 h-4" />
               <span>{isProcessing ? 'Processing...' : isCustomLogo ? 'Change Logo' : 'Upload School Logo'}</span>
@@ -185,7 +185,7 @@ export const SchoolLogoModal: React.FC<SchoolLogoModalProps> = ({ isOpen, onClos
               type="button"
               disabled={!isCustomLogo && !errorMsg}
               onClick={handleResetDefault}
-              className="h-11 px-4 bg-[#f2f3ff] hover:bg-[#eaedff] disabled:opacity-45 text-[#434655] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+              className="h-11 px-4 bg-[#edf4ff] hover:bg-[#dbe8fb] disabled:opacity-45 text-[#434655] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 active:scale-95 transition-all"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Default</span>
@@ -203,9 +203,9 @@ export const SchoolLogoModal: React.FC<SchoolLogoModalProps> = ({ isOpen, onClos
           </p>
 
           {/* Optional Direct URL */}
-          <div className="space-y-1.5 pt-2 border-t border-[#f2f3ff]">
+          <div className="space-y-1.5 pt-2 border-t border-[#edf4ff]">
             <label className="text-[10px] font-bold uppercase text-[#737686] flex items-center gap-1">
-              <Link2 className="w-3 h-3 text-[#004ac6]" />
+              <Link2 className="w-3 h-3 text-[#0b5fff]" />
               <span>Or Paste Image URL</span>
             </label>
             <div className="flex gap-2">
@@ -220,12 +220,12 @@ export const SchoolLogoModal: React.FC<SchoolLogoModalProps> = ({ isOpen, onClos
                   }
                 }}
                 placeholder="https://example.com/school-logo.png"
-                className="flex-1 h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#004ac6]/30"
+                className="flex-1 h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0b5fff]/30"
               />
               <button
                 type="button"
                 onClick={handleApplyUrl}
-                className="h-10 px-3.5 bg-[#eaedff] hover:bg-[#dae2fd] text-[#004ac6] rounded-xl text-xs font-bold active:scale-95 transition-all"
+                className="h-10 px-3.5 bg-[#dbe8fb] hover:bg-[#c8dcf8] text-[#0b5fff] rounded-xl text-xs font-bold active:scale-95 transition-all"
               >
                 Load
               </button>
@@ -234,11 +234,11 @@ export const SchoolLogoModal: React.FC<SchoolLogoModalProps> = ({ isOpen, onClos
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 bg-[#faf8ff] border-t border-[#eaedff] flex items-center justify-end gap-2 shrink-0">
+        <div className="px-5 py-3.5 bg-[#f4f8ff] border-t border-[#dbe8fb] flex items-center justify-end gap-2 shrink-0">
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 bg-white border border-[#dae2fd] hover:bg-[#f2f3ff] text-[#434655] rounded-xl text-xs font-bold transition-colors"
+            className="h-10 px-4 bg-white border border-[#c8dcf8] hover:bg-[#edf4ff] text-[#434655] rounded-xl text-xs font-bold transition-colors"
           >
             Cancel
           </button>

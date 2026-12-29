@@ -1,4 +1,4 @@
-import { ActiveTab, UserRole } from '../types';
+import { ActiveTab, StaffAccessPermissions, TeacherRbacPermissions, UserRole } from '../types';
 
 export interface RolePermissions {
   readOnly: boolean;
@@ -116,12 +116,107 @@ export function getRolePermissions(role: UserRole): RolePermissions {
   return ROLE_PERMISSIONS[role] || ROLE_PERMISSIONS.Student;
 }
 
+export const DEFAULT_TEACHER_STAFF_PERMISSIONS: StaffAccessPermissions = {
+  canAddStudents: false,
+  canEditAttendance: true,
+  canEditMarks: true,
+  canPostNotices: true,
+  canManageFees: false,
+  canManageSyllabus: true,
+  canManageTimetable: true,
+  canManageFaculty: false,
+  canManageCalendar: false,
+};
+
+export const DEFAULT_PRINCIPAL_STAFF_PERMISSIONS: StaffAccessPermissions = {
+  canAddStudents: true,
+  canEditAttendance: true,
+  canEditMarks: true,
+  canPostNotices: true,
+  canManageFees: true,
+  canManageSyllabus: true,
+  canManageTimetable: true,
+  canManageFaculty: true,
+  canManageCalendar: true,
+};
+
+export function buildTeacherPermissions(rbac: TeacherRbacPermissions): RolePermissions {
+  const anyEdit =
+    rbac.canAddStudents ||
+    rbac.canEditAttendance ||
+    rbac.canEditMarks ||
+    rbac.canPostNotices ||
+    rbac.canManageFees;
+  return {
+    readOnly: !anyEdit,
+    canEditData: anyEdit,
+    canManageStudents: Boolean(rbac.canAddStudents),
+    canManageAttendance: Boolean(rbac.canEditAttendance),
+    canManageMarks: Boolean(rbac.canEditMarks),
+    canManageFees: Boolean(rbac.canManageFees),
+    canManageNotices: Boolean(rbac.canPostNotices),
+    canManageSyllabus: true,
+    canManageTimetable: true,
+    canManageFaculty: false,
+    canManageCalendar: false,
+    canManageSettings: false,
+    canManageBranding: false,
+    canSyncSheets: false,
+    canSendMessages: Boolean(rbac.canPostNotices),
+    canUploadOrDelete: false,
+  };
+}
+
 export function isViewOnlyRole(role: UserRole): boolean {
   return role === 'Student' || role === 'Parent';
 }
 
 export function isStaffRole(role: UserRole): boolean {
   return role === 'Super Admin' || role === 'Principal' || role === 'Teacher / Faculty';
+}
+
+export const DEFAULT_TEACHER_PERMISSIONS: TeacherRbacPermissions = {
+  canAddStudents: false,
+  canEditAttendance: true,
+  canEditMarks: true,
+  canPostNotices: true,
+  canManageFees: false,
+};
+
+export const FULL_ADMIN_PERMISSIONS: TeacherRbacPermissions = {
+  canAddStudents: true,
+  canEditAttendance: true,
+  canEditMarks: true,
+  canPostNotices: true,
+  canManageFees: true,
+};
+
+export const READONLY_PERMISSIONS: TeacherRbacPermissions = {
+  canAddStudents: false,
+  canEditAttendance: false,
+  canEditMarks: false,
+  canPostNotices: false,
+  canManageFees: false,
+};
+
+export function toClassId(classNameOrId: string): string {
+  return classNameOrId
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'class-10-a';
+}
+
+export function sanitizeRecordId(raw: string): string {
+  return raw.replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+export function rbacRoleToAppRole(role: string): UserRole {
+  if (role === 'admin' || role === 'Super Admin') return 'Super Admin';
+  if (role === 'Principal' || role === 'principal') return 'Principal';
+  if (role === 'teacher' || role === 'Teacher / Faculty') return 'Teacher / Faculty';
+  if (role === 'parent' || role === 'Parent') return 'Parent';
+  return 'Student';
 }
 
 export type PortalSectionId =
@@ -139,15 +234,15 @@ export type PortalSectionId =
 
 export const ALLOWED_TABS_BY_ROLE: Record<UserRole, Set<ActiveTab>> = {
   'Super Admin': new Set<ActiveTab>([
-    'dashboard', 'students', 'teachers', 'attendance', 'fees',
+    'dashboard', 'access', 'students', 'teachers', 'attendance', 'fees',
     'calendar', 'notices', 'syllabus', 'exams', 'sync', 'branding', 'settings', 'login',
   ]),
   Principal: new Set<ActiveTab>([
-    'dashboard', 'students', 'teachers', 'attendance', 'fees',
+    'dashboard', 'access', 'students', 'teachers', 'attendance', 'fees',
     'calendar', 'notices', 'syllabus', 'exams', 'login',
   ]),
   'Teacher / Faculty': new Set<ActiveTab>([
-    'dashboard', 'students', 'teachers', 'attendance',
+    'dashboard', 'students', 'teachers', 'attendance', 'fees',
     'calendar', 'notices', 'syllabus', 'exams', 'login',
   ]),
   Student: new Set<ActiveTab>(['dashboard', 'login']),

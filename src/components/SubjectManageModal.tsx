@@ -137,11 +137,11 @@ export const SubjectManageModal: React.FC = () => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2.5 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
       <div
-        className="bg-white w-full max-w-3xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#eaedff] flex flex-col max-h-[92vh] overflow-hidden text-left"
+        className="bg-white w-full max-w-3xl rounded-2xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] flex flex-col max-h-[92vh] overflow-hidden text-left"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-[#004ac6] to-[#1e3a8a] text-white p-3.5 sm:p-5 flex items-center justify-between shrink-0">
+        <div className="bg-gradient-to-r from-[#0b5fff] to-[#081b44] text-white p-3.5 sm:p-5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/15 flex items-center justify-center backdrop-blur-md shrink-0">
               <BookOpen className="w-5 h-5 text-white" />
@@ -165,9 +165,9 @@ export const SubjectManageModal: React.FC = () => {
         </div>
 
         {/* Top Control Bar */}
-        <div className="p-3 sm:p-4 bg-[#f2f3ff] border-b border-[#dae2fd] space-y-2.5 shrink-0">
+        <div className="p-3 sm:p-4 bg-[#edf4ff] border-b border-[#c8dcf8] space-y-2.5 shrink-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#131b2e] flex items-center gap-1.5">
+            <span className="text-xs font-bold text-[#081226] flex items-center gap-1.5">
               <BookmarkCheck className="w-4 h-4 text-[#007d55]" />
               <span>Registered Curriculum Disciplines</span>
               <span className="bg-[#bdffdb] text-[#002113] text-[10px] px-2 py-0.5 rounded-full font-mono font-bold">
@@ -196,7 +196,7 @@ export const SubjectManageModal: React.FC = () => {
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap transition-all active:scale-95 shrink-0 ${
                     isSel
                       ? 'bg-[#007d55] text-white shadow-xs'
-                      : 'bg-white text-[#434655] border border-[#dae2fd] hover:bg-[#eaedff]'
+                      : 'bg-white text-[#434655] border border-[#c8dcf8] hover:bg-[#dbe8fb]'
                   }`}
                   type="button"
                 >
@@ -211,8 +211,8 @@ export const SubjectManageModal: React.FC = () => {
         <div className="p-3.5 sm:p-5 overflow-y-auto flex-1 space-y-4">
           {/* Add / Edit Form */}
           {(isAddingNew || editingSubject) && (
-            <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 bg-[#faf8ff] rounded-2xl border-2 border-[#007d55]/30 space-y-3 shadow-sm animate-in fade-in">
-              <div className="flex items-center justify-between pb-1.5 border-b border-[#dae2fd]">
+            <form onSubmit={handleSubmit} className="p-3.5 sm:p-4 bg-[#f4f8ff] rounded-2xl border-2 border-[#007d55]/30 space-y-3 shadow-sm animate-in fade-in">
+              <div className="flex items-center justify-between pb-1.5 border-b border-[#c8dcf8]">
                 <span className="font-bold text-xs sm:text-sm text-[#007d55] flex items-center gap-1.5">
                   <BookOpen className="w-4 h-4" />
                   <span>{isAddingNew ? 'Create New Subject' : `Edit Subject: ${editingSubject?.name}`}</span>
@@ -223,7 +223,7 @@ export const SubjectManageModal: React.FC = () => {
                     setIsAddingNew(false);
                     setEditingSubject(null);
                   }}
-                  className="text-xs font-bold text-[#737686] hover:text-[#131b2e]"
+                  className="text-xs font-bold text-[#737686] hover:text-[#081226]"
                 >
                   Cancel
                 </button>
@@ -238,7 +238,7 @@ export const SubjectManageModal: React.FC = () => {
                     placeholder="e.g. Phonics & Numeracy, Quantum Physics, Machine Learning, Thesis"
                     value={formData.name ?? ''}
                     onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:outline-none focus:ring-2 focus:ring-[#007d55]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8] focus:outline-none focus:ring-2 focus:ring-[#007d55]"
                   />
                 </div>
                 <div className="space-y-1">
@@ -248,7 +248,7 @@ export const SubjectManageModal: React.FC = () => {
                     placeholder="MATH-10, CSE-301"
                     value={formData.code ?? ''}
                     onChange={e => setFormData({ ...formData, code: e.target.value })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-mono font-bold text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-mono font-bold text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
               </div>
@@ -259,7 +259,7 @@ export const SubjectManageModal: React.FC = () => {
                   <select
                     value={formData.classCategory ?? 'Secondary (9-10)'}
                     onChange={e => setFormData({ ...formData, classCategory: e.target.value as ClassLevelCategory })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8]"
                   >
                     {CATEGORIES.map(cat => (
                       <option key={cat} value={cat}>{cat}</option>
@@ -272,7 +272,7 @@ export const SubjectManageModal: React.FC = () => {
                   <select
                     value={formData.specificClassName ?? 'All Sections'}
                     onChange={e => setFormData({ ...formData, specificClassName: e.target.value })}
-                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                   >
                     <option value="All Sections">All Sections in this Level</option>
                     {classes.map(c => (
@@ -289,7 +289,7 @@ export const SubjectManageModal: React.FC = () => {
                     type="number"
                     value={formData.creditHours ?? 0}
                     onChange={e => setFormData({ ...formData, creditHours: parseInt(e.target.value) || 4 })}
-                    className="w-full h-10 px-2.5 bg-white rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-2.5 bg-white rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
                 <div className="space-y-1">
@@ -298,7 +298,7 @@ export const SubjectManageModal: React.FC = () => {
                     type="number"
                     value={formData.maxMarks ?? 0}
                     onChange={e => setFormData({ ...formData, maxMarks: parseInt(e.target.value) || 50 })}
-                    className="w-full h-10 px-2.5 bg-white rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-2.5 bg-white rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
                 <div className="space-y-1">
@@ -307,7 +307,7 @@ export const SubjectManageModal: React.FC = () => {
                     type="number"
                     value={formData.passMarks ?? 0}
                     onChange={e => setFormData({ ...formData, passMarks: parseInt(e.target.value) || 18 })}
-                    className="w-full h-10 px-2.5 bg-white rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd]"
+                    className="w-full h-10 px-2.5 bg-white rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8]"
                   />
                 </div>
               </div>
@@ -319,7 +319,7 @@ export const SubjectManageModal: React.FC = () => {
                   placeholder="e.g. Mr. Rajesh Kumar, Dr. Anita Roy"
                   value={formData.teacherName ?? ''}
                   onChange={e => setFormData({ ...formData, teacherName: e.target.value })}
-                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#131b2e] border border-[#dae2fd]"
+                  className="w-full h-10 px-3 bg-white rounded-xl text-xs text-[#081226] border border-[#c8dcf8]"
                 />
               </div>
 
@@ -330,7 +330,7 @@ export const SubjectManageModal: React.FC = () => {
                     setIsAddingNew(false);
                     setEditingSubject(null);
                   }}
-                  className="h-9 px-3.5 bg-white border border-[#dae2fd] text-[#434655] rounded-xl text-xs font-bold"
+                  className="h-9 px-3.5 bg-white border border-[#c8dcf8] text-[#434655] rounded-xl text-xs font-bold"
                 >
                   Cancel
                 </button>
@@ -355,14 +355,14 @@ export const SubjectManageModal: React.FC = () => {
                   className={`p-3.5 rounded-2xl border transition-all flex flex-col justify-between space-y-2.5 ${
                     isSelected
                       ? 'border-[#007d55] bg-[#007d55]/5 ring-2 ring-[#007d55]/20'
-                      : 'border-[#eaedff] bg-white hover:border-[#dae2fd]'
+                      : 'border-[#dbe8fb] bg-white hover:border-[#c8dcf8]'
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <h4 className="font-bold text-xs sm:text-sm text-[#131b2e] truncate">{subj.name}</h4>
-                        <span className="px-1.5 py-0.2 bg-[#dbe1ff] text-[#004ac6] text-[9px] font-mono font-bold rounded">
+                        <h4 className="font-bold text-xs sm:text-sm text-[#081226] truncate">{subj.name}</h4>
+                        <span className="px-1.5 py-0.2 bg-[#d6e6ff] text-[#0b5fff] text-[9px] font-mono font-bold rounded">
                           {subj.code}
                         </span>
                       </div>
@@ -378,7 +378,7 @@ export const SubjectManageModal: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleStartEdit(subj)}
-                        className="w-7 h-7 rounded-lg bg-[#f2f3ff] hover:bg-[#eaedff] text-[#004ac6] flex items-center justify-center transition-colors active:scale-95"
+                        className="w-7 h-7 rounded-lg bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#0b5fff] flex items-center justify-center transition-colors active:scale-95"
                         title="Edit Subject"
                       >
                         <Edit2 className="w-3 h-3" />
@@ -394,8 +394,8 @@ export const SubjectManageModal: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1.5 border-t border-[#f2f3ff] text-[10px]">
-                    <span className="text-[#737686] truncate">Faculty: <strong className="text-[#131b2e]">{subj.teacherName || 'Faculty'}</strong></span>
+                  <div className="flex items-center justify-between pt-1.5 border-t border-[#edf4ff] text-[10px]">
+                    <span className="text-[#737686] truncate">Faculty: <strong className="text-[#081226]">{subj.teacherName || 'Faculty'}</strong></span>
                     <button
                       type="button"
                       onClick={() => {
@@ -405,7 +405,7 @@ export const SubjectManageModal: React.FC = () => {
                       className={`px-2 py-1 rounded-lg font-bold text-[10px] active:scale-95 transition-all ${
                         isSelected
                           ? 'bg-[#007d55] text-white'
-                          : 'bg-[#eaedff] text-[#004ac6] hover:bg-[#dbe1ff]'
+                          : 'bg-[#dbe8fb] text-[#0b5fff] hover:bg-[#d6e6ff]'
                       }`}
                     >
                       {isSelected ? 'Active Subject' : 'Select'}
@@ -418,14 +418,14 @@ export const SubjectManageModal: React.FC = () => {
         </div>
 
         {/* Footer */}
-        <div className="p-3 sm:p-3.5 bg-[#f2f3ff] border-t border-[#dae2fd] flex items-center justify-between shrink-0">
+        <div className="p-3 sm:p-3.5 bg-[#edf4ff] border-t border-[#c8dcf8] flex items-center justify-between shrink-0">
           <span className="text-[11px] text-[#737686]">
             Total Subjects: <strong>{subjects.length}</strong> (Senior KG to Ph.D)
           </span>
           <button
             type="button"
             onClick={() => setIsSubjectModalOpen(false)}
-            className="px-4 py-1.5 bg-white hover:bg-[#eaedff] text-[#131b2e] rounded-xl text-xs font-bold border border-[#dae2fd] active:scale-95"
+            className="px-4 py-1.5 bg-white hover:bg-[#dbe8fb] text-[#081226] rounded-xl text-xs font-bold border border-[#c8dcf8] active:scale-95"
           >
             Close
           </button>

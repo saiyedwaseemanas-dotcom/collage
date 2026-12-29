@@ -266,7 +266,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
         {/* Header */}
         <div className="p-4 bg-[#1f2937] border-b border-white/10 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#004ac6] flex items-center justify-center text-white shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#0b5fff] flex items-center justify-center text-white shrink-0">
               <Camera className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -302,7 +302,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           {/* Countdown Indicator */}
           {isCountingDown && (
             <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/40 backdrop-blur-xs">
-              <div className="w-24 h-24 rounded-full bg-[#004ac6] text-white flex items-center justify-center text-5xl font-black shadow-2xl animate-bounce">
+              <div className="w-24 h-24 rounded-full bg-[#0b5fff] text-white flex items-center justify-center text-5xl font-black shadow-2xl animate-bounce">
                 {countdown}
               </div>
             </div>
@@ -327,7 +327,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                   <RotateCcw className="w-4 h-4" />
                   <span>Retry Live Camera</span>
                 </button>
-                <label className="w-full py-2.5 bg-gradient-to-r from-[#004ac6] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-95 transition-all">
+                <label className="w-full py-2.5 bg-gradient-to-r from-[#0b5fff] to-[#007d55] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-95 transition-all">
                   <Camera className="w-4 h-4" />
                   <span>Open Device Camera</span>
                   <input
@@ -338,7 +338,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                     onChange={handleFileSelected}
                   />
                 </label>
-                <label className="w-full py-2.5 bg-[#004ac6] hover:bg-[#003899] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-95 transition-all">
+                <label className="w-full py-2.5 bg-[#0b5fff] hover:bg-[#003899] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-2 cursor-pointer shadow-lg active:scale-95 transition-all">
                   <Upload className="w-4 h-4" />
                   <span>Add Photo from Gallery</span>
                   <input
@@ -353,13 +353,13 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
           ) : capturedPhoto ? (
             /* Captured Photo Preview (filters are already baked into capturedPhoto) */
             <div className="relative w-full h-full flex flex-col items-center justify-center p-4">
-              <div className="relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl overflow-hidden border-4 border-[#004ac6] shadow-2xl bg-black">
+              <div className="relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl overflow-hidden border-4 border-[#0b5fff] shadow-2xl bg-black">
                 <img
                   src={capturedPhoto}
                   alt="Captured Student"
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute top-2 left-2 bg-[#004ac6] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
+                <div className="absolute top-2 left-2 bg-[#0b5fff] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
                   Passport Preview
                 </div>
               </div>
@@ -419,7 +419,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                   type="button"
                   onClick={() => setShowAdjustments(!showAdjustments)}
                   className={`p-2 rounded-full backdrop-blur-md border border-white/10 active:scale-95 ${
-                    showAdjustments ? 'bg-[#004ac6] text-white' : 'bg-black/60 text-gray-300'
+                    showAdjustments ? 'bg-[#0b5fff] text-white' : 'bg-black/60 text-gray-300'
                   }`}
                   title="Photo Tuning"
                 >
@@ -444,7 +444,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                 max="140"
                 value={brightness}
                 onChange={e => setBrightness(Number(e.target.value))}
-                className="w-full accent-[#004ac6]"
+                className="w-full accent-[#0b5fff]"
               />
             </div>
             <div>
@@ -458,7 +458,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                 max="140"
                 value={contrast}
                 onChange={e => setContrast(Number(e.target.value))}
-                className="w-full accent-[#004ac6]"
+                className="w-full accent-[#0b5fff]"
               />
             </div>
           </div>
@@ -480,7 +480,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
               <button
                 type="button"
                 onClick={handleConfirm}
-                className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-[#004ac6] to-[#007d55] hover:opacity-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all"
+                className="flex-1 h-12 rounded-2xl bg-gradient-to-r from-[#0b5fff] to-[#007d55] hover:opacity-95 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all"
               >
                 <Check className="w-4 h-4" />
                 <span>Use Student Photo</span>
@@ -509,7 +509,7 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
                 aria-label="Take photo"
                 className="w-16 h-16 rounded-full border-4 border-white/40 p-1 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform disabled:opacity-40 shadow-xl"
               >
-                <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-[#004ac6]">
+                <div className="w-full h-full rounded-full bg-white flex items-center justify-center text-[#0b5fff]">
                   <Camera className="w-6 h-6" />
                 </div>
               </button>

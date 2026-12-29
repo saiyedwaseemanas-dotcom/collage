@@ -97,7 +97,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
       <div
-        className="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#eaedff] flex flex-col max-h-[92vh] overflow-hidden text-left"
+        className="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[#dbe8fb] flex flex-col max-h-[92vh] overflow-hidden text-left"
         onClick={e => e.stopPropagation()}
       >
         <div className="bg-[#007d55] text-white p-3.5 sm:p-5 flex items-center justify-between shrink-0">
@@ -123,9 +123,9 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
 
         <form onSubmit={handleSubmit} className="p-3.5 sm:p-5 overflow-y-auto space-y-3 sm:space-y-4 text-xs">
           {/* Faculty & Staff Photo Studio */}
-          <div className="p-3 bg-[#f2f3ff] rounded-2xl border border-[#dae2fd] space-y-2.5">
+          <div className="p-3 bg-[#edf4ff] rounded-2xl border border-[#c8dcf8] space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="font-bold text-xs text-[#131b2e] flex items-center gap-1.5">
+              <h4 className="font-bold text-xs text-[#081226] flex items-center gap-1.5">
                 <Camera className="w-4 h-4 text-[#007d55]" />
                 Faculty / Staff Photo
               </h4>
@@ -155,13 +155,13 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                     type="button"
                     disabled={isProcessingPhoto}
                     onClick={() => setIsCameraModalOpen(true)}
-                    className="h-9 px-2.5 bg-gradient-to-r from-[#007d55] to-[#004ac6] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all disabled:opacity-50"
+                    className="h-9 px-2.5 bg-gradient-to-r from-[#007d55] to-[#0b5fff] hover:opacity-95 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all disabled:opacity-50"
                   >
                     <Camera className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">Take Photo</span>
                   </button>
 
-                  <label className="h-9 px-2.5 bg-white hover:bg-[#eaedff] text-[#004ac6] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
+                  <label className="h-9 px-2.5 bg-white hover:bg-[#dbe8fb] text-[#0b5fff] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all">
                     {isProcessingPhoto ? (
                       <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin" />
                     ) : (
@@ -201,7 +201,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                       }));
                       showToast('Reset photo to initials avatar');
                     }}
-                    className="h-9 px-2.5 bg-white hover:bg-[#eaedff] text-[#434655] border border-[#dae2fd] rounded-xl text-xs font-bold flex items-center justify-center gap-1 col-span-2 sm:col-span-1"
+                    className="h-9 px-2.5 bg-white hover:bg-[#dbe8fb] text-[#434655] border border-[#c8dcf8] rounded-xl text-xs font-bold flex items-center justify-center gap-1 col-span-2 sm:col-span-1"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Reset</span>
@@ -213,7 +213,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                   value={formData.avatarUrl ?? ''}
                   onChange={e => setFormData({ ...formData, avatarUrl: e.target.value })}
                   placeholder="Or paste photo URL..."
-                  className="w-full h-8 px-2.5 bg-white rounded-lg text-[11px] text-[#434655] border border-[#dae2fd] focus:outline-none"
+                  className="w-full h-8 px-2.5 bg-white rounded-lg text-[11px] text-[#434655] border border-[#c8dcf8] focus:outline-none"
                 />
               </div>
             </div>
@@ -242,7 +242,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                 required
                 value={formData.name ?? ''}
                 onChange={e => setFormData({ ...formData, name: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8] focus:bg-white"
                 placeholder="e.g. Dr. Rajesh Kumar"
               />
             </div>
@@ -254,7 +254,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                 required
                 value={formData.subject ?? ''}
                 onChange={e => setFormData({ ...formData, subject: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8] focus:bg-white"
                 placeholder="e.g. Mathematics / Physics"
               />
             </div>
@@ -267,7 +267,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                 type="text"
                 value={formData.designation ?? ''}
                 onChange={e => setFormData({ ...formData, designation: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
 
@@ -278,7 +278,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                 value={formData.department ?? ''}
                 onChange={e => setFormData({ ...formData, department: e.target.value })}
                 placeholder="e.g. Science Wing"
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
 
@@ -288,7 +288,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                 type="text"
                 value={formData.qualification ?? ''}
                 onChange={e => setFormData({ ...formData, qualification: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
           </div>
@@ -300,7 +300,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                 type="number"
                 value={formData.baseSalary ?? 0}
                 onChange={e => setFormData({ ...formData, baseSalary: parseInt(e.target.value) || 0 })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono font-bold text-[#007d55] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono font-bold text-[#007d55] border border-[#c8dcf8] focus:bg-white"
                 placeholder="60000"
               />
             </div>
@@ -311,7 +311,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                 type="text"
                 value={formData.phone ?? ''}
                 onChange={e => setFormData({ ...formData, phone: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
 
@@ -321,7 +321,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                 type="email"
                 value={formData.email ?? ''}
                 onChange={e => setFormData({ ...formData, email: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
           </div>
@@ -332,7 +332,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <select
                 value={formData.status ?? 'In Campus'}
                 onChange={e => setFormData({ ...formData, status: e.target.value as any })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-semibold text-[#131b2e] border border-[#dae2fd]"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-semibold text-[#081226] border border-[#c8dcf8]"
               >
                 <option value="In Campus">In Campus</option>
                 <option value="On Duty (Exam)">On Duty (Exam)</option>
@@ -347,12 +347,12 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
                 type="text"
                 value={formData.biometricCheckIn ?? ''}
                 onChange={e => setFormData({ ...formData, biometricCheckIn: e.target.value })}
-                className="w-full h-10 px-3 bg-[#f2f3ff] rounded-xl text-xs font-mono text-[#131b2e] border border-[#dae2fd] focus:bg-white"
+                className="w-full h-10 px-3 bg-[#edf4ff] rounded-xl text-xs font-mono text-[#081226] border border-[#c8dcf8] focus:bg-white"
               />
             </div>
           </div>
 
-          <div className="pt-2 border-t border-[#eaedff] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0">
+          <div className="pt-2 border-t border-[#dbe8fb] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 shrink-0">
             {!isNew && (
               <button
                 type="button"
@@ -367,7 +367,7 @@ export const TeacherEditModal: React.FC<TeacherEditModalProps> = ({ teacher, isO
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 sm:flex-initial h-10 px-4 bg-[#f2f3ff] hover:bg-[#eaedff] text-[#434655] text-xs font-bold rounded-xl active:scale-95"
+                className="flex-1 sm:flex-initial h-10 px-4 bg-[#edf4ff] hover:bg-[#dbe8fb] text-[#434655] text-xs font-bold rounded-xl active:scale-95"
               >
                 Cancel
               </button>
