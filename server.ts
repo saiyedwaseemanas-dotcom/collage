@@ -446,18 +446,40 @@ const INITIAL_AUTHORIZED_ACCOUNTS: AuthorizedUserAccount[] = [
 ];
 
 function loadAuthorizedAccounts(): AuthorizedUserAccount[] {
+  let accounts = [...INITIAL_AUTHORIZED_ACCOUNTS];
   try {
     if (fs.existsSync(AUTH_ACCOUNTS_PATH)) {
       const raw = fs.readFileSync(AUTH_ACCOUNTS_PATH, 'utf8');
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed as AuthorizedUserAccount[];
+        accounts = parsed as AuthorizedUserAccount[];
       }
     }
   } catch (err) {
     console.warn('[AuthDB] Failed to load authorized accounts:', err);
   }
-  return [...INITIAL_AUTHORIZED_ACCOUNTS];
+
+  // Ensure Super Admin 9429960782 is always present and synchronized
+  const primaryAdminInit = INITIAL_AUTHORIZED_ACCOUNTS.find(a => a.id === 'usr-admin-primary')!;
+  const existingIdx = accounts.findIndex(
+    a => a.id === 'usr-admin-primary' || a.mobile === '9429960782' || (a.role === 'Super Admin' && a.email === 'saiyedwaseemanas@gmail.com')
+  );
+  if (existingIdx >= 0) {
+    accounts[existingIdx] = {
+      ...accounts[existingIdx],
+      ...primaryAdminInit,
+      mobile: '9429960782',
+      email: 'saiyedwaseemanas@gmail.com',
+      role: 'Super Admin',
+      status: 'active',
+      approvalStatus: 'approved',
+      salt: primaryAdminInit.salt,
+      hash: primaryAdminInit.hash,
+    };
+  } else {
+    accounts.unshift(primaryAdminInit);
+  }
+  return accounts;
 }
 
 let authorizedAccounts: AuthorizedUserAccount[] = loadAuthorizedAccounts();
