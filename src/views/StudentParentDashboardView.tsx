@@ -7,6 +7,7 @@ import { Attendance30DayReport } from '../components/Attendance30DayReport';
 import { MonthlyAbsentDashboardPanel } from '../components/MonthlyAbsentDashboardPanel';
 import {
   User,
+  Users,
   CalendarCheck,
   Award,
   FileText,
@@ -57,6 +58,7 @@ export const StudentParentDashboardView: React.FC = () => {
   const {
     userRole,
     loggedInUser,
+    isSuperAdminSession,
     portalSection,
     setPortalSection,
     students,
@@ -79,30 +81,85 @@ export const StudentParentDashboardView: React.FC = () => {
 
   const isParent = userRole === 'Parent';
 
-  // Match logged-in Student/Parent to their record when identifier matches email/phone/name
+  // Match logged-in Student/Parent to their record when identifier matches roll/email/phone/name/id
   const matchedStudentIndex = useMemo(() => {
     const query = (loggedInUser || '').trim().toLowerCase();
     if (!query) return 0;
-    const idx = students.findIndex(
+    const cleanDigits = query.replace(/\D/g, '');
+
+    // 1. Exact roll number or student ID
+    let idx = students.findIndex(
+      s => s.rollNo.toLowerCase() === query || s.id.toLowerCase() === query
+    );
+    if (idx >= 0) return idx;
+
+    // 2. Exact parent phone or WhatsApp match
+    if (cleanDigits.length >= 7) {
+      idx = students.findIndex(s => {
+        const pPhone = (s.parentPhone || '').replace(/\D/g, '');
+        const pWa = (s.parentWhatsApp || '').replace(/\D/g, '');
+        return (pPhone && pPhone.includes(cleanDigits)) || (pWa && pWa.includes(cleanDigits));
+      });
+      if (idx >= 0) return idx;
+    }
+
+    // 3. Name or parent name match
+    idx = students.findIndex(
       s =>
+        s.name.toLowerCase() === query ||
         s.name.toLowerCase().includes(query) ||
-        (s.parentEmail || '').toLowerCase() === query ||
-        (s.parentPhone || '').replace(/\D/g, '').includes(query.replace(/\D/g, '') || '___') ||
-        (s.parentWhatsApp || '').replace(/\D/g, '').includes(query.replace(/\D/g, '') || '___') ||
-        s.rollNo.toLowerCase() === query
+        (s.parentName || '').toLowerCase().includes(query) ||
+        (s.parentEmail || '').toLowerCase() === query
     );
     return idx >= 0 ? idx : 0;
   }, [students, loggedInUser]);
+
+  // For parents: resolve all registered wards linked to this parent's phone/email/name
+  const matchedWards = useMemo(() => {
+    const query = (loggedInUser || '').trim().toLowerCase();
+    const cleanDigits = query.replace(/\D/g, '');
+    if (!query) return students;
+
+    const wards = students.filter(s => {
+      const pPhone = (s.parentPhone || '').replace(/\D/g, '');
+      const pWa = (s.parentWhatsApp || '').replace(/\D/g, '');
+      const pEmail = (s.parentEmail || '').toLowerCase();
+      const pName = (s.parentName || '').toLowerCase();
+
+      if (cleanDigits.length >= 7 && (pPhone.includes(cleanDigits) || pWa.includes(cleanDigits))) {
+        return true;
+      }
+      if (pEmail && pEmail === query) return true;
+      if (pName && pName.includes(query)) return true;
+      if (s.name.toLowerCase().includes(query) || s.rollNo.toLowerCase() === query || s.id.toLowerCase() === query) {
+        return true;
+      }
+      return false;
+    });
+
+    return wards.length > 0 ? wards : [students[matchedStudentIndex] || students[0]];
+  }, [students, loggedInUser, matchedStudentIndex]);
 
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     () => students[matchedStudentIndex]?.id || students[0]?.id || ''
   );
 
   useEffect(() => {
-    if (!students.some(s => s.id === selectedStudentId) && students[0]) {
-      setSelectedStudentId(students[matchedStudentIndex]?.id || students[0].id);
+    if (userRole === 'Student') {
+      const myId = students[matchedStudentIndex]?.id;
+      if (myId && selectedStudentId !== myId) {
+        setSelectedStudentId(myId);
+      }
+    } else if (userRole === 'Parent') {
+      if (!matchedWards.some(w => w.id === selectedStudentId) && matchedWards[0]) {
+        setSelectedStudentId(matchedWards[0].id);
+      }
+    } else {
+      if (!students.some(s => s.id === selectedStudentId) && students[0]) {
+        setSelectedStudentId(students[matchedStudentIndex]?.id || students[0].id);
+      }
     }
-  }, [students, selectedStudentId, matchedStudentIndex]);
+  }, [userRole, matchedStudentIndex, matchedWards, students, selectedStudentId]);
 
   const student = useMemo(
     () => students.find(s => s.id === selectedStudentId) || students[0] || null,
@@ -377,15 +434,46 @@ export const StudentParentDashboardView: React.FC = () => {
             </div>
           </div>
 
-          {students.length > 1 && (
+          {/* Strict Role Privacy: Student is locked to their own record; Parent sees their own wards */}
+          {userRole === 'Student' ? (
+            <div className="w-full md:w-auto shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+              <GraduationCap className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>Verified Student Record · Roll #{student.rollNo}</span>
+            </div>
+          ) : isParent ? (
+            matchedWards.length > 1 ? (
+              <div className="w-full md:w-auto shrink-0">
+                <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                  Select Ward Profile ({matchedWards.length} Linked)
+                </label>
+                <select
+                  value={student.id}
+                  onChange={e => setSelectedStudentId(e.target.value)}
+                  aria-label="Select ward profile to view"
+                  className="w-full md:w-56 h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
+                >
+                  {matchedWards.map(w => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.classSec} · #{w.rollNo})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="w-full md:w-auto shrink-0 flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs font-semibold">
+                <Users className="w-4 h-4 text-rose-700 shrink-0" />
+                <span>Verified Ward: {student.name} ({student.classSec})</span>
+              </div>
+            )
+          ) : isSuperAdminSession ? (
             <div className="w-full md:w-auto shrink-0">
               <label className="block text-[11px] font-medium text-slate-500 mb-1">
-                {isParent ? 'Viewing Ward Profile' : 'Student Record'}
+                Admin Previewing Student
               </label>
               <select
                 value={student.id}
                 onChange={e => setSelectedStudentId(e.target.value)}
-                aria-label="Select student profile to view"
+                aria-label="Select student profile to preview"
                 className="w-full md:w-56 h-10 px-3 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/25"
               >
                 {students.map(s => (
@@ -395,7 +483,7 @@ export const StudentParentDashboardView: React.FC = () => {
                 ))}
               </select>
             </div>
-          )}
+          ) : null}
         </div>
       </section>
 

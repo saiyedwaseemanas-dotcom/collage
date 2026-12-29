@@ -118,36 +118,159 @@ export async function updateRolePasswordOnServer(
   }
 }
 
+export interface ServerAccountInfo {
+  id: string;
+  name: string;
+  email: string;
+  mobile: string;
+  role: UserRole;
+  status: 'active' | 'deactivated';
+  linkedEntityId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export async function loginWithServer(
-  role: UserRole,
-  identifier: string,
-  password: string
+  arg1: string,
+  arg2: string,
+  arg3?: string
 ): Promise<ServerLoginResult> {
+  // Supports both direct (identifier, password) and legacy (role, identifier, password)
+  let identifier: string;
+  let password: string;
+  let role: UserRole | undefined;
+
+  if (typeof arg3 === 'string') {
+    role = arg1 as UserRole;
+    identifier = arg2;
+    password = arg3;
+  } else {
+    identifier = arg1;
+    password = arg2;
+  }
+
   try {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ role, identifier: identifier.trim(), password }),
+      body: JSON.stringify({ identifier: identifier.trim(), password, role }),
     });
     const data = await res.json().catch(() => ({}));
     if (res.ok && data?.success && data?.token) {
+      const resolvedRole: UserRole = data.user?.role || role || 'Super Admin';
       return {
         ok: true,
         token: data.token,
-        role: data.user?.role || role,
+        role: resolvedRole,
         identifier: data.user?.identifier || identifier.trim(),
-        permissions: data.permissions || getRolePermissions(role),
+        permissions: data.permissions || getRolePermissions(resolvedRole),
       };
     }
     return {
       ok: false,
-      error: data?.error || 'Access denied. Invalid credentials for the selected portal.',
+      error: data?.error || 'Invalid credentials or unauthorized account. Please contact your institution administrator.',
     };
   } catch {
     return {
       ok: false,
-      error: 'Unable to reach the authentication server. Please try again.',
+      error: 'Unable to reach the authentication server. Please check your network connection.',
     };
+  }
+}
+
+export async function fetchAdminAccounts(token: string): Promise<ServerAccountInfo[]> {
+  try {
+    const res = await fetch('/api/admin/accounts', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.success && Array.isArray(data.accounts)) {
+      return data.accounts;
+    }
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+export async function createAdminAccount(
+  token: string,
+  payload: {
+    name: string;
+    email?: string;
+    mobile?: string;
+    role: UserRole;
+    password: string;
+    linkedEntityId?: string;
+  }
+): Promise<{ ok: boolean; account?: ServerAccountInfo; error?: string }> {
+  try {
+    const res = await fetch('/api/admin/accounts', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.success) {
+      return { ok: true, account: data.account };
+    }
+    return { ok: false, error: data?.error || 'Failed to create authorized account.' };
+  } catch {
+    return { ok: false, error: 'Network error while creating account.' };
+  }
+}
+
+export async function updateAdminAccount(
+  token: string,
+  accountId: string,
+  payload: {
+    name?: string;
+    email?: string;
+    mobile?: string;
+    role?: UserRole;
+    status?: 'active' | 'deactivated';
+    password?: string;
+    linkedEntityId?: string;
+  }
+): Promise<{ ok: boolean; account?: ServerAccountInfo; error?: string }> {
+  try {
+    const res = await fetch(`/api/admin/accounts/${accountId}`, {
+      method: 'PATCH',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.success) {
+      return { ok: true, account: data.account };
+    }
+    return { ok: false, error: data?.error || 'Failed to update account.' };
+  } catch {
+    return { ok: false, error: 'Network error while updating account.' };
+  }
+}
+
+export async function deleteAdminAccount(
+  token: string,
+  accountId: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(`/api/admin/accounts/${accountId}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data?.success) {
+      return { ok: true };
+    }
+    return { ok: false, error: data?.error || 'Failed to revoke account.' };
+  } catch {
+    return { ok: false, error: 'Network error while deleting account.' };
   }
 }
 

@@ -7,6 +7,11 @@ import {
   AuthSetupStatus,
   fetchAuthSetupStatus,
   updateRolePasswordOnServer,
+  fetchAdminAccounts,
+  createAdminAccount,
+  updateAdminAccount,
+  deleteAdminAccount,
+  ServerAccountInfo,
 } from '../utils/auth';
 import {
   SlidersHorizontal,
@@ -25,6 +30,13 @@ import {
   Eye,
   EyeOff,
   CheckCircle2,
+  Users,
+  UserPlus,
+  Power,
+  Trash2,
+  ShieldCheck,
+  ShieldAlert,
+  X,
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
@@ -58,6 +70,21 @@ export const SettingsView: React.FC = () => {
   });
   const [showRolePasswords, setShowRolePasswords] = useState(false);
   const [savingRole, setSavingRole] = useState<UserRole | null>(null);
+
+  // Authorized Accounts state
+  const [accounts, setAccounts] = useState<ServerAccountInfo[]>([]);
+  const [isLoadingAccounts, setIsLoadingAccounts] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreatingAccount, setIsCreatingAccount] = useState(false);
+  const [newAccName, setNewAccName] = useState('');
+  const [newAccEmail, setNewAccEmail] = useState('');
+  const [newAccMobile, setNewAccMobile] = useState('');
+  const [newAccRole, setNewAccRole] = useState<UserRole>('Teacher / Faculty');
+  const [newAccPassword, setNewAccPassword] = useState('');
+  const [newAccLinkedId, setNewAccLinkedId] = useState('');
+  const [resettingAccId, setResettingAccId] = useState<string | null>(null);
+  const [resetPasswordVal, setResetPasswordVal] = useState('');
+  const [isResetting, setIsResetting] = useState(false);
 
   useEffect(() => {
     if (!hasAdminAccess) return;

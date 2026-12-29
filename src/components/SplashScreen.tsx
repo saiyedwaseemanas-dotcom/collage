@@ -29,7 +29,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
     <div
       role="status"
       aria-label="Launching Versions AI EduTrack Pro"
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#02040a] px-6 transition-opacity duration-500 ease-out select-none overflow-hidden ${
+      onClick={() => onComplete()}
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#02040a] px-6 transition-opacity duration-300 ease-out select-none overflow-hidden cursor-pointer ${
         isFadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
