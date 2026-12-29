@@ -483,6 +483,7 @@ function loadAuthorizedAccounts(): AuthorizedUserAccount[] {
 }
 
 let authorizedAccounts: AuthorizedUserAccount[] = loadAuthorizedAccounts();
+persistAuthorizedAccounts();
 
 function persistAuthorizedAccounts(): void {
   if (!fs.existsSync(AUTH_DATA_DIR)) {
