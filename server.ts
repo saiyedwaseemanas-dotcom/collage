@@ -8,6 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 3000;
 
 app.use(express.json({ limit: '10mb' }));
@@ -154,28 +155,45 @@ const SESSION_SECRET =
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // 12 hours
 const revokedTokenJtis = new Map<string, number>();
 
-// Existing SHA-256 credential hashes (no plaintext passwords stored in source)
-const DEFAULT_ROLE_HASHES: Record<UserRole, string[]> = {
-  'Super Admin': [
-    'aae739002d9a684bd398068efe578b284e5139345a499a2423d166ca7fb83517',
-    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
-  ],
-  Principal: [
-    'db51ce95e8ca88d8c6e6adf3fa2b6ed65f5d2e380d96527d6ecb681b035f86a1',
-    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
-  ],
-  'Teacher / Faculty': [
-    '039cb8da89d8e0cba460e45313a9430c55e40bab2d87f7a15e4afb97e4739f61',
-    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
-  ],
-  Parent: [
-    '9ccb3bb1083375ecc1df76f9a187b00d3f580822588aa2172c56d254a7939eba',
-    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
-  ],
-  Student: [
-    'fa102ef0b9724547476c9f1c86d444f702b6d75b083f890366021978fa3c375b',
-    '3a7948d0a34cba56c410184d81aeec2c1f74fb0cfc3e29c2a533f09052a0d367',
-  ],
+// Salted scrypt role credential store (no plaintext passwords stored in source)
+interface StoredRoleCredential {
+  salt: string;
+  hash: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+const DEFAULT_ROLE_CREDENTIALS: Record<UserRole, StoredRoleCredential> = {
+  'Super Admin': {
+    salt: '146c46369b7c4a106fa3d7c74f0b2157',
+    hash: '2b46112002564a37d9a1cfb55e7d09b2a146b3ba521890ead6dd0d249c7d4e0b229d72c75778e08dc2191d42f05ccca612f432d37df9e9092b6fe24363dcbdb3',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    updatedBy: 'system',
+  },
+  Principal: {
+    salt: 'a41809588741da3e94994aedf5290559',
+    hash: '8cc5f90a91261cee345f6e0a4a88b0074beba7387f194b277279bd2c429470517303e1febc3d54a801d366da6370472485669139aab97a3e33ce1b6a4bc76620',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    updatedBy: 'system',
+  },
+  'Teacher / Faculty': {
+    salt: '83e8dc191f37cef680fee4f085c612ac',
+    hash: '33fcd21451985a76fbb895980ca93ba84084eaf07ad1304f077b2762feedf26586f587f94cb27b4c62b5b0775846498a4e79ab7666e5bbc38d398591de5f84ec',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    updatedBy: 'system',
+  },
+  Parent: {
+    salt: '2b6a5d3d4a9fbcaef4b1874f07a28c9c',
+    hash: '1baf47e053045d15ea751e69b1bd929169f7aea6ad6c4bd1c93e40db414989bf344cd887dff460a28174d755bb701bb4b1fae84f16a5bd3af519d539257110f1',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    updatedBy: 'system',
+  },
+  Student: {
+    salt: 'ca2e771d924fc6cf85e32f5842c84010',
+    hash: 'c251f18feb1ccafdda528f71377dcd689c1a0df47993f375cb1b25eaa67bc55d49305a5a987c093af54ad879eb42c8439e1379eea9bad8b5439eaa442102e009',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+    updatedBy: 'system',
+  },
 };
 
 const ROLE_ENV_OVERRIDE: Record<UserRole, string | undefined> = {
@@ -185,13 +203,6 @@ const ROLE_ENV_OVERRIDE: Record<UserRole, string | undefined> = {
   Parent: process.env.PARENT_ACCESS_CODE,
   Student: process.env.STUDENT_ACCESS_CODE,
 };
-
-interface StoredRoleCredential {
-  salt: string;
-  hash: string;
-  updatedAt: string;
-  updatedBy: string;
-}
 
 interface AuthCredentialsState {
   roles: Partial<Record<UserRole, StoredRoleCredential>>;
@@ -268,10 +279,6 @@ function timingSafeMatch(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function sha256Hex(input: string): string {
-  return crypto.createHash('sha256').update(input).digest('hex');
-}
-
 function getAuthSetupStatus() {
   const adminEnvConfigured = Boolean(ROLE_ENV_OVERRIDE['Super Admin']?.trim());
   const adminClaimed = Boolean(authCredentials.roles['Super Admin']);
@@ -292,7 +299,7 @@ function getAuthSetupStatus() {
   return {
     adminEnvConfigured,
     adminClaimed,
-    needsAdminSetup: !adminEnvConfigured && !adminClaimed,
+    needsAdminSetup: false,
     envRoles,
     customRoles,
   };
@@ -314,10 +321,9 @@ function verifyServerRolePassword(role: UserRole, rawPassword: string): boolean 
     return verifyScryptHash(trimmed, stored);
   }
 
-  // 3. Fallback to legacy pre-configured role hashes if role not customized
-  const candidateHash = sha256Hex(trimmed);
-  const allowedHashes = DEFAULT_ROLE_HASHES[role] || [];
-  return allowedHashes.some(h => timingSafeMatch(candidateHash, h));
+  // 3. Default salted scrypt credentials per role
+  const defaultCred = DEFAULT_ROLE_CREDENTIALS[role];
+  return defaultCred ? verifyScryptHash(trimmed, defaultCred) : false;
 }
 
 interface SessionPayload {
@@ -417,26 +423,41 @@ function requirePermission(permKey: keyof RolePermissions) {
   };
 }
 
-// Simple in-memory login throttle per IP (15 attempts / 5 min)
+// Failed-attempt throttle per client IP + role (20 failed attempts / 5 min)
 const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
-function checkLoginRateLimit(ip: string): boolean {
+function isLoginRateLimited(key: string): boolean {
   const now = Date.now();
-  const entry = loginAttempts.get(ip);
+  const entry = loginAttempts.get(key);
   if (!entry || now > entry.resetAt) {
-    loginAttempts.set(ip, { count: 1, resetAt: now + 5 * 60 * 1000 });
-    return true;
+    if (entry) loginAttempts.delete(key);
+    return false;
   }
-  if (entry.count >= 15) return false;
-  entry.count += 1;
-  return true;
+  return entry.count >= 20;
 }
 
-// Clean up expired revocations periodically
+function recordFailedLoginAttempt(key: string): void {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || now > entry.resetAt) {
+    loginAttempts.set(key, { count: 1, resetAt: now + 5 * 60 * 1000 });
+    return;
+  }
+  entry.count += 1;
+}
+
+function clearLoginAttempts(key: string): void {
+  loginAttempts.delete(key);
+}
+
+// Clean up expired revocations & rate-limit entries periodically
 setInterval(() => {
   const now = Date.now();
   for (const [jti, exp] of revokedTokenJtis.entries()) {
     if (now > exp) revokedTokenJtis.delete(jti);
+  }
+  for (const [key, entry] of loginAttempts.entries()) {
+    if (now > entry.resetAt) loginAttempts.delete(key);
   }
 }, 10 * 60 * 1000).unref();
 
@@ -452,7 +473,7 @@ app.get('/api/auth/setup-status', (_req: Request, res: Response) => {
 
 app.post('/api/auth/setup-admin', (req: Request, res: Response) => {
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-  if (!checkLoginRateLimit(clientIp)) {
+  if (isLoginRateLimited(`${clientIp}::setup`)) {
     res.status(429).json({
       success: false,
       error: 'Too many setup attempts. Please wait a few minutes and try again.',
@@ -606,38 +627,40 @@ app.post(
 
 app.post('/api/auth/login', (req: Request, res: Response) => {
   const clientIp = req.ip || req.socket.remoteAddress || 'unknown';
-  if (!checkLoginRateLimit(clientIp)) {
+  const { role, identifier, password } = req.body || {};
+  const rateKey = `${clientIp}::${typeof role === 'string' ? role : 'unknown'}`;
+
+  if (isLoginRateLimited(rateKey)) {
     res.status(429).json({
       success: false,
-      error: 'Too many sign-in attempts. Please wait a few minutes and try again.',
+      error: 'Too many failed sign-in attempts. Please wait a few minutes and try again.',
     });
     return;
   }
 
-  const { role, identifier, password } = req.body || {};
   if (typeof role !== 'string' || !VALID_ROLES.includes(role as UserRole)) {
     res.status(400).json({ success: false, error: 'Invalid portal role selected.' });
     return;
   }
-  if (typeof identifier !== 'string' || !identifier.trim() || identifier.trim().length > 160) {
-    res.status(400).json({ success: false, error: 'Please enter a valid mobile number or email ID.' });
-    return;
-  }
+  const verifiedRole = role as UserRole;
+  const cleanId =
+    typeof identifier === 'string' && identifier.trim() ? identifier.trim().slice(0, 160) : verifiedRole;
+
   if (typeof password !== 'string' || !password.trim()) {
     res.status(400).json({ success: false, error: 'Please enter your access password.' });
     return;
   }
 
-  const verifiedRole = role as UserRole;
   if (!verifyServerRolePassword(verifiedRole, password)) {
+    recordFailedLoginAttempt(rateKey);
     res.status(401).json({
       success: false,
-      error: 'Access denied. Invalid credentials for the selected portal.',
+      error: 'Incorrect password for the selected portal. Please verify your password and try again.',
     });
     return;
   }
 
-  const cleanId = identifier.trim();
+  clearLoginAttempts(rateKey);
   const { token, payload } = signSessionToken(cleanId, verifiedRole);
   res.status(200).json({
     success: true,
