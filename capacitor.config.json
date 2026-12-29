@@ -3,11 +3,6 @@
   "appName": "Versions AI eduTrack Pro",
   "webDir": "dist",
   "bundledWebRuntime": false,
-  "server": {
-    "url": "https://ais-dev-zhc4opxs6rxkh3azfisvjv-586398398310.asia-east1.run.app",
-    "cleartext": true,
-    "androidScheme": "https"
-  },
   "android": {
     "allowMixedContent": true,
     "captureInput": true,
