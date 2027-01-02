@@ -3,6 +3,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
 import { useApp } from '../context/AppContext';
+import { downloadPdfFile } from '../utils/downloadHelper';
 import { APP_LOGO_URL } from '../data/brandingPresets';
 import {
   buildStudentMonthlyReport,
@@ -251,7 +252,7 @@ export const MonthlyAttendanceReportModal: React.FC<MonthlyAttendanceReportModal
     }
 
     const fileName = `Monthly_Attendance_${selectedMonth}_${scope}.pdf`;
-    doc.save(fileName);
+    downloadPdfFile(doc, fileName);
     showToast(`Downloaded PDF report: ${fileName}`);
   };
 

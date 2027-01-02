@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import { downloadPdfFile } from './downloadHelper';
 import {
   AttendanceAuditMeta,
   AttendanceStatus,
@@ -519,7 +520,7 @@ export function exportIndividual30DayPDF(params: {
 
   const safeName = personName.replace(/[^a-z0-9]/gi, '_');
   const fileName = `${personType === 'student' ? 'Student' : 'Teacher'}_30Day_Attendance_${safeName}_${summary.monthValue}.pdf`;
-  doc.save(fileName);
+  downloadPdfFile(doc, fileName);
   return fileName;
 }
 
@@ -945,7 +946,7 @@ export function exportAbsentRecordsPDF(params: {
   }
 
   const fileName = `Monthly_Absent_List_${monthValue}.pdf`;
-  doc.save(fileName);
+  downloadPdfFile(doc, fileName);
   return fileName;
 }
 
@@ -1281,7 +1282,7 @@ export function exportClassWiseRegisterPDF(params: {
 
   const safeCls = classLabel.replace(/[^a-z0-9]/gi, '_');
   const fileName = `Class_Attendance_Register_${safeCls}_${register.monthValue}.pdf`;
-  doc.save(fileName);
+  downloadPdfFile(doc, fileName);
   return fileName;
 }
 

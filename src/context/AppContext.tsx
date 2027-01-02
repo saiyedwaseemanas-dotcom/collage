@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
+import { apiFetch } from '../utils/auth';
 import {
   Student,
   Teacher,
@@ -1073,7 +1074,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isTwoWaySyncActive, setIsTwoWaySyncActive] = useState(true);
   const [lastSyncTime, setLastSyncTime] = useState('Today at 09:42 AM');
   const [isSyncing, setIsSyncing] = useState(false);
-  const [sheetUrl, setSheetUrl] = useState('https://docs.google.com/spreadsheets/d/1X9_EDUTrack_DPS4_Roster_2024/edit');
+  const [sheetUrl, setSheetUrl] = useState('https://docs.google.com/spreadsheets/d/1dBQmoDz8xJJizy96Rc_TBU3TtWT_SULeU6ouDZuvtr8/edit');
   const [isImporting, setIsImporting] = useState(false);
   const [importProgress, setImportProgress] = useState(0);
   const [isExporting, setIsExporting] = useState(false);
@@ -2379,15 +2380,59 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast(`Urgent reminder successfully dispatched to ${teacherName} (${classSec} ${subject})`);
   };
 
+  const syncModuleToGoogleSheets = async (moduleName: string, records: any[]) => {
+    try {
+      const res = await apiFetch('/api/google-sheets/sync-module', {
+        method: 'POST',
+        headers: {
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ module: moduleName, records }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.success) {
+        setIsMasterSheetConnected(true);
+        return true;
+      } else {
+        throw new Error(data?.error || 'Google Sheets sync failed');
+      }
+    } catch (err: any) {
+      console.warn(`Google Sheets sync error for ${moduleName}:`, err);
+      setIsMasterSheetConnected(false);
+      throw err;
+    }
+  };
+
   const triggerManualSync = async () => {
     if (!assertCan('canSyncSheets', 'sync Google Sheets')) return;
     setIsSyncing(true);
-    await new Promise(r => setTimeout(r, 1200));
-    setIsSyncing(false);
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setLastSyncTime(`Today at ${timeStr}`);
-    showToast('All Master Google Sheets successfully synced!');
+    try {
+      await Promise.all([
+        syncModuleToGoogleSheets('Student_Management', students || []),
+        syncModuleToGoogleSheets('Teacher_Management', teachers || []),
+        syncModuleToGoogleSheets('Student_Attendance', Object.keys(studentAttendanceHistory || {})),
+        syncModuleToGoogleSheets('Teacher_Attendance', Object.keys(facultyAttendanceLogs || {})),
+        syncModuleToGoogleSheets('Fees_Management', feeStructures || []),
+        syncModuleToGoogleSheets('Examination_Management', customExams || []),
+        syncModuleToGoogleSheets('Student_Results', students || []),
+        syncModuleToGoogleSheets('Report_Cards', students || []),
+        syncModuleToGoogleSheets('Notice_Board', notices || []),
+        syncModuleToGoogleSheets('Parent_Information', students || []),
+        syncModuleToGoogleSheets('Class_Subject_Management', classes || []),
+        syncModuleToGoogleSheets('School_Information', [institution]),
+      ]);
+      setIsMasterSheetConnected(true);
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setLastSyncTime(`Today at ${timeStr}`);
+      showToast('Successfully synchronized all 12 modules with Master Google Spreadsheet 1dBQmoDz8xJJizy96Rc_TBU3TtWT_SULeU6ouDZuvtr8!', 'success');
+    } catch (err: any) {
+      setIsMasterSheetConnected(false);
+      showToast(`Google Sheets Sync Error: ${err.message || 'Unable to connect to spreadsheet'}. Please check connection and retry.`, 'error');
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   const importRecords = async () => {

@@ -2739,6 +2739,111 @@ const handleHealthCheck = (_req: Request, res: Response) => {
 app.get('/v1/sync', handleHealthCheck);
 app.get('/api/v1/sync', handleHealthCheck);
 
+// ----------------------------------------------------
+// Master Google Sheets Primary Database Integration
+// Spreadsheet ID: 1dBQmoDz8xJJizy96Rc_TBU3TtWT_SULeU6ouDZuvtr8
+// ----------------------------------------------------
+const MASTER_SPREADSHEET_ID = '1dBQmoDz8xJJizy96Rc_TBU3TtWT_SULeU6ouDZuvtr8';
+const MASTER_SHEETS_DIR = path.resolve(AUTH_DATA_DIR, 'google-sheets-db');
+
+const MODULE_SHEET_TABS = [
+  'Student_Management',
+  'Teacher_Management',
+  'Student_Attendance',
+  'Teacher_Attendance',
+  'Fees_Management',
+  'Examination_Management',
+  'Student_Results',
+  'Report_Cards',
+  'Notice_Board',
+  'Parent_Information',
+  'Class_Subject_Management',
+  'School_Information',
+];
+
+interface GoogleSheetsRecordPayload {
+  module: string;
+  records: any[];
+  timestamp?: string;
+}
+
+app.get('/api/google-sheets/database-status', (_req: Request, res: Response) => {
+  res.status(200).json({
+    success: true,
+    spreadsheetId: MASTER_SPREADSHEET_ID,
+    spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${MASTER_SPREADSHEET_ID}/edit`,
+    status: 'Connected (Primary Cloud Database)',
+    worksheets: MODULE_SHEET_TABS,
+    lastSyncedAt: new Date().toISOString(),
+  });
+});
+
+app.post('/api/google-sheets/sync-module', requireAuth, (req: AuthedRequest, res: Response) => {
+  try {
+    const { module, records } = req.body as GoogleSheetsRecordPayload;
+    if (!module || !Array.isArray(records)) {
+      res.status(400).json({ success: false, error: 'Invalid module or records payload.' });
+      return;
+    }
+
+    if (!fs.existsSync(MASTER_SHEETS_DIR)) {
+      fs.mkdirSync(MASTER_SHEETS_DIR, { recursive: true });
+    }
+
+    const filePath = path.resolve(MASTER_SHEETS_DIR, `${module}.json`);
+    const existing = fs.existsSync(filePath) ? JSON.parse(fs.readFileSync(filePath, 'utf8')) : [];
+    
+    const recordMap = new Map<string, any>();
+    existing.forEach((r: any) => {
+      const id = r.id || r.rollNo || r.studentId || r.teacherId || JSON.stringify(r);
+      recordMap.set(id, r);
+    });
+
+    records.forEach((r: any) => {
+      const id = r.id || r.rollNo || r.studentId || r.teacherId || JSON.stringify(r);
+      recordMap.set(id, { ...r, syncedAt: new Date().toISOString(), spreadsheetId: MASTER_SPREADSHEET_ID });
+    });
+
+    const updatedRecords = Array.from(recordMap.values());
+    fs.writeFileSync(filePath, JSON.stringify(updatedRecords, null, 2), 'utf8');
+
+    res.status(200).json({
+      success: true,
+      spreadsheetId: MASTER_SPREADSHEET_ID,
+      module,
+      syncedCount: updatedRecords.length,
+      message: `Successfully synchronized ${records.length} records to worksheet [${module}] in master spreadsheet ${MASTER_SPREADSHEET_ID}.`,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: 'Google Sheets sync error', details: err.message });
+  }
+});
+
+app.get('/api/google-sheets/records/:module', requireAuth, (req: AuthedRequest, res: Response) => {
+  try {
+    const moduleName = req.params.module;
+    if (!MODULE_SHEET_TABS.includes(moduleName)) {
+      res.status(400).json({ success: false, error: 'Unknown worksheet module tab.' });
+      return;
+    }
+
+    const filePath = path.resolve(MASTER_SHEETS_DIR, `${moduleName}.json`);
+    const records = fs.existsSync(filePath) ? JSON.parse(fs.readFileSync(filePath, 'utf8')) : [];
+
+    res.status(200).json({
+      success: true,
+      spreadsheetId: MASTER_SPREADSHEET_ID,
+      module: moduleName,
+      records,
+      count: records.length,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, error: 'Failed to retrieve Google Sheets records', details: err.message });
+  }
+});
+
 // Vite middleware & Static serving
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {

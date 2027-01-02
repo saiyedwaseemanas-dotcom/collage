@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
+import { downloadPdfFile } from './downloadHelper';
 import {
   Student,
   Teacher,
@@ -303,7 +304,7 @@ export const generatePdfDocument = (options: ReportOptions): string => {
   }
 
   const fileName = `${institution.shortName.replace(/\s+/g, '_')}_${category}_${Date.now()}.pdf`;
-  doc.save(fileName);
+  downloadPdfFile(doc, fileName);
   return fileName;
 };
 

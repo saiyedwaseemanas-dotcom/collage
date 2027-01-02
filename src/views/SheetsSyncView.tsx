@@ -275,7 +275,7 @@ function syncSpreadsheetToEduTrack(eventType) {
 
     const payload = {
       source: 'Google Sheets (Apps Script onEdit Trigger)',
-      spreadsheetId: '1X9_EDUTrack_DPS4_Roster_2026',
+      spreadsheetId: '1dBQmoDz8xJJizy96Rc_TBU3TtWT_SULeU6ouDZuvtr8',
       sheetName: 'Marks_Master_Roster',
       eventType: 'onEdit',
       timestamp: new Date().toISOString(),
@@ -309,7 +309,7 @@ function syncSpreadsheetToEduTrack(eventType) {
   };
 
   const handlePasteMockUrl = () => {
-    setSheetUrl('https://docs.google.com/spreadsheets/d/1X9_EDUTrack_DPS4_Roster_2024/edit#gid=0');
+    setSheetUrl('https://docs.google.com/spreadsheets/d/1dBQmoDz8xJJizy96Rc_TBU3TtWT_SULeU6ouDZuvtr8/edit#gid=0');
     showToast('Pasted master spreadsheet link from clipboard');
   };
 
